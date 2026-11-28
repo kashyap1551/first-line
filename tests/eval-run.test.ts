@@ -309,14 +309,16 @@ describe("before the run", () => {
 });
 
 describe("quote and source failures in the report", () => {
-  // C06: two whole A06 sentences joined by a line break (fails the quote check).
+  // C06: three whole A06 sentences joined by line breaks (fails the quote check;
+  // two back-to-back sentences pass since the owner's rule change on 28 Nov).
   // C03: cites A99, which is not a help article (fails the source check).
   // C29: a hard rule, no AI call, nothing recorded.
   const CASES = pick("C06", "C29", "C03");
   const A06_S1 = "Go to Settings → Billing → Cancel plan.";
   const A06_S2 =
     "You keep your paid features until the end of the current billing period, and then your account moves to the Free plan.";
-  const TWO_SENTENCES = `${A06_S1}\n${A06_S2}`;
+  const A06_S3 = "Your invoices, clients and data are kept.";
+  const THREE_SENTENCES = `${A06_S1}\n${A06_S2}\n${A06_S3}`;
 
   function failingAi() {
     const given: Record<string, string[]> = {};
@@ -324,7 +326,7 @@ describe("quote and source failures in the report", () => {
       const question = /<question>\n([\s\S]*?)\n<\/question>/.exec(user)![1];
       given[question] = [...user.matchAll(/<article id="(A\d+)">/g)].map((m) => m[1]);
       return question === CASES[0].question
-        ? reply({ answer: "Cancel in Settings.", cited_ids: ["A06"], quote: TWO_SENTENCES })
+        ? reply({ answer: "Cancel in Settings.", cited_ids: ["A06"], quote: THREE_SENTENCES })
         : reply({ answer: "No.", cited_ids: ["A99"], quote: "PayPal is not accepted." });
     };
     return { callAi, given };
@@ -349,7 +351,7 @@ describe("quote and source failures in the report", () => {
     expect(runs[0].checkFailure).toEqual({
       reason: "quote_not_found",
       cited_ids: ["A06"],
-      quote: TWO_SENTENCES,
+      quote: THREE_SENTENCES,
       given_ids: ["A06", "A04", "A05"], // hand count in answer.test.ts
     });
     expect(runs[1].checkFailure).toBeUndefined(); // C29 hard rule
@@ -376,13 +378,14 @@ describe("quote and source failures in the report", () => {
         reason: "quote_not_found",
         cited_ids: ["A06"],
         given_ids: ["A06", "A04", "A05"],
-        quote: TWO_SENTENCES,
-        quote_visible: `${A06_S1}[line break]${A06_S2}`,
-        quote_special_characters: ["→ U+2192 rightwards arrow × 2", "U+000A line break"],
+        quote: THREE_SENTENCES,
+        quote_visible: `${A06_S1}[line break]${A06_S2}[line break]${A06_S3}`,
+        quote_special_characters: ["→ U+2192 rightwards arrow × 2", "U+000A line break × 2"],
         label: "more than one sentence",
         closest: [
           { article_id: "A06", sentence: A06_S1, sentence_visible: A06_S1, special_characters: ["→ U+2192 rightwards arrow × 2"] },
           { article_id: "A06", sentence: A06_S2, sentence_visible: A06_S2, special_characters: [] },
+          { article_id: "A06", sentence: A06_S3, sentence_visible: A06_S3, special_characters: [] },
         ],
       },
       {
@@ -406,10 +409,11 @@ describe("quote and source failures in the report", () => {
         "- Cited ids: A06",
         "- Given to the AI: A06, A04, A05",
         "- Near miss: more than one sentence",
-        `- AI's quote: \`${A06_S1}[line break]${A06_S2}\``,
-        "- Special characters in the quote: → U+2192 rightwards arrow × 2, U+000A line break",
+        `- AI's quote: \`${A06_S1}[line break]${A06_S2}[line break]${A06_S3}\``,
+        "- Special characters in the quote: → U+2192 rightwards arrow × 2, U+000A line break × 2",
         `- Closest sentence (A06): \`${A06_S1}\` · special characters: → U+2192 rightwards arrow × 2`,
         `- Closest sentence (A06): \`${A06_S2}\` · special characters: none`,
+        `- Closest sentence (A06): \`${A06_S3}\` · special characters: none`,
       ].join("\n"),
     );
     expect(section).toContain(

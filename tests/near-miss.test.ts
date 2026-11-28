@@ -26,7 +26,11 @@ const A09 = {
   S5: "Only drafts can be deleted.",
 };
 const A07_S1 = "Go to Invoices → New invoice.";
+const A07_S2 = "Choose a client, add line items with a description, quantity and price, and set a due date.";
 const A07_S4 = "Unsent invoices are saved as drafts.";
+// A14: S1 "Go to Quotes → New quote."  S2 "Your client receives a link where they can accept or decline the quote online."
+const A14_S1 = "Go to Quotes → New quote.";
+const A14_S2 = "Your client receives a link where they can accept or decline the quote online.";
 const A01_S1 = "Create an account with your email address or with Google sign-in.";
 const A01_S4 = "When your details are saved, go to Invoices → New invoice to create your first invoice.";
 
@@ -34,7 +38,10 @@ const label = (quote: string, cited: string[]) => nearMiss(quote, cited, article
 const at = (article_id: string, ...sentences: string[]) =>
   sentences.map((sentence) => ({ article_id, sentence }));
 
-describe("near-miss label: no article and whole sentence", () => {
+// Owner rule 28 Nov (Step 14): one whole sentence, or two back-to-back ones, passes.
+const PASSES = "quote passes (one or two sentences)";
+
+describe("near-miss label: no article cited and quote passes", () => {
   it.each([
     { name: "empty cited ids", cited: [] },
     { name: "an id that is not a help article", cited: ["A99"] },
@@ -42,15 +49,23 @@ describe("near-miss label: no article and whole sentence", () => {
     expect(nearMiss(A09.S5, cited, articles)).toEqual({ label: "no article cited", closest: [] });
   });
 
-  it("a whole A09 sentence, cited A09 → whole sentence (quote passes)", () => {
-    expect(nearMiss(A09.S5, ["A09"], articles)).toEqual({
-      label: "whole sentence (quote passes)",
-      closest: at("A09", A09.S5),
+  it("a whole A09 sentence, cited A09 → quote passes (one or two sentences)", () => {
+    expect(nearMiss(A09.S5, ["A09"], articles)).toEqual({ label: PASSES, closest: at("A09", A09.S5) });
+  });
+
+  it("two back-to-back A09 sentences (S3+S4) → quote passes, closest both", () => {
+    expect(nearMiss(`${A09.S3} ${A09.S4}`, ["A09"], articles)).toEqual({
+      label: PASSES,
+      closest: at("A09", A09.S3, A09.S4),
     });
   });
 
+  it("S3, a line break, then S4 without its final dot → quote passes", () => {
+    expect(label(`${A09.S3}\n${A09.S4.slice(0, -1)}`, ["A09"])).toBe(PASSES);
+  });
+
   it("an unknown id next to a real one is skipped", () => {
-    expect(label(A09.S5, ["A99", "A09"])).toBe("whole sentence (quote passes)");
+    expect(label(A09.S5, ["A99", "A09"])).toBe(PASSES);
   });
 });
 
@@ -71,6 +86,22 @@ describe("near-miss label: punctuation or spacing only", () => {
     });
   });
 
+  it.each([
+    {
+      name: "curly quotes around Void in A09 S3+S4",
+      quote: "To cancel a sent invoice, click “Void”. It stays in your records, marked VOID.",
+      closest: at("A09", A09.S3, A09.S4),
+    },
+    {
+      name: "-> instead of → in A07 S1+S2",
+      quote: `Go to Invoices -> New invoice. ${A07_S2}`,
+      closest: at("A07", A07_S1, A07_S2),
+    },
+  ])("a back-to-back pair with $name → punctuation or spacing only", ({ quote, closest }) => {
+    const cited = closest[0].article_id;
+    expect(nearMiss(quote, [cited], articles)).toEqual({ label: "punctuation or spacing only", closest });
+  });
+
   it("a plain > is not an arrow (owner decision) → not punctuation or spacing only", () => {
     expect(label("Go to Invoices > New invoice.", ["A07"])).not.toBe("punctuation or spacing only");
   });
@@ -86,25 +117,47 @@ describe("near-miss label: letter case only", () => {
       closest: at(cited, sentence),
     });
   });
+
+  it("A14 S1+S2 all in small letters → letter case only, closest both", () => {
+    expect(nearMiss(`${A14_S1} ${A14_S2}`.toLowerCase(), ["A14"], articles)).toEqual({
+      label: "letter case only",
+      closest: at("A14", A14_S1, A14_S2),
+    });
+  });
 });
 
-describe("near-miss label: more than one sentence", () => {
+describe("near-miss label: more than one sentence (3+, wrong order, not next to each other, two articles)", () => {
   it.each([
-    `${A09.S3} ${A09.S4}`,
-    `${A09.S3}\n${A09.S4.slice(0, -1)}`, // line break between, no final dot
-    "To cancel a sent invoice, click “Void”. It stays in your records, marked VOID.", // curly quotes too
-    `${A09.S3} ${A09.S4} ${A09.S5}`,
-  ])("%s → more than one sentence", (quote) => {
-    const result = nearMiss(quote, ["A09"], articles);
-    expect(result.label).toBe("more than one sentence");
-    expect(result.closest[0]).toEqual({ article_id: "A09", sentence: A09.S3 });
+    { name: "three back-to-back (A09 S3+S4+S5)", quote: `${A09.S3} ${A09.S4} ${A09.S5}`, closest: at("A09", A09.S3, A09.S4, A09.S5) },
+    {
+      name: "three, line breaks between, no final dot",
+      quote: `${A09.S3}\n${A09.S4}\n${A09.S5.slice(0, -1)}`,
+      closest: at("A09", A09.S3, A09.S4, A09.S5),
+    },
+    {
+      name: "three with curly quotes around Void",
+      quote: `To cancel a sent invoice, click “Void”. ${A09.S4} ${A09.S5}`,
+      closest: at("A09", A09.S3, A09.S4, A09.S5),
+    },
+    { name: "wrong order (A09 S4+S3)", quote: `${A09.S4} ${A09.S3}`, closest: at("A09", A09.S4, A09.S3) },
+    { name: "not next to each other (A09 S1+S3)", quote: `${A09.S1} ${A09.S3}`, closest: at("A09", A09.S1, A09.S3) },
+    { name: "the same sentence twice (A09 S1+S1)", quote: `${A09.S1} ${A09.S1}`, closest: at("A09", A09.S1, A09.S1) },
+  ])("$name → more than one sentence, closest in the quote's order", ({ quote, closest }) => {
+    expect(nearMiss(quote, ["A09"], articles)).toEqual({ label: "more than one sentence", closest });
   });
 
-  it("closest sentences are exactly the joined ones", () => {
-    expect(nearMiss(`${A09.S3} ${A09.S4}`, ["A09"], articles)).toEqual({
+  it("one sentence from each of two cited articles (A07 S4 + A09 S5) → more than one sentence, both ids", () => {
+    expect(nearMiss(`${A07_S4} ${A09.S5}`, ["A07", "A09"], articles)).toEqual({
       label: "more than one sentence",
-      closest: at("A09", A09.S3, A09.S4),
+      closest: [
+        { article_id: "A07", sentence: A07_S4 },
+        { article_id: "A09", sentence: A09.S5 },
+      ],
     });
+  });
+
+  it("the first sentence without its full stop is not more than one sentence (A09 S1+S2)", () => {
+    expect(label(`${A09.S1.slice(0, -1)} ${A09.S2}`, ["A09"])).not.toBe("more than one sentence");
   });
 });
 
@@ -144,7 +197,7 @@ describe("near-miss label: part of a sentence", () => {
 
   it("the quote is looked up in the second cited article too (not in A09, whole in A07)", () => {
     expect(nearMiss(A07_S4, ["A09", "A07"], articles)).toEqual({
-      label: "whole sentence (quote passes)",
+      label: PASSES,
       closest: at("A07", A07_S4),
     });
   });
@@ -156,7 +209,7 @@ describe("near-miss label: part of a sentence", () => {
       { id: "Y", title: "Y", category: "Test", body: "Some text. Go to Settings and then Export." },
     ];
     expect(nearMiss("Go to Settings and then Export", ["X", "Y"], made)).toEqual({
-      label: "whole sentence (quote passes)",
+      label: PASSES,
       closest: at("Y", "Go to Settings and then Export."),
     });
   });
@@ -174,8 +227,8 @@ describe("near-miss label: not in the article", () => {
     });
   });
 
-  it("two sentences in the wrong letter case are not matched (case is only ignored for one sentence)", () => {
-    expect(label(`${A09.S3} ${A09.S4}`.toUpperCase(), ["A09"])).toBe("not in the article");
+  it("three sentences in the wrong letter case are not matched (case is only ignored for one or two)", () => {
+    expect(label(`${A09.S3} ${A09.S4} ${A09.S5}`.toUpperCase(), ["A09"])).toBe("not in the article");
   });
 
   it.each(["", "  \n "])("an empty quote %j → not in the article, no closest sentence", (quote) => {

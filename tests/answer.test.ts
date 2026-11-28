@@ -219,13 +219,54 @@ describe("quote check", () => {
     expect(ai).toHaveBeenCalledTimes(1);
   });
 
+  // A06 sentences 1, 2 and 3, split by hand.
+  const A06_S1 = "Go to Settings → Billing → Cancel plan.";
+  const A06_S3 = "Your invoices, clients and data are kept.";
+
   it.each([
     "your account moves to the Free plan.",
-    "Go to Settings → Billing → Cancel plan. You keep your paid features until the end of the current billing period, and then your account moves to the Free plan.",
-  ])("a fragment or two joined A06 sentences → quote_not_found: %s", async (quote) => {
+    `${A06_S1} ${QUOTE} ${A06_S3}`,
+  ])("a fragment or three joined A06 sentences → quote_not_found: %s", async (quote) => {
     const ai = fakeAi(reply({ quote }));
     expect(await ask(C06, ai)).toEqual(handover("quote_not_found", C06));
     expect(ai).toHaveBeenCalledTimes(1);
+  });
+
+  it("two back-to-back A06 sentences are answered (owner changed the rule 28 Nov; they were quote_not_found before)", async () => {
+    const quote = `${A06_S1} ${QUOTE}`;
+    const ai = fakeAi(reply({ quote }));
+    expect(await ask(C06, ai)).toEqual(answered(quote));
+    expect(ai).toHaveBeenCalledTimes(1);
+  });
+
+  // The three quotes from the 3-case re-run on 28 Nov, copied by hand from the
+  // article text. Search gave C01 A07, A10, A08; C08 A09, A08, A10; C14 A14, A12, A15.
+  it.each([
+    {
+      id: "C01",
+      cited: "A07",
+      quote: "Go to Invoices → New invoice. Choose a client, add line items with a description, quantity and price, and set a due date.",
+    },
+    {
+      id: "C08",
+      cited: "A09",
+      quote: "You can edit a draft at any time. You can edit a sent invoice until it is marked as paid; your client's link then shows the updated version.",
+    },
+    {
+      id: "C14",
+      cited: "A14",
+      quote: "Go to Quotes → New quote. Your client receives a link where they can accept or decline the quote online.",
+    },
+  ])("$id: the real two-sentence quote from $cited is now answered", async ({ id, cited, quote }) => {
+    const ai = fakeAi(reply({ cited_ids: [cited], quote }));
+    expect(await ask(question(id), ai)).toEqual({ ...answered(quote), cited_ids: [cited] });
+    expect(ai).toHaveBeenCalledTimes(1);
+  });
+
+  it("one sentence from each of two cited articles (A04 + A06) → quote_not_found", async () => {
+    const quote = `PayPal is not accepted. ${QUOTE}`;
+    const ai = fakeAi(reply({ cited_ids: ["A06", "A04"], quote }));
+    expect(await ask(C06, ai)).toEqual(handover("quote_not_found", C06));
   });
 
   it.each(["PayPal is not accepted.", "PayPal is not accepted"])(

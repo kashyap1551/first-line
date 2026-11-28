@@ -23,6 +23,7 @@ Chinmay's lettered checks (A–M) refer to his own copy of steps 1–18 below. S
 16. Phone width (browser developer tools): the chat is on top, full width; the articles are below.
 17. "Minimise" folds the chat to its header; "Open chat" brings it back.
 18. Two tabs: open `/demo` in a second tab, ask something in the first; the second shows it too and its counter goes down.
+- Extra (Step 14): An answer whose quote is two sentences shows both in the quote block (e.g. 'Can a client accept an estimate online?').
 
 ## Team pages (`/team`, `/team/billing`)
 Start with "Clear demo data". About 8 real AI calls.

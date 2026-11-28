@@ -2,23 +2,26 @@
 // from the cited articles. Never used by the product, never by the AI, and it
 // does not change the quote check (lib/quote.ts).
 //
-// Labels, checked in this order (owner decision 2026-11-28); for each label every
-// cited article is tried in the cited order before moving on to the next label:
-//   no article cited               none of the cited ids is a help article
-//   whole sentence (quote passes)  the real quote check passes (only possible for no_valid_source)
-//   punctuation or spacing only    equals one whole sentence once quotes, dashes, arrows and spaces are made the same
-//   letter case only               ... and letter case is ignored too
-//   more than one sentence         equals two or more back-to-back whole sentences
-//   crosses a sentence boundary    appears in the article, but runs across a sentence boundary
-//   part of a sentence             appears inside one sentence
-//   not in the article             none of the above
+// Labels, checked in this order (owner decisions 2026-11-28, updated in Step 14);
+// for each label every cited article is tried in the cited order before moving on:
+//   no article cited                     none of the cited ids is a help article
+//   quote passes (one or two sentences)  the real quote check passes (only possible for no_valid_source)
+//   punctuation or spacing only          one whole sentence, or two back-to-back ones, once quotes,
+//                                        dashes, arrows and spaces are made the same
+//   letter case only                     ... and letter case is ignored too
+//   more than one sentence               made only of whole sentences of the cited articles, but not a
+//                                        passing pair: 3+, wrong order, not next to each other, or
+//                                        from two articles (closest listed in the quote's order)
+//   crosses a sentence boundary          appears in the article, but runs across a sentence boundary
+//   part of a sentence                   appears inside one sentence
+//   not in the article                   none of the above
 
 import type { Article } from "./content";
-import { isWholeSentence, splitSentences } from "./quote";
+import { findValidQuote, splitSentences } from "./quote";
 
 export type NearMissLabel =
   | "no article cited"
-  | "whole sentence (quote passes)"
+  | "quote passes (one or two sentences)"
   | "punctuation or spacing only"
   | "letter case only"
   | "more than one sentence"
@@ -75,6 +78,35 @@ function findRun(article: Cited, test: (joined: string) => boolean): Closest[] |
   return null;
 }
 
+/**
+ * Splits the quote into 2+ whole sentences taken from any cited article, in the
+ * quote's order (a sentence may repeat). Only the very last one may miss its final
+ * . ! or ?. Returns the first split found, trying sentences in cited order.
+ */
+function splitIntoSentences(q: string, cited: Cited[]): Closest[] | null {
+  const pieces = cited.flatMap((a) =>
+    a.plain.map((plain, i) => ({ plain, closest: { article_id: a.id, sentence: a.sentences[i] } })),
+  );
+  const deadEnds = new Set<number>();
+  const from = (pos: number): Closest[] | null => {
+    if (deadEnds.has(pos)) return null;
+    for (const piece of pieces) {
+      const rest = q.slice(pos);
+      if (rest === piece.plain || (MARK.test(piece.plain) && rest === piece.plain.slice(0, -1))) {
+        return [piece.closest];
+      }
+      if (rest.startsWith(piece.plain)) {
+        const more = from(pos + piece.plain.length);
+        if (more) return [piece.closest, ...more];
+      }
+    }
+    deadEnds.add(pos);
+    return null;
+  };
+  const found = q === "" ? null : from(0);
+  return found && found.length >= 2 ? found : null;
+}
+
 export function nearMiss(quote: string, citedIds: string[], articles: Article[]): NearMiss {
   const cited: Cited[] = [...new Set(citedIds)].flatMap((id) => {
     const article = articles.find((a) => a.id === id);
@@ -101,14 +133,29 @@ export function nearMiss(quote: string, citedIds: string[], articles: Article[])
       return i === -1 ? null : one(a, i);
     });
 
+  /** One whole sentence, or two back-to-back ones (singles tried first), that pass the test. */
+  const oneOrTwo = (test: (plain: string) => boolean) =>
+    q === ""
+      ? null
+      : first((a) => {
+          const i = a.plain.findIndex(test);
+          if (i !== -1) return one(a, i);
+          const j = a.plain.slice(0, -1).findIndex((plain, k) => test(plain + a.plain[k + 1]));
+          return j === -1 ? null : [...one(a, j), ...one(a, j + 1)];
+        });
+
   const steps: [NearMissLabel, () => Closest[] | null][] = [
-    ["whole sentence (quote passes)", () => sentenceWhere((_, i, a) => isWholeSentence(quote, a.sentences[i]))],
-    ["punctuation or spacing only", () => (q === "" ? null : sentenceWhere((plain) => sameSentence(q, plain)))],
     [
-      "letter case only",
-      () => (q === "" ? null : sentenceWhere((plain) => sameSentence(q.toLowerCase(), plain.toLowerCase()))),
+      "quote passes (one or two sentences)",
+      () =>
+        first((a) => {
+          const found = findValidQuote(quote, a.sentences.join(" "));
+          return found ? found.map((sentence) => ({ article_id: a.id, sentence })) : null;
+        }),
     ],
-    ["more than one sentence", () => (q === "" ? null : first((a) => findRun(a, (joined) => sameSentence(q, joined))))],
+    ["punctuation or spacing only", () => oneOrTwo((plain) => sameSentence(q, plain))],
+    ["letter case only", () => oneOrTwo((plain) => sameSentence(q.toLowerCase(), plain.toLowerCase()))],
+    ["more than one sentence", () => splitIntoSentences(q, cited)],
     [
       "crosses a sentence boundary",
       () =>

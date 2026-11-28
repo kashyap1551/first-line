@@ -2,7 +2,7 @@ import { z } from "zod";
 import { AiInvalidOutputError, failureFacts, type AiFailure } from "./ai-errors";
 import type { Article } from "./content";
 import { buildUserMessage, PROMPT } from "./prompt";
-import { isWholeSentence } from "./quote";
+import { isValidQuote } from "./quote";
 import { matchRule } from "./rules";
 import { search } from "./search";
 
@@ -208,7 +208,7 @@ export async function answerQuestion(
     return checkFailed("no_valid_source");
   }
   const quoteFound = given.some(
-    (a) => ai.cited_ids.includes(a.id) && isWholeSentence(ai.quote, a.body),
+    (a) => ai.cited_ids.includes(a.id) && isValidQuote(ai.quote, a.body),
   );
   if (!quoteFound) return checkFailed("quote_not_found");
 

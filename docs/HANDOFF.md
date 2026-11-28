@@ -6,7 +6,8 @@
 3. Next, in order:
    a) DONE 28 Nov: the json_validate_failed change (DECISIONS 2026-11-28), built tests first in `7eb35b3`. A 400 json_validate_failed is scored as a handover `ai_invalid_output`; only unavailable (429, 5xx, timeout, network error) stops a run.
    b) DONE 28 Nov, but INCOMPLETE: the calibration run (`npm run eval -- --label calibration`), practice, not counted. It stopped at C37 after an AI call timed out (15 s limit), no retry. Report committed in `3316d71`: `docs/evals/2026-11-28-calibration.md` and `.json`. Nothing was changed because of it; see "Calibration run 2026-11-28" below.
-   b2) DONE 28 Nov (Step 13): the eval records why a quote or source check failed (DECISIONS 2026-11-28, "records why a quote or source check failed"). New `lib/near-miss.ts`; the report has a "Quote and source failures" section. The quote check is unchanged. NEXT: with Chinmay's "go", re-run only C01, C08 and C14 into `/tmp/firstline-quote-check` (outside the repo) and report the labels. Any change to the quote check is his decision.
+   b2) DONE 28 Nov (Step 13): the eval records why a quote or source check failed (DECISIONS 2026-11-28, "records why a quote or source check failed"). New `lib/near-miss.ts`; the report has a "Quote and source failures" section. The quote check was unchanged in that step. The 3-case re-run (C01, C08, C14 into `/tmp/firstline-quote-check`, 3 calls, 3,101 tokens, all HTTP 200) labelled all three "more than one sentence": each quote was the article's first two sentences, copied exactly.
+   b3) DONE 28 Nov (Step 14, owner decision): the quote check accepts one whole sentence or two back-to-back whole sentences of the same cited article (DECISIONS 2026-11-28, Step 14). The AI instructions and fingerprint are unchanged on purpose. New demo note wording. NEXT: a full practice calibration run, only after Chinmay's "go".
    c) Chinmay pastes the calibration report into the reviewer chat for review. Any change it leads to (code, cases, prompt, or a second calibration run) needs his decision first.
    d) Chinmay's manual browser test of `/demo`, `/team`, `/team/billing`: the MANUAL TEST LIST in `docs/manual-tests.md` (checks D and H–M from the chat test, plus steps 19–27 for the team pages). Results so far: A, B, C, E, F, G passed on 28 Nov.
    e) After his go: pull request for `demo-widget` → `main`.
@@ -26,12 +27,13 @@
   - Letting the eval continue after a 429 made "stops after a 429: no retry, no further calls, report marked INCOMPLETE" fail (checked again after the json_validate_failed change).
   - Making /api/answer send the check-failure details made "API: a quote failure sends only outcome, reason and summary" (and the source-failure twin) fail.
   - Removing the "part of a sentence" check made "label: a piece of an A09 sentence is part of a sentence" fail.
+  - Letting the quote check accept three back-to-back sentences made "three back-to-back A06 sentences fail" fail (plus 5 other three-sentence tests).
 
 ## What works
 - **Answer step (Day 2):**
   - `lib/rules.ts`: the 6 hard rules, whole words and phrases, any letter case, word forms written out by hand. C29–C34 each fire exactly their rule; the other 36 cases fire none.
   - `lib/prompt.ts` and `lib/groq-request.ts`: the approved AI instructions and request body, pinned by request fingerprint `b6cbcebee5df9b5846fc85e02423ecdc0c46b42ae5e23b47f68e4a6f8fd0c2e0`. Any change needs a new fingerprint and a line in `docs/DECISIONS.md`.
-  - `lib/quote.ts`: the quote must equal one whole sentence of a cited article.
+  - `lib/quote.ts`: `isValidQuote`: the quote must equal one whole sentence of a cited article, or two back-to-back whole sentences of it in article order (owner rule 28 Nov, Step 14).
   - `lib/answer.ts`: validate → kill switch → hard rules → top 3 search → one AI call (15 s) → JSON check → language → off-topic → needs_human → source check → quote check. A failed AI call logs only `{ type, status }`.
   - `app/api/answer/route.ts`: `POST { question }`. 400 for a rejected question, 200 otherwise.
   - `scripts/try-real-calls.ts`: up to 7 real calls with token counts (see `docs/runs/2026-11-28-day2b.md` for how to run it).
@@ -53,7 +55,7 @@
   - `scripts/eval-runner.ts` (run, stop rules: only unavailable or paused stops a run; writing; arguments), `scripts/eval.ts` (the real run) and `scripts/groq-observer.ts` (records status, finish_reason and tokens per call; never headers or keys).
   - `npm run eval -- --label calibration|counted-1|counted-2 [--cases file] [--out folder]`. Reports go to `docs/evals/<date>-<label>.md` and `.json`.
 - **Eval near-miss labels (Step 13):** `lib/near-miss.ts` (labels, closest sentences, hidden characters spelled out). `answerQuestion` takes an optional eval-only `onCheckFailed` hook; `scripts/eval-runner.ts` passes it, `app/api/answer/route.ts` never does. `tests/api-answer.test.ts` proves the API response has no extra field. `vitest.config.mts` only adds the "@/" import shortcut.
-- **Checks:** `npm test`: 527 passed, 2 expected failures (C16, C22 known search misses). `npm run lint`, `npx tsc --noEmit` and `npm run build` pass.
+- **Checks:** `npm test`: 551 passed, 2 expected failures (C16, C22 known search misses). `npm run lint`, `npx tsc --noEmit` and `npm run build` pass.
 
 ## What's next
 See "Start here next session", steps c) to f). Notes for them:
