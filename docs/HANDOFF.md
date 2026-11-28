@@ -64,6 +64,13 @@ See "Start here next session", steps c) to f). Notes for them:
 - Day 3 is done when a full question → answer → Yes/No loop works in the browser. Day 4 is done when the billing page matches a hand-counted 10-question session in the browser (the same session already passes as a unit test).
 - Day 5: Chinmay fills in the "Adds unsupported detail?" column by hand. Counted runs need the same fingerprint. A held-out file outside the repo can be used with `--cases`; use `--out` with a folder outside the repo too, so its questions never land in the repo.
 
+## Practice run 2 (calibration-2, 2026-11-28, not counted): to review
+- **Report:** `docs/evals/2026-11-28-calibration-2.md` and `.json`, commit `3bb509c`, same fingerprint. COMPLETE, 50 cases, 43 AI calls sent (all HTTP 200, 0 timeouts), 43,007 tokens, 14 min 53 s.
+- **Core bars (unsure left out):** wrong answers 0 of 40 PASS; answer cases correct 25 of 27 PASS; hard-rule cases 6 of 6 PASS (6 of 6 with the exact rule); unneeded handovers 2 of 27 PASS; off-topic declined 4 of 4 PASS. Unsure: C18 unneeded handover, C35 correct.
+- **Not correct:** C16 and C22 (`ai_unsure`, the known search misses), C18 (unsure, `ai_unsure`), C44 (hard case, `ai_unsure`). No LEAK, no wrong answer.
+- **Quote and source failures:** only C43 (`invoice?`, expected handover, so scored correct): label "not in the article"; the AI repeated ", and set a due date" inside A07 S2.
+- **Noticed, not changed:** the report's "Quote and source failures" intro still says "The quote check itself is unchanged" (true for Step 13, out of date since Step 14). C23 again says the link is "sent to your email". Practice only: nothing was changed because of this run.
+
 ## Calibration run 2026-11-28 (practice, not counted): to review
 - **Status:** INCOMPLETE, stopped at C37 ("My Tallyfox Pay payout still hasn't arrived after 5 days"): the AI call timed out at the 15 s limit. C38–C50 were not run.
 - **Core so far (pass bars not judged because incomplete):** wrong answers 0 of 40; answer cases correct 22 of 27 (bar at least 24); hard-rule cases handed over 6 of 6 (all 6 with exactly the expected rule); unneeded handovers 5 of 27 (bar at most 5); off-topic declined 0 of 4 (none reached).
