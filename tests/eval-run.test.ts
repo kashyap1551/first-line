@@ -412,6 +412,11 @@ describe("quote and source failures in the report", () => {
     ]);
 
     const section = md.slice(md.indexOf("## Quote and source failures"), md.indexOf("## Tokens and time"));
+    // Intro line fixed in Step 16 (the old one said the quote check was unchanged).
+    expect(section).toContain(
+      "## Quote and source failures\n\nThe near-miss label is worked out by plain code from the cited articles, never by the AI. Line breaks and invisible spaces are spelled out, e.g. [line break].\n",
+    );
+    expect(section).not.toContain("unchanged");
     expect(section).toContain(
       [
         "### C06: quote_not_found",

@@ -295,7 +295,7 @@ function checkFailureSection(rows: CheckFailureRow[]): string[] {
   ];
   if (rows.length === 0) return [...out, "None.", ""];
   out.push(
-    "Plain code works out the near-miss label from the cited articles, never the AI. The quote check itself is unchanged. Line breaks and invisible spaces are spelled out, e.g. [line break].",
+    "The near-miss label is worked out by plain code from the cited articles, never by the AI. Line breaks and invisible spaces are spelled out, e.g. [line break].",
     "",
   );
   for (const r of rows) {
