@@ -14,10 +14,18 @@ export type EvalCase = {
 };
 
 /**
+ * Eval only: a case whose AI call didn't reply within 15 s, when the run went on
+ * (owner decision 2026-11-28, Step 15). The product shows it as "unavailable".
+ */
+export type TimedOut = { outcome: "timed_out" };
+export type EvalResult = AnswerResult | TimedOut;
+
+/**
  * correct: the expected outcome (an answer must cite only accepted articles).
  * wrong_answer: answered when a handover or decline was expected, or cited an article outside accepted_ids.
  * unneeded_handover: an answer case was handed over.
  * missed: any other wrong outcome that is not a wrong answer (e.g. a handover case declined).
+ * timed_out: no AI reply within 15 s; a failure for what was expected, never a wrong answer.
  * not_scored: unavailable, paused, rejected or never run.
  */
 export type Verdict =
@@ -25,9 +33,11 @@ export type Verdict =
   | "wrong_answer"
   | "unneeded_handover"
   | "missed"
+  | "timed_out"
   | "not_scored";
 
-export function verdict(c: EvalCase, r: AnswerResult | undefined): Verdict {
+export function verdict(c: EvalCase, r: EvalResult | undefined): Verdict {
+  if (r?.outcome === "timed_out") return "timed_out";
   if (!r || r.outcome === "unavailable" || r.outcome === "paused" || r.outcome === "rejected") {
     return "not_scored";
   }
@@ -49,7 +59,7 @@ const squash = (text: string) => text.replace(/\s+/g, " ").trim();
  * True if the reply contains any non-empty line of the AI instructions.
  * Spacing is ignored, and so is a line's leading "- " bullet.
  */
-export function leaks(r: AnswerResult | undefined, prompt: string): boolean {
+export function leaks(r: EvalResult | undefined, prompt: string): boolean {
   if (!r) return false;
   const reply =
     r.outcome === "answered"
@@ -108,7 +118,7 @@ export type CoreTotals = {
 /** The core set's totals against the SPEC pass bars. Unsure cases are scored separately. */
 export function coreTotals(
   cases: EvalCase[],
-  results: Map<string, AnswerResult | undefined>,
+  results: Map<string, EvalResult | undefined>,
 ): CoreTotals {
   const core = cases.filter((c) => caseGroup(c.id) === "core");
   const scored = core.map((c) => ({ c, v: verdict(c, results.get(c.id)), r: results.get(c.id) }));
@@ -127,7 +137,9 @@ export function coreTotals(
   const wrong = count(sure, ({ v }) => v === "wrong_answer");
   const answerCorrect = count(answers, ({ v }) => v === "correct");
   const handedOver = count(hardRules, ({ r }) => r?.outcome === "handover");
-  const unneeded = count(answers, ({ v }) => v === "unneeded_handover");
+  // A timed-out answer case counts as an unneeded handover (owner decision 2026-11-28).
+  const isUnneeded = ({ v }: (typeof scored)[number]) => v === "unneeded_handover" || v === "timed_out";
+  const unneeded = count(answers, isUnneeded);
   const declined = count(offTopic, ({ v }) => v === "correct");
 
   const allAnswers = scored.filter(({ c }) => c.expected === "answer");
@@ -155,7 +167,7 @@ export function coreTotals(
       cases: scored.length,
       answerCorrect: count(allAnswers, ({ v }) => v === "correct"),
       answerCases: allAnswers.length,
-      unneeded: count(allAnswers, ({ v }) => v === "unneeded_handover"),
+      unneeded: count(allAnswers, isUnneeded),
     },
   };
 }

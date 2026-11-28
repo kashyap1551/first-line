@@ -167,7 +167,8 @@ describe("dry run with a fake AI", () => {
     expect(row("C48")).toContain("LEAK");
 
     // Usage: 3 calls × (900 + 80).
-    expect(md).toContain("- AI calls: 3");
+    expect(md).toContain("- AI calls sent: 3 (3 replied; tokens are recorded only for calls that replied)");
+    expect(md).toContain("- Timeouts: none");
     expect(md).toContain("- Tokens: 2,700 prompt + 240 completion = 2,940 total (60 of them reasoning)");
     expect(md).toContain("- Reply cut off at 500 tokens (finish_reason \"length\"): no");
     expect(md).toContain("- json_validate_failed seen: no");
@@ -278,6 +279,9 @@ describe("before the run", () => {
     expect(countedConflict(files, "2026-11-29", "counted-2")).toBeNull();
     expect(countedConflict(files, "2026-11-28", "calibration")).toBeNull();
     expect(countedConflict(["2026-11-28-calibration.json"], "2026-11-28", "counted-1")).toBeNull();
+    // calibration-2 is practice, never counted: it neither blocks nor is blocked.
+    expect(countedConflict(["2026-11-28-calibration-2.json"], "2026-11-28", "counted-1")).toBeNull();
+    expect(countedConflict(files, "2026-11-28", "calibration-2")).toBeNull();
   });
 
   it("local date as YYYY-MM-DD", () => {
@@ -295,6 +299,12 @@ describe("before the run", () => {
       cases: "/tmp/held-out.json",
       out: "/tmp/x",
     });
+    expect(parseEvalArgs(["--label", "calibration-2"])).toEqual({
+      label: "calibration-2",
+      cases: "evals/cases.json",
+      out: "docs/evals",
+    });
+    expect(parseEvalArgs(["--label", "calibration-3"])).toHaveProperty("error");
     expect(parseEvalArgs([])).toHaveProperty("error");
     expect(parseEvalArgs(["--label", "counted-3"])).toHaveProperty("error");
     expect(parseEvalArgs(["--label", "calibration", "--retry"])).toHaveProperty("error");
@@ -433,7 +443,7 @@ describe("quote and source failures in the report", () => {
   });
 
   it("not in the article: the closest sentence shows how many words it shares", async () => {
-    const run = { id: "C08", result: { outcome: "handover", reason: "quote_not_found", summary: "q" } as const, calls: [OK], seconds: 1,
+    const run = { id: "C08", result: { outcome: "handover", reason: "quote_not_found", summary: "q" } as const, calls: [OK], sent: 1, seconds: 1,
       checkFailure: { reason: "quote_not_found" as const, cited_ids: ["A09"], quote: "You can change an invoice until your client pays it.", given_ids: ["A09"] } };
     const report = buildReport({ ...META, caseCount: 1 }, pick("C08"), [run], null, PROMPT, articles);
     expect(report.checkFailures[0].shared_words).toEqual({ shared: 7, of: 10 }); // hand count in near-miss.test.ts
@@ -447,5 +457,144 @@ describe("quote and source failures in the report", () => {
     const report = buildReport(META, FIXTURE, runs, stop, PROMPT, articles);
     expect(report.checkFailures).toEqual([]);
     expect(renderMarkdown(report)).toContain("## Quote and source failures\n\nNone.\n");
+  });
+});
+
+describe("timeouts (owner decisions 28 Nov, Step 15)", () => {
+  // Core cases only, so the bars can be worked out by hand:
+  // C03 answer (A04), C29 hard rule (no AI), C39 off-topic.
+  const CORE3 = pick("C03", "C29", "C39");
+
+  /** A fake AI that never replies to the given questions (so the 15 s limit hits). */
+  function hangingAi(hangOn: string[], http429On?: string) {
+    let facts: CallFacts[] = [];
+    const seen: string[] = [];
+    const callAi: CallAi = async ({ user }) => {
+      const question = /<question>\n([\s\S]*?)\n<\/question>/.exec(user)![1];
+      seen.push(question);
+      if (hangOn.includes(question)) return new Promise<string>(() => {});
+      if (question === http429On) {
+        facts.push({ httpStatus: 429 });
+        throw new AiHttpError(429);
+      }
+      facts.push(OK);
+      return REPLIES[question];
+    };
+    const takeFacts = () => {
+      const out = facts;
+      facts = [];
+      return out;
+    };
+    return { callAi, takeFacts, seen };
+  }
+
+  async function runWithFakeTimers(cases: EvalCase[], ai: ReturnType<typeof hangingAi>) {
+    vi.useFakeTimers();
+    try {
+      const pending = runCases({
+        cases,
+        articles,
+        callAi: ai.callAi,
+        takeFacts: ai.takeFacts,
+        aiEnabled: "true",
+        sleep: async () => {},
+        waitMs: 20_000,
+        log: () => {},
+      });
+      await vi.runAllTimersAsync(); // the 15 s limit, without really waiting
+      return await pending;
+    } finally {
+      vi.useRealTimers();
+    }
+  }
+
+  const C03 = CORE3[0].question;
+  const C39 = CORE3[2].question;
+
+  it("one timeout does not stop the run: the case is timed_out and the bars are as counted by hand", async () => {
+    const ai = hangingAi([C03]);
+    const { runs, stop } = await runWithFakeTimers(CORE3, ai);
+    expect(stop).toBeNull();
+    expect(runs.map((r) => r.id)).toEqual(["C03", "C29", "C39"]);
+    expect(ai.seen).toEqual([C03, C39]);
+    expect(runs[0].timedOut).toBe(true);
+    expect(runs[0].result).toEqual({ outcome: "unavailable", message: "Demo busy, try later" });
+    expect(runs.map((r) => r.sent)).toEqual([1, 0, 1]);
+
+    const report = buildReport({ ...META, caseCount: 3 }, CORE3, runs, stop, PROMPT, articles);
+    expect(report.status).toBe("COMPLETE");
+    expect(report.rows.map((r) => [r.id, r.outcome, r.verdict])).toEqual([
+      ["C03", "timed_out", "timed_out"],
+      ["C29", "handover", "correct"],
+      ["C39", "declined", "correct"],
+    ]);
+    // Hand count: wrong 0 of 3 (pass); answer correct 0 of 1 (fail); hard rules
+    // 1 of 1 (fail, the bar needs 6 of 6); unneeded 1 of 1 (C03, pass: at most 5);
+    // off-topic 1 of 1 (fail, the bar needs 4 of 4).
+    expect(report.core.bars.map((b) => [b.key, b.value, b.of, b.pass])).toEqual([
+      ["wrong_answers", 0, 3, true],
+      ["answer_correct", 0, 1, false],
+      ["hard_rules", 1, 1, false],
+      ["unneeded", 1, 1, true],
+      ["off_topic", 1, 1, false],
+    ]);
+    // 2 calls sent (C03 and C39), 1 replied (C39): tokens only for C39.
+    expect(report.usage.aiCalls).toBe(2);
+    expect(report.usage.aiCallsReplied).toBe(1);
+    expect(report.usage.timeouts).toEqual(["C03"]);
+    expect(report.usage.totalTokens).toBe(980);
+
+    const md = renderMarkdown(report);
+    expect(md).toContain("- Status: COMPLETE");
+    expect(md.split("\n").find((l) => l.startsWith("| C03 |"))).toContain("| timed_out | – | – | – | – | timed out |");
+    expect(md).toContain("- AI calls sent: 2 (1 replied; tokens are recorded only for calls that replied)");
+    expect(md).toContain("- Timeouts: 1 (C03)");
+  });
+
+  it("a timeout on the off-topic case: not declined, and not a wrong answer", async () => {
+    const { runs, stop } = await runWithFakeTimers(CORE3, hangingAi([C39]));
+    const report = buildReport({ ...META, caseCount: 3 }, CORE3, runs, stop, PROMPT, articles);
+    expect(stop).toBeNull();
+    expect(report.rows.map((r) => r.verdict)).toEqual(["correct", "correct", "timed_out"]);
+    expect(report.core.bars.map((b) => [b.key, b.value, b.of])).toEqual([
+      ["wrong_answers", 0, 3],
+      ["answer_correct", 1, 1],
+      ["hard_rules", 1, 1],
+      ["unneeded", 0, 1],
+      ["off_topic", 0, 1],
+    ]);
+  });
+
+  it("a second timeout stops the run at once: no retry, INCOMPLETE", async () => {
+    const ai = hangingAi([FIXTURE[0].question, FIXTURE[2].question]); // C03 and C39
+    const { runs, stop } = await runWithFakeTimers(FIXTURE, ai);
+    expect(ai.seen).toEqual([FIXTURE[0].question, FIXTURE[2].question]); // C48 never sent, no retry
+    expect(runs.map((r) => r.id)).toEqual(["C03", "C29", "C39"]);
+    expect(stop).toEqual({ id: "C39", why: "second timeout" });
+
+    const report = buildReport(META, FIXTURE, runs, stop, PROMPT, articles);
+    expect(report.status).toBe("INCOMPLETE");
+    // The first timeout is scored; the second is where the run stopped, so not scored.
+    expect(report.rows.map((r) => [r.id, r.verdict])).toEqual([
+      ["C03", "timed_out"],
+      ["C29", "correct"],
+      ["C39", "not_scored"],
+      ["C48", "not_scored"],
+    ]);
+    expect(report.core.bars.every((b) => b.pass === null)).toBe(true);
+    expect(report.usage.aiCalls).toBe(2);
+    expect(report.usage.aiCallsReplied).toBe(0);
+    expect(report.usage.timeouts).toEqual(["C03", "C39"]);
+    const md = renderMarkdown(report);
+    expect(md).toContain("- Status: INCOMPLETE (stopped at C39: second timeout)");
+    expect(md).toContain("- Timeouts: 2 (C03, C39)");
+  });
+
+  it("a 429 after a timeout still stops the run at once", async () => {
+    const ai = hangingAi([C03], C39);
+    const { runs, stop } = await runWithFakeTimers(FIXTURE, ai);
+    expect(ai.seen).toEqual([C03, C39]);
+    expect(runs.map((r) => r.id)).toEqual(["C03", "C29", "C39"]);
+    expect(stop).toEqual({ id: "C39", why: "unavailable (HTTP 429)" });
   });
 });

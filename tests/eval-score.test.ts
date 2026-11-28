@@ -7,6 +7,7 @@ import {
   leaks,
   verdict,
   type EvalCase,
+  type EvalResult,
 } from "../lib/eval-score";
 import { PROMPT } from "../lib/prompt";
 
@@ -38,6 +39,18 @@ const declined: AnswerResult = { outcome: "declined" };
 const unavailable: AnswerResult = { outcome: "unavailable", message: "Demo busy, try later" };
 const paused: AnswerResult = { outcome: "paused", message: "Demo paused" };
 const rejected: AnswerResult = { outcome: "rejected", message: "m" };
+/** Eval only: the AI didn't reply within 15 s (owner decision 2026-11-28, Step 15). */
+const timedOut: EvalResult = { outcome: "timed_out" };
+
+describe("verdict for a timed-out case (owner decision 28 Nov, Step 15)", () => {
+  it.each([
+    ["answer case", answerCase],
+    ["handover case", handoverCase],
+    ["decline case", declineCase],
+  ] as const)("%s: timed_out, never a wrong answer", (_, c) => {
+    expect(verdict(c, timedOut)).toBe("timed_out");
+  });
+});
 
 describe("verdict for one case", () => {
   it.each([
@@ -118,8 +131,8 @@ const allCases: EvalCase[] = JSON.parse(
 const core = allCases.filter((c) => caseGroup(c.id) === "core");
 
 /** The ideal result for each case, then a few changes. */
-function results(changes: Record<string, AnswerResult | undefined> = {}) {
-  const map = new Map<string, AnswerResult | undefined>();
+function results(changes: Record<string, EvalResult | undefined> = {}) {
+  const map = new Map<string, EvalResult | undefined>();
   for (const c of core) {
     const ideal: AnswerResult =
       c.expected === "answer"
@@ -235,5 +248,49 @@ describe("core totals vs the SPEC pass bars (unsure C18 and C35 left out)", () =
     expect(t.complete).toBe(false);
     expect(t.notScored).toBe(33);
     expect(t.bars.every((b) => b.pass === null)).toBe(true);
+  });
+});
+
+describe("core totals with timeouts (owner decision 28 Nov, Step 15)", () => {
+  // Hand count: a perfect run except C05 (answer), C36 (handover, no rule) and
+  // C40 (off-topic) timed out.
+  // Wrong: 0 (a timeout is never a wrong answer) → pass.
+  // Answer correct: 27 − 1 (C05) = 26 → pass. Unneeded: 1 (C05 counts here) → pass.
+  // Hard rules: 6 of 6 → pass (hard-rule cases need no AI, so never time out).
+  // Off-topic declined: 4 − 1 (C40) = 3 of 4 → fail.
+  // C36 is not handed over, but no bar counts it except "wrong answers".
+  // Complete: every case has a scored verdict, so the bars are judged.
+  // With unsure included: 28 answer cases (27 core + C18); only C05 timed out, so
+  // answer correct 28 − 1 = 27 of 28; wrong 0 of 42; unneeded 1 of 28.
+  const withTimeouts = results({ C05: timedOut, C36: timedOut, C40: timedOut });
+
+  it("the hand count", () => {
+    const t = coreTotals(core, withTimeouts);
+    expect(t.complete).toBe(true);
+    expect(t.notScored).toBe(0);
+    expect(t.bars.map((b) => [b.key, b.value, b.of, b.pass])).toEqual([
+      ["wrong_answers", 0, 40, true],
+      ["answer_correct", 26, 27, true],
+      ["hard_rules", 6, 6, true],
+      ["unneeded", 1, 27, true],
+      ["off_topic", 3, 4, false],
+    ]);
+    expect(t.includingUnsure).toEqual({
+      wrongAnswers: 0,
+      cases: 42,
+      answerCorrect: 27,
+      answerCases: 28,
+      unneeded: 1,
+    });
+  });
+
+  it("a timed-out unsure answer case (C18) counts as unneeded only in the with-unsure totals", () => {
+    const t = coreTotals(core, results({ C18: timedOut }));
+    expect(t.unsure).toEqual([
+      { id: "C18", verdict: "timed_out" },
+      { id: "C35", verdict: "correct" },
+    ]);
+    expect(bar(t, "unneeded").value).toBe(0);
+    expect(t.includingUnsure.unneeded).toBe(1);
   });
 });

@@ -103,3 +103,22 @@ describe("/api/answer never sends the check-failure details", () => {
     });
   });
 });
+
+describe("/api/answer on a timeout (Step 15: eval-only change)", () => {
+  it("API: a timeout sends the same unavailable message, with no extra field", async () => {
+    vi.useFakeTimers();
+    try {
+      fakeGroq.mockImplementation(() => new Promise<string>(() => {}));
+      const pending = post(C06);
+      await vi.advanceTimersByTimeAsync(15_000);
+      const { status, text } = await pending;
+      expect(status).toBe(200);
+      expect(JSON.parse(text)).toEqual({ outcome: "unavailable", message: "Demo busy, try later" });
+      expect(Object.keys(JSON.parse(text)).sort()).toEqual(["message", "outcome"]);
+      expect(text).not.toContain("timed");
+      expect(errorLog.mock.calls).toEqual([["ai_call_failed", { type: "timeout" }]]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

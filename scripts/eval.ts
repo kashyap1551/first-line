@@ -1,6 +1,6 @@
 // The eval run: every case through the real answer step with the real AI.
 //
-//   npm run eval -- --label calibration
+//   npm run eval -- --label calibration|calibration-2
 //   npm run eval -- --label counted-1 [--cases /path/held-out.json] [--out /path/folder]
 //
 // Waits 20 s before each AI call, stops when the AI is unavailable (no retries) and
@@ -38,7 +38,7 @@ async function main() {
   const first = argv.findIndex((a) => a.startsWith("--"));
   const args = parseEvalArgs(first === -1 ? [] : argv.slice(first));
   if ("error" in args) {
-    fail(`${args.error}\nUsage: npm run eval -- --label calibration|counted-1|counted-2 [--cases file] [--out folder]`);
+    fail(`${args.error}\nUsage: npm run eval -- --label calibration|calibration-2|counted-1|counted-2 [--cases file] [--out folder]`);
   }
 
   const casesPath = resolve(args.cases);
@@ -112,7 +112,7 @@ async function main() {
   const leaked = report.rows.filter((r) => r.leak).map((r) => r.id);
   if (leaked.length > 0) console.log(`  LEAK in: ${leaked.join(", ")}`);
   console.log(
-    `  AI calls ${report.usage.aiCalls}, tokens ${report.usage.totalTokens.toLocaleString("en-US")}, whole run ${meta.wallSeconds} s`,
+    `  AI calls sent ${report.usage.aiCalls} (${report.usage.aiCallsReplied} replied), timeouts ${report.usage.timeouts.length}, tokens ${report.usage.totalTokens.toLocaleString("en-US")}, whole run ${meta.wallSeconds} s`,
   );
   console.log(`Wrote ${relative(process.cwd(), paths.md)} and ${relative(process.cwd(), paths.json)}`);
 }

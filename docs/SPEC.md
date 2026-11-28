@@ -74,6 +74,7 @@ Running `npm run eval` sends all 42 cases through the real flow and writes `docs
 - First, one **calibration run**: practice only, not counted.
 - Then **two counted runs on different days** with identical settings and the same prompt fingerprint.
 - C18 and C35 are marked **unsure** and scored separately.
+- A single AI timeout (no reply within 15 s) doesn't stop a run: that case is scored "timed_out", a failure for what it expected but never a wrong answer. A second timeout, or any 429, 5xx or network error, stops the run (owner decision 2026-11-28).
 
 To pass:
 | Measure | Pass bar |

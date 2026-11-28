@@ -21,6 +21,12 @@ export type AnswerDeps = {
    * change the result: whatever it does or throws is ignored.
    */
   onCheckFailed?: (failure: CheckFailure) => void;
+  /**
+   * Eval only: told that the AI didn't reply within AI_TIMEOUT_MS, so the eval can
+   * tell a timeout apart from other "unavailable" results. The product route never
+   * passes it. It can't change the result: whatever it does or throws is ignored.
+   */
+  onTimedOut?: () => void;
 };
 
 /** What the eval keeps about a failed source or quote check. */
@@ -103,14 +109,14 @@ async function callWithTimeout(
   }
 }
 
-/** Calls the eval-only hook, if any. Anything it throws (now or later) is ignored, never logged. */
-function tellHook(hook: AnswerDeps["onCheckFailed"], failure: CheckFailure) {
+/** Calls an eval-only hook. Anything it throws (now or later) is ignored, never logged. */
+function tellHook<T extends unknown[]>(hook: ((...args: T) => void) | undefined, ...args: T) {
   if (!hook) return;
   try {
-    const returned: unknown = hook(failure);
+    const returned: unknown = hook(...args);
     if (returned instanceof Promise) returned.catch(() => {});
   } catch {
-    // The hook must never change the answer step.
+    // A hook must never change the answer step.
   }
 }
 
@@ -163,6 +169,7 @@ export async function answerQuestion(
   }
   if (text === TIMED_OUT) {
     logFailure({ type: "timeout" });
+    tellHook(deps.onTimedOut);
     return { outcome: "unavailable", message: "Demo busy, try later" };
   }
 

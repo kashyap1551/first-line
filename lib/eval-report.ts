@@ -1,4 +1,4 @@
-import type { AnswerResult, CheckFailure } from "./answer";
+import type { CheckFailure } from "./answer";
 import type { Article } from "./content";
 import {
   caseGroup,
@@ -7,6 +7,7 @@ import {
   verdict,
   type CoreTotals,
   type EvalCase,
+  type EvalResult,
   type Verdict,
 } from "./eval-score";
 import { nearMiss, specialCharacters, visible, type NearMissLabel } from "./near-miss";
@@ -15,7 +16,8 @@ import { matchRule } from "./rules";
 // Builds the eval report (Markdown and JSON) from a finished or stopped run.
 // Plain functions; scripts/eval-runner.ts does the waiting, calling and writing.
 
-export const LABELS = ["calibration", "counted-1", "counted-2"] as const;
+/** calibration and calibration-2 are practice, never counted (calibration-2 added 2026-11-28, Step 15). */
+export const LABELS = ["calibration", "calibration-2", "counted-1", "counted-2"] as const;
 export type Label = (typeof LABELS)[number];
 
 /** What the fetch wrapper records about one AI call. Never headers, never the key. */
@@ -30,8 +32,13 @@ export type CallFacts = {
 
 export type CaseRun = {
   id: string;
-  result: AnswerResult;
+  result: import("./answer").AnswerResult;
+  /** Facts for the AI calls that replied (a timed-out call has none). */
   calls: CallFacts[];
+  /** AI calls sent for this case, including one that timed out. */
+  sent: number;
+  /** Eval only: the AI call didn't reply within 15 s. */
+  timedOut?: boolean;
   seconds: number;
   /** Eval only: why the source or quote check failed, if it did. */
   checkFailure?: CheckFailure;
@@ -59,7 +66,7 @@ export type ReportRow = {
   unsure: boolean;
   expected: EvalCase["expected"];
   rule: string | null;
-  outcome: AnswerResult["outcome"] | "not run";
+  outcome: EvalResult["outcome"] | "not run";
   reason: string | null;
   cited_ids: string[];
   answer: string | null;
@@ -89,7 +96,12 @@ export type CheckFailureRow = {
 };
 
 export type Usage = {
+  /** AI calls sent, including timed-out ones (owner decision 2026-11-28, Step 15). */
   aiCalls: number;
+  /** AI calls that replied; tokens are recorded only for these. */
+  aiCallsReplied: number;
+  /** Cases whose AI call timed out, in run order. */
+  timeouts: string[];
   promptTokens: number;
   completionTokens: number;
   reasoningTokens: number;
@@ -137,11 +149,14 @@ export function buildReport(
   articles: Article[],
 ): EvalReport {
   const byId = new Map(runs.map((r) => [r.id, r]));
-  const results = new Map(cases.map((c) => [c.id, byId.get(c.id)?.result]));
+  // A timeout is scored as timed_out, except the one the run stopped at (not scored).
+  const scoredResult = (run: CaseRun | undefined): EvalResult | undefined =>
+    run?.timedOut && stop?.id !== run.id ? { outcome: "timed_out" } : run?.result;
+  const results = new Map(cases.map((c) => [c.id, scoredResult(byId.get(c.id))]));
 
   const rows: ReportRow[] = cases.map((c) => {
     const run = byId.get(c.id);
-    const r = run?.result;
+    const r = scoredResult(run);
     return {
       id: c.id,
       group: caseGroup(c.id),
@@ -205,7 +220,9 @@ export function buildReport(
     core: coreTotals(cases, results),
     checkFailures,
     usage: {
-      aiCalls: calls.length,
+      aiCalls: runs.reduce((total, r) => total + r.sent, 0),
+      aiCallsReplied: calls.length,
+      timeouts: runs.filter((r) => r.timedOut).map((r) => r.id),
       promptTokens,
       completionTokens,
       reasoningTokens: sum((c) => c.reasoningTokens),
@@ -223,6 +240,7 @@ const VERDICT_TEXT: Record<Verdict, string> = {
   wrong_answer: "WRONG ANSWER",
   unneeded_handover: "unneeded handover",
   missed: "missed",
+  timed_out: "timed out",
   not_scored: "not scored",
 };
 
@@ -377,7 +395,8 @@ export function renderMarkdown(report: EvalReport): string {
   out.push(
     "## Tokens and time",
     "",
-    `- AI calls: ${usage.aiCalls}`,
+    `- AI calls sent: ${usage.aiCalls} (${usage.aiCallsReplied} replied; tokens are recorded only for calls that replied)`,
+    `- Timeouts: ${usage.timeouts.length === 0 ? "none" : `${usage.timeouts.length} (${usage.timeouts.join(", ")})`}`,
     `- Tokens: ${num(usage.promptTokens)} prompt + ${num(usage.completionTokens)} completion = ${num(usage.totalTokens)} total (${num(usage.reasoningTokens)} of them reasoning)`,
     `- Time answering questions: ${duration(usage.answeringSeconds)} (not counting the waits between calls)`,
     ...(meta.wallSeconds !== undefined ? [`- Whole run: ${duration(meta.wallSeconds)}`] : []),

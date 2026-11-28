@@ -519,3 +519,60 @@ describe("check-failure hook (eval only)", () => {
     expect(errorLog).not.toHaveBeenCalled();
   });
 });
+
+// Eval only: the optional hook that is told the AI call timed out (owner decision
+// 28 Nov, Step 15). The product never passes it.
+describe("timeout hook (eval only)", () => {
+  const hanging = () => vi.fn<CallAi>(() => new Promise<string>(() => {}));
+  const askWithTimeoutHook = async (callAi: CallAi, onTimedOut: AnswerDeps["onTimedOut"]) => {
+    vi.useFakeTimers();
+    const pending = answerQuestion(C06, { callAi, articles, aiEnabled: "true", onTimedOut });
+    await vi.advanceTimersByTimeAsync(15_000);
+    return pending;
+  };
+
+  it("a timeout: result unchanged (unavailable), the hook is told once, the log is still only the type", async () => {
+    const hook = vi.fn();
+    expect(await askWithTimeoutHook(hanging(), hook)).toEqual({
+      outcome: "unavailable",
+      message: "Demo busy, try later",
+    });
+    expect(hook).toHaveBeenCalledTimes(1);
+    expect(errorLog.mock.calls).toEqual([["ai_call_failed", { type: "timeout" }]]);
+  });
+
+  it.each([
+    { name: "a 429", error: groqError(429, { error: { code: "rate_limit_exceeded" } }) },
+    { name: "a 500", error: groqError(500, { error: { code: "internal_error" } }) },
+    { name: "a network error", error: new Error("fetch failed") },
+  ])("not called for $name", async ({ error }) => {
+    const hook = vi.fn();
+    const result = await answerQuestion(C06, {
+      callAi: vi.fn<CallAi>(async () => {
+        throw error;
+      }),
+      articles,
+      aiEnabled: "true",
+      onTimedOut: hook,
+    });
+    expect(result.outcome).toBe("unavailable");
+    expect(hook).not.toHaveBeenCalled();
+  });
+
+  it("not called when the AI replies in time", async () => {
+    const hook = vi.fn();
+    await answerQuestion(C06, { callAi: fakeAi(), articles, aiEnabled: "true", onTimedOut: hook });
+    expect(hook).not.toHaveBeenCalled();
+  });
+
+  it("a hook that throws changes nothing", async () => {
+    const hook = vi.fn(() => {
+      throw new Error("hook broke");
+    });
+    expect(await askWithTimeoutHook(hanging(), hook)).toEqual({
+      outcome: "unavailable",
+      message: "Demo busy, try later",
+    });
+    expect(errorLog.mock.calls).toEqual([["ai_call_failed", { type: "timeout" }]]);
+  });
+});

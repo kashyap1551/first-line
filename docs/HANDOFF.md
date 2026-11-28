@@ -7,7 +7,8 @@
    a) DONE 28 Nov: the json_validate_failed change (DECISIONS 2026-11-28), built tests first in `7eb35b3`. A 400 json_validate_failed is scored as a handover `ai_invalid_output`; only unavailable (429, 5xx, timeout, network error) stops a run.
    b) DONE 28 Nov, but INCOMPLETE: the calibration run (`npm run eval -- --label calibration`), practice, not counted. It stopped at C37 after an AI call timed out (15 s limit), no retry. Report committed in `3316d71`: `docs/evals/2026-11-28-calibration.md` and `.json`. Nothing was changed because of it; see "Calibration run 2026-11-28" below.
    b2) DONE 28 Nov (Step 13): the eval records why a quote or source check failed (DECISIONS 2026-11-28, "records why a quote or source check failed"). New `lib/near-miss.ts`; the report has a "Quote and source failures" section. The quote check was unchanged in that step. The 3-case re-run (C01, C08, C14 into `/tmp/firstline-quote-check`, 3 calls, 3,101 tokens, all HTTP 200) labelled all three "more than one sentence": each quote was the article's first two sentences, copied exactly.
-   b3) DONE 28 Nov (Step 14, owner decision): the quote check accepts one whole sentence or two back-to-back whole sentences of the same cited article (DECISIONS 2026-11-28, Step 14). The AI instructions and fingerprint are unchanged on purpose. New demo note wording. NEXT: a full practice calibration run, only after Chinmay's "go".
+   b3) DONE 28 Nov (Step 14, owner decision): the quote check accepts one whole sentence or two back-to-back whole sentences of the same cited article (DECISIONS 2026-11-28, Step 14). The AI instructions and fingerprint are unchanged on purpose. New demo note wording.
+   b4) DONE 28 Nov (Step 15, owner decisions): a single timeout no longer stops an eval run (verdict "timed_out"); a second timeout stops it; 429/5xx/network errors still stop at once; the report counts AI calls sent; new practice label `calibration-2` (DECISIONS 2026-11-28, Step 15). Then the full practice run `npm run eval -- --label calibration-2` (see "Practice run 2" below).
    c) Chinmay pastes the calibration report into the reviewer chat for review. Any change it leads to (code, cases, prompt, or a second calibration run) needs his decision first.
    d) Chinmay's manual browser test of `/demo`, `/team`, `/team/billing`: the MANUAL TEST LIST in `docs/manual-tests.md` (checks D and H–M from the chat test, plus steps 19–27 for the team pages). Results so far: A, B, C, E, F, G passed on 28 Nov.
    e) After his go: pull request for `demo-widget` → `main`.
@@ -28,6 +29,7 @@
   - Making /api/answer send the check-failure details made "API: a quote failure sends only outcome, reason and summary" (and the source-failure twin) fail.
   - Removing the "part of a sentence" check made "label: a piece of an A09 sentence is part of a sentence" fail.
   - Letting the quote check accept three back-to-back sentences made "three back-to-back A06 sentences fail" fail (plus 5 other three-sentence tests).
+  - Letting a second timeout continue made "a second timeout stops the run at once: no retry, INCOMPLETE" fail.
 
 ## What works
 - **Answer step (Day 2):**
@@ -52,10 +54,10 @@
   - `evals/cases.json`: core set C01–C42 (C18 and C35 unsure) plus the owner's hard cases C43–C50.
   - `lib/eval-score.ts`: the verdict per case, the leak check, and the core totals against the SPEC pass bars (unsure cases scored separately).
   - `lib/eval-report.ts`: the report (Markdown and JSON), the cost estimate and the one-counted-run-per-day check.
-  - `scripts/eval-runner.ts` (run, stop rules: only unavailable or paused stops a run; writing; arguments), `scripts/eval.ts` (the real run) and `scripts/groq-observer.ts` (records status, finish_reason and tokens per call; never headers or keys).
-  - `npm run eval -- --label calibration|counted-1|counted-2 [--cases file] [--out folder]`. Reports go to `docs/evals/<date>-<label>.md` and `.json`.
+  - `scripts/eval-runner.ts` (run, stop rules: a 429, 5xx, network error, paused result or second timeout stops a run, a first timeout is scored "timed_out"; writing; arguments), `scripts/eval.ts` (the real run) and `scripts/groq-observer.ts` (records status, finish_reason and tokens per call; never headers or keys).
+  - `npm run eval -- --label calibration|calibration-2|counted-1|counted-2 [--cases file] [--out folder]`. Reports go to `docs/evals/<date>-<label>.md` and `.json`.
 - **Eval near-miss labels (Step 13):** `lib/near-miss.ts` (labels, closest sentences, hidden characters spelled out). `answerQuestion` takes an optional eval-only `onCheckFailed` hook; `scripts/eval-runner.ts` passes it, `app/api/answer/route.ts` never does. `tests/api-answer.test.ts` proves the API response has no extra field. `vitest.config.mts` only adds the "@/" import shortcut.
-- **Checks:** `npm test`: 551 passed, 2 expected failures (C16, C22 known search misses). `npm run lint`, `npx tsc --noEmit` and `npm run build` pass.
+- **Checks:** `npm test`: 567 passed, 2 expected failures (C16, C22 known search misses). `npm run lint`, `npx tsc --noEmit` and `npm run build` pass.
 
 ## What's next
 See "Start here next session", steps c) to f). Notes for them:
