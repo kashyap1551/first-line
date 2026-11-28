@@ -4,11 +4,18 @@ DRAFT: wording not yet approved by Chinmay
 
 FirstLine is a demo of an AI support agent. It answers customers' questions from a company's help articles, hands the question to a person when it isn't sure, and charges the company only for questions the customer confirms were solved. The company in the demo, Tallyfox (an invoicing app for freelancers), is invented, and so are its 25 help articles and every test question. Live demo: coming soon.
 
+## What you can try
+
+- **Customer view** (`/demo`): ask the Tallyfox help widget a question. Answers show the exact quote they rest on; risky topics go straight to a person.
+- **Team inbox** (`/team`): every handover, with the reason and a summary.
+- **Billing** (`/team/billing`): the same month billed two ways, side by side: confirmed only (FirstLine) and "silence counts too" (the market default), with the list of answers nobody confirmed.
+- **How it works** (`/how-it-works`): the flow, the measurements and the privacy note.
+
 ## The problem
 
-Support tools are moving from "per seat" to "per result" pricing **[V]**. The question is what counts as a result. From the PRD (section 1.3):
+Support tools are moving from "per seat" to "per result" pricing **[V]**. The question is what counts as a result. Intercom's Fin charges $0.99 per resolution. It counts a resolution when the customer confirms the answer helped, or leaves without asking for more help: a customer who goes quiet for 24 hours after Fin's last reply counts as an "assumed resolution" **[V]**. Intercom now calls these "outcomes"; the price and the definition are unchanged. So a customer who gave up can be billed as a success. Buyers have raised this on Intercom's own community forum, and trade press has made the same point **[V]**.
 
-> **The billing gap [V]:** the market leader (Intercom Fin, $0.99 per resolution) counts a chat as resolved when the customer confirms it, *or* when they leave without asking for more help. A chat where the customer goes quiet for 24 hours counts as an "assumed resolution". So a customer who gave up can be billed as a success. Buyers have complained about this on Intercom's own community forum.
+Sources: [Intercom: Fin outcomes](https://www.intercom.com/help/en/articles/8205718-fin-ai-agent-outcomes) · [Fin help: assumed resolution after 24 hours](https://fin.ai/help/en/articles/13975800-fin-pricing-outcomes) · [Intercom Community: "Fin's flawed resolution assumption"](https://community.intercom.com/fin-product-feedback-member-group-49/fin-s-flawed-resolution-assumption-10516) · [destinationCRM, 14 Sep 2026](https://www.destinationcrm.com/Articles/ReadArticle.aspx?ArticleID=176567)
 
 The PRD also assumes that confident wrong answers damage trust **[A]** and that it's hard to check what you're billed for **[A]**. These haven't been checked with real support leads yet (PRD questions Q3–Q5 are open).
 
@@ -57,7 +64,16 @@ The table above is generated from the published report ([docs/evals/2026-11-28-c
 - The two-sentence quote rule was chosen after seeing test failures. It will be checked on questions the system has never seen.
 - The AI doesn't give exactly the same reply every time, so scores can vary between runs.
 - The held-out questions (ones the system has never seen) haven't been run yet.
+- An answer can add a small detail its article doesn't contain (the password answer says the reset link is "sent to your email"). The quote check can't catch this, so it is scored by hand.
 - The AI instructions still ask for one sentence, while code accepts two. This is on purpose: changing the instructions would need fresh runs before the counted runs. It will be revisited after them.
+
+## Next steps
+
+- Run the held-out questions, then the two counted runs.
+- Score every answer by hand for added details.
+- Ask three people who do support at small software companies whether the problem and the numbers in the PRD are real (Q3–Q5).
+- Show the two-bill billing page to support leads: do they trust the confirmed-only bill more, and would it change what they buy?
+- Go public once the legal pages are done.
 
 ## How it was built
 

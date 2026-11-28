@@ -23,7 +23,9 @@ It's Monday, 9:00. Lena is the only support person at a 20-person software compa
 ### 1.3 Why now
 - AI models can now read a few help articles and write a short, plain answer for a fraction of a cent. That wasn't cheap or reliable enough a few years ago.
 - Pricing "per result" instead of "per seat" became mainstream in 2025–26, and support is one of the most exposed categories **[V]**. Defining a "result" that buyers trust is now a live product problem.
-- **The billing gap [V]:** the market leader (Intercom Fin, $0.99 per resolution) counts a chat as resolved when the customer confirms it, *or* when they leave without asking for more help. A chat where the customer goes quiet for 24 hours counts as an "assumed resolution". So a customer who gave up can be billed as a success. Buyers have complained about this on Intercom's own community forum.
+- **The billing gap [V]:** Intercom's Fin ($0.99 per resolution) counts a chat as resolved when the customer confirms it, *or* when they leave without asking for more help. A chat where the customer goes quiet for 24 hours counts as an "assumed resolution". So a customer who gave up can be billed as a success. Buyers have complained about this on Intercom's own community forum.
+
+  Sources: [Intercom: Fin outcomes](https://www.intercom.com/help/en/articles/8205718-fin-ai-agent-outcomes) · [Fin help: assumed resolution after 24 hours](https://fin.ai/help/en/articles/13975800-fin-pricing-outcomes) · [Intercom Community: "Fin's flawed resolution assumption"](https://community.intercom.com/fin-product-feedback-member-group-49/fin-s-flawed-resolution-assumption-10516) · [destinationCRM, 14 Sep 2026](https://www.destinationcrm.com/Articles/ReadArticle.aspx?ArticleID=176567)
 
 ### 1.4 How we'd know the problem is real
 - **Secondhand signals [V]:** big vendors launched per-resolution pricing, and AI support tools are among the fastest-growing in company spending.
