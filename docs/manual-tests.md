@@ -2,7 +2,7 @@
 
 Run `npm run dev` and open http://localhost:3000. Real AI calls: wait about 20 seconds between AI questions (Groq project limit 4,000 tokens per minute, about 1,000 per question). The AI's exact wording can vary.
 
-Chinmay's lettered checks (A–M) refer to his own copy of steps 1–18 below. Status on 28 Nov: A, B, C, E, F, G passed; D and H–M still to do, plus steps 19–27.
+Chinmay's lettered checks (A–M) refer to his own copy of steps 1–18 below. Results of his run on 28–29 Nov are at the end of this file.
 
 ## The chat widget (`/demo`)
 1. Landing page: "FirstLine", the two lines, a "Try the demo" button that opens `/demo`.
@@ -50,3 +50,13 @@ Start with "Clear demo data". About 8 real AI calls.
 25. Price: `0.99` gives €1.98 and €3.96; `0,99` gives the same; `abc` shows the red message and the bills keep the last good price.
 26. Unverified list: 2 chats (the Solo plan question first, then "stop my subscription"), each with its answer and quote.
 27. The nav works on all three pages, with the current page underlined. The team pages look fine at phone width. A second tab on `/team/billing` updates when you answer Yes in `/demo`.
+
+## Results (28–29 Nov 2026, Chinmay's manual run)
+- **Chat widget, steps 1–18:** all passed. A, B, C, E, F, G on 28 Nov; D, H, I, J, K, L, M, phone width and two tabs on 28–29 Nov.
+- **Team pages, steps 19–27:** all passed.
+  - Inbox: Open (4) → Mark done → Open (3) / Done (1), and it survives a reload.
+  - Billing: 2 / 2 / 4 / 1 / 1 / 25%; €1.00 vs €2.00; 50% unverified; 0.99 → €1.98 / €3.96; "0,99" gives the same; "abc" shows the red message; the unverified list has the Solo plan question first; the nav works.
+- **NOT yet checked:**
+  - The Step 14 extra: a two-sentence quote shown in the chat. The estimate question was asked with Wi-Fi off (step 19.9), so no answer was shown.
+  - The Step 17 extra: the footer and /how-it-works at phone width.
+- **Noted for hand scoring:** the PayPal answer says "only card or SEPA direct debit are accepted"; check it against A04.

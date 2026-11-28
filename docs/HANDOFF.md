@@ -12,8 +12,8 @@
    b5) DONE 28 Nov (Step 17): /how-it-works (approved wording; "How it's measured" generated at build time from PUBLISHED_REPORT = docs/evals/2026-11-28-calibration-2.json), the shared footer on every page, "How it works" in the nav, placeholder /impressum and /privacy (PRD Q7 still open), `npm run check:launch`. **Do not deploy publicly until npm run check:launch passes.** It fails now, on purpose, while the legal pages are placeholders.
    b4) DONE 28 Nov (Step 15, owner decisions): a single timeout no longer stops an eval run (verdict "timed_out"); a second timeout stops it; 429/5xx/network errors still stop at once; the report counts AI calls sent; new practice label `calibration-2` (DECISIONS 2026-11-28, Step 15). Then the full practice run `npm run eval -- --label calibration-2` (see "Practice run 2" below).
    c) Chinmay pastes the calibration report into the reviewer chat for review. Any change it leads to (code, cases, prompt, or a second calibration run) needs his decision first.
-   d) Chinmay's manual browser test of `/demo`, `/team`, `/team/billing`: the MANUAL TEST LIST in `docs/manual-tests.md` (checks D and H–M from the chat test, plus steps 19–27 for the team pages). Results so far: A, B, C, E, F, G passed on 28 Nov.
-   e) After his go: pull request for `demo-widget` → `main`.
+   d) DONE 28–29 Nov: Chinmay's manual browser test of `/demo`, `/team`, `/team/billing` (`docs/manual-tests.md`, "Results"). Steps 1–18 and 19–27 all passed. Two extras NOT yet checked: the Step 14 extra (a two-sentence quote shown in the chat; the estimate question was asked with Wi-Fi off) and the Step 17 extra (footer and /how-it-works at phone width). Noted for hand scoring: the PayPal answer says "only card or SEPA direct debit are accepted"; check against A04.
+   e) NEXT: pull request for `demo-widget` → `main`. gh isn't installed, so Chinmay opens it on GitHub. Never merge without his go.
    f) Counted runs `counted-1` and `counted-2`, on different days.
 
 ## Where we stopped
