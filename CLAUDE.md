@@ -7,6 +7,7 @@ Read `docs/SPEC.md` and `docs/PRD.md` before doing anything.
 - A deliberate break must make a named test fail.
 - If a hand count disagrees with the code, stop and report.
 - No secrets in any file, commit or output. Never print .env values.
+- Pre-push secret scan: search the commits being pushed for gsk_ followed by 20 or more letters or digits, and for any .env file. Print file names only. Stop if anything is found.
 - Commit only when all tests pass. Never push or merge without my explicit "go".
 - Report in plain words; I'm a business student, not a coder.
 - Mac: sed -i needs a backup suffix; no timeout command; zsh doesn't split unquoted lists; gh is not installed.
