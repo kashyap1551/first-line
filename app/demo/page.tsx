@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { articles } from "@/lib/help-centre";
 import { groupByCategory, titlesById } from "@/lib/help-page";
 import { SiteNav } from "../components/site-nav";
+import { SiteFooter } from "../components/site-footer";
 import { ChatWidget } from "./chat-widget";
 
 export const metadata: Metadata = {
@@ -11,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function DemoPage() {
   return (
-    <div className="min-h-screen bg-zinc-50 text-zinc-900">
+    <div className="flex min-h-screen flex-col bg-zinc-50 text-zinc-900">
       <SiteNav current="/demo" />
       <header className="border-b border-zinc-200 bg-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-4">
@@ -52,6 +53,7 @@ export default function DemoPage() {
           <ChatWidget titles={titlesById(articles)} />
         </aside>
       </div>
+      <SiteFooter />
     </div>
   );
 }

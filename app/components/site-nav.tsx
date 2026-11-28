@@ -4,9 +4,11 @@ const LINKS = [
   { href: "/demo", label: "Customer view" },
   { href: "/team", label: "Team inbox" },
   { href: "/team/billing", label: "Billing" },
+  { href: "/how-it-works", label: "How it works" },
 ] as const;
 
-export function SiteNav({ current }: { current: (typeof LINKS)[number]["href"] }) {
+/** current is left out on pages that aren't in the nav (/impressum, /privacy). */
+export function SiteNav({ current }: { current?: (typeof LINKS)[number]["href"] }) {
   return (
     <nav aria-label="Demo pages" className="bg-zinc-900 text-sm text-zinc-300">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-1 gap-y-1 px-4 py-2">

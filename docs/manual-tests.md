@@ -24,6 +24,7 @@ Chinmay's lettered checks (A–M) refer to his own copy of steps 1–18 below. S
 17. "Minimise" folds the chat to its header; "Open chat" brings it back.
 18. Two tabs: open `/demo` in a second tab, ask something in the first; the second shows it too and its counter goes down.
 - Extra (Step 14): An answer whose quote is two sentences shows both in the quote block (e.g. 'Can a client accept an estimate online?').
+- Extra (Step 17): On every page (/, /demo, /team, /team/billing, /how-it-works, /impressum, /privacy) the footer reads "Demo with an invented company. Not affiliated with FIRST LINE (firstline.cc). Impressum · Privacy", and Impressum and Privacy open their pages ("This page is being prepared."). The nav has "How it works"; the landing page's "How it's measured" opens /how-it-works. At phone width (browser developer tools): the footer wraps without overlapping anything, and on /how-it-works the text is readable and the pass-bar table scrolls sideways instead of squeezing.
 
 ## Team pages (`/team`, `/team/billing`)
 Start with "Clear demo data". About 8 real AI calls.

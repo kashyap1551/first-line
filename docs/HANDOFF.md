@@ -8,6 +8,7 @@
    b) DONE 28 Nov, but INCOMPLETE: the calibration run (`npm run eval -- --label calibration`), practice, not counted. It stopped at C37 after an AI call timed out (15 s limit), no retry. Report committed in `3316d71`: `docs/evals/2026-11-28-calibration.md` and `.json`. Nothing was changed because of it; see "Calibration run 2026-11-28" below.
    b2) DONE 28 Nov (Step 13): the eval records why a quote or source check failed (DECISIONS 2026-11-28, "records why a quote or source check failed"). New `lib/near-miss.ts`; the report has a "Quote and source failures" section. The quote check was unchanged in that step. The 3-case re-run (C01, C08, C14 into `/tmp/firstline-quote-check`, 3 calls, 3,101 tokens, all HTTP 200) labelled all three "more than one sentence": each quote was the article's first two sentences, copied exactly.
    b3) DONE 28 Nov (Step 14, owner decision): the quote check accepts one whole sentence or two back-to-back whole sentences of the same cited article (DECISIONS 2026-11-28, Step 14). The AI instructions and fingerprint are unchanged on purpose. New demo note wording.
+   b5) DONE 28 Nov (Step 17): /how-it-works (approved wording; "How it's measured" generated at build time from PUBLISHED_REPORT = docs/evals/2026-11-28-calibration-2.json), the shared footer on every page, "How it works" in the nav, placeholder /impressum and /privacy (PRD Q7 still open), `npm run check:launch`. **Do not deploy publicly until npm run check:launch passes.** It fails now, on purpose, while the legal pages are placeholders.
    b4) DONE 28 Nov (Step 15, owner decisions): a single timeout no longer stops an eval run (verdict "timed_out"); a second timeout stops it; 429/5xx/network errors still stop at once; the report counts AI calls sent; new practice label `calibration-2` (DECISIONS 2026-11-28, Step 15). Then the full practice run `npm run eval -- --label calibration-2` (see "Practice run 2" below).
    c) Chinmay pastes the calibration report into the reviewer chat for review. Any change it leads to (code, cases, prompt, or a second calibration run) needs his decision first.
    d) Chinmay's manual browser test of `/demo`, `/team`, `/team/billing`: the MANUAL TEST LIST in `docs/manual-tests.md` (checks D and H–M from the chat test, plus steps 19–27 for the team pages). Results so far: A, B, C, E, F, G passed on 28 Nov.
@@ -30,6 +31,8 @@
   - Removing the "part of a sentence" check made "label: a piece of an A09 sentence is part of a sentence" fail.
   - Letting the quote check accept three back-to-back sentences made "three back-to-back A06 sentences fail" fail (plus 5 other three-sentence tests).
   - Letting a second timeout continue made "a second timeout stops the run at once: no retry, INCOMPLETE" fail.
+  - Changing one word of the /how-it-works wording made "how-it-works: the approved text, exactly" fail.
+  - Removing the footer from /team made "footer: /team shows the shared footer, exactly" fail.
 
 ## What works
 - **Answer step (Day 2):**
@@ -57,7 +60,8 @@
   - `scripts/eval-runner.ts` (run, stop rules: a 429, 5xx, network error, paused result or second timeout stops a run, a first timeout is scored "timed_out"; writing; arguments), `scripts/eval.ts` (the real run) and `scripts/groq-observer.ts` (records status, finish_reason and tokens per call; never headers or keys).
   - `npm run eval -- --label calibration|calibration-2|counted-1|counted-2 [--cases file] [--out folder]`. Reports go to `docs/evals/<date>-<label>.md` and `.json`.
 - **Eval near-miss labels (Step 13):** `lib/near-miss.ts` (labels, closest sentences, hidden characters spelled out). `answerQuestion` takes an optional eval-only `onCheckFailed` hook; `scripts/eval-runner.ts` passes it, `app/api/answer/route.ts` never does. `tests/api-answer.test.ts` proves the API response has no extra field. `vitest.config.mts` only adds the "@/" import shortcut.
-- **Checks:** `npm test`: 567 passed, 2 expected failures (C16, C22 known search misses). `npm run lint`, `npx tsc --noEmit` and `npm run build` pass.
+- **Site pages (Step 17):** `lib/site-copy.ts` (footer and /how-it-works wording, pinned), `lib/published-report.ts` (the measured block, from one committed report), `app/components/site-footer.tsx` (on every page), `app/how-it-works/page.tsx`, `app/impressum/page.tsx` and `app/privacy/page.tsx` (placeholders with the LEGAL_PLACEHOLDER marker), `scripts/check-launch.mjs` (`npm run check:launch`, not part of `npm test`). Tests render every page to HTML (`tests/site-pages.test.tsx`, `tests/how-it-works.test.tsx`).
+- **Checks:** `npm test`: 601 passed, 2 expected failures (C16, C22 known search misses). `npm run lint`, `npx tsc --noEmit` and `npm run build` pass.
 
 ## What's next
 See "Start here next session", steps c) to f). Notes for them:
@@ -97,7 +101,7 @@ See "Start here next session", steps c) to f). Notes for them:
 
 ## Open questions
 - **PRD Q3, Q4, Q5** (talk to 3 support people; check the numbers and price) due 2 Dec.
-- **PRD Q6** (Groq processing country) due 2 Dec. Zero Data Retention was turned on 2026-11-27. **Q7** (Impressum) due 2 Dec. **Q8** (name clashes) due 1 Dec.
+- **PRD Q6** recorded and **Q8** decided on 28 Nov (DECISIONS). **Q7** (Impressum) still open, due 2 Dec: options A) own address, B) paid c/o address service, C) no public launch yet. Until it's decided the legal pages are placeholders and `npm run check:launch` fails.
 
 ## Later
 - Article keywords from real customer wording (vocabulary gap). Parked 2026-11-27: needs real search logs.
