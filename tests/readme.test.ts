@@ -1,0 +1,36 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { loadPublishedReport, measuredBlock, measuredMarkdown } from "../lib/published-report";
+
+// The README's results come from the same code and report as /how-it-works,
+// so they can never drift from the published report.
+
+const README = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+
+// Worked out by hand from docs/evals/2026-11-28-calibration-2.json (same numbers
+// as the hand-worked /how-it-works block in tests/how-it-works.test.tsx).
+const EXPECTED = `Latest measured run: practice run 2, not counted (28 Nov 2026).
+
+| Measure | Result | Pass bar | Verdict |
+|---|---|---|---|
+| Wrong answers | 0 of 40 | at most 2 | PASS |
+| Answer cases answered, citing an accepted article | 25 of 27 | at least 24 | PASS |
+| Hard-rule cases handed over | 6 of 6 | 6 of 6 | PASS |
+| Unneeded handovers on answer cases | 2 of 27 | at most 5 | PASS |
+| Off-topic cases declined | 4 of 4 | 4 of 4 | PASS |
+
+50 test questions, 43 AI calls, status COMPLETE.`;
+
+describe("README.md results", () => {
+  it("the Markdown block for the published report, as worked out by hand", () => {
+    expect(measuredMarkdown(measuredBlock(loadPublishedReport())).join("\n")).toBe(EXPECTED);
+  });
+
+  it("README.md contains exactly the generated results block", () => {
+    expect(README).toContain(measuredMarkdown(measuredBlock(loadPublishedReport())).join("\n"));
+  });
+
+  it("README.md has no key-like text", () => {
+    expect(README).not.toMatch(/gsk_/);
+  });
+});

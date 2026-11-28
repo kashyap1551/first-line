@@ -65,6 +65,20 @@ export function measuredLines(block: MeasuredBlock): string[] {
   ];
 }
 
+/** The block as Markdown lines, for README.md (tests/readme.test.ts keeps the README in step). */
+export function measuredMarkdown(block: MeasuredBlock): string[] {
+  const row = (cells: string[]) => `| ${cells.join(" | ")} |`;
+  return [
+    block.latest,
+    "",
+    row(block.header),
+    "|---|---|---|---|",
+    ...block.rows.map((r) => row([r.measure, r.result, r.bar, r.verdict])),
+    "",
+    block.summary,
+  ];
+}
+
 /** Reads PUBLISHED_REPORT. Used only while the page is built (it is a static page). */
 export function loadPublishedReport(): ReportFacts {
   return JSON.parse(readFileSync(join(process.cwd(), PUBLISHED_REPORT), "utf8"));

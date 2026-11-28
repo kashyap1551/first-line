@@ -110,7 +110,31 @@ describe("npm run check:launch (not part of the launch itself; tested here on te
     }
   });
 
-  it("checks /impressum and /privacy by default", () => {
-    expect(readFileSync(script, "utf8")).toContain('["app/impressum/page.tsx", "app/privacy/page.tsx"]');
+  it("a README still marked DRAFT: fails (exit 1, named); without it, passes", () => {
+    const dir = mkdtempSync(join(tmpdir(), "firstline-launch-"));
+    try {
+      const page = join(dir, "page.tsx");
+      const draft = join(dir, "README-draft.md");
+      const approved = join(dir, "README.md");
+      writeFileSync(page, "export default function Page() { return <p>Real page</p>; }\n");
+      writeFileSync(draft, "DRAFT: wording not yet approved by Chinmay\n\n# FirstLine\n");
+      writeFileSync(approved, "# FirstLine\n");
+
+      const failing = run(["--readme", draft, page]);
+      expect(failing.code).toBe(1);
+      expect(failing.out).toContain(draft);
+      expect(failing.out).not.toContain(page);
+
+      expect(run(["--readme", approved, page]).code).toBe(0);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("checks /impressum, /privacy and README.md by default", () => {
+    const source = readFileSync(script, "utf8");
+    expect(source).toContain('["app/impressum/page.tsx", "app/privacy/page.tsx"]');
+    expect(source).toContain('"README.md"');
+    expect(source).toContain('"DRAFT:"');
   });
 });
