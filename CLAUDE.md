@@ -3,7 +3,7 @@
 Read `docs/SPEC.md` and `docs/PRD.md` before doing anything.
 
 ## Rules for this project
-- Tests first. Expected results are worked out by hand and never changed to fit code. evals/cases.json is read-only for you.
+- Tests first. Expected results are worked out by hand and never changed to fit code. evals/cases.json is read-only for you. evals/hand-scores/ is read-only for you; only Chinmay writes scores.
 - A deliberate break must make a named test fail.
 - If a hand count disagrees with the code, stop and report.
 - No secrets in any file, commit or output. Never print .env values.
