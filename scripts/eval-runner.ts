@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { answerQuestion, type CallAi } from "../lib/answer";
+import { answerQuestion, type CallAi, type CheckFailure } from "../lib/answer";
 import type { Article } from "../lib/content";
 import {
   LABELS,
@@ -41,14 +41,19 @@ export async function runCases(deps: RunDeps): Promise<{ runs: CaseRun[]; stop: 
     if (matchRule(c.question) === null) await deps.sleep(deps.waitMs);
 
     const started = performance.now();
+    // Eval only: keep why a source or quote check failed (the product never asks).
+    let checkFailure: CheckFailure | undefined;
     const result = await answerQuestion(c.question, {
       callAi: deps.callAi,
       articles: deps.articles,
       aiEnabled: deps.aiEnabled,
+      onCheckFailed: (failure) => {
+        checkFailure = failure;
+      },
     });
     const seconds = (performance.now() - started) / 1000;
     const calls = deps.takeFacts();
-    runs.push({ id: c.id, result, calls, seconds });
+    runs.push({ id: c.id, result, calls, seconds, ...(checkFailure ? { checkFailure } : {}) });
 
     const detail =
       result.outcome === "answered"

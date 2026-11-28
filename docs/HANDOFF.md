@@ -6,6 +6,7 @@
 3. Next, in order:
    a) DONE 28 Nov: the json_validate_failed change (DECISIONS 2026-11-28), built tests first in `7eb35b3`. A 400 json_validate_failed is scored as a handover `ai_invalid_output`; only unavailable (429, 5xx, timeout, network error) stops a run.
    b) DONE 28 Nov, but INCOMPLETE: the calibration run (`npm run eval -- --label calibration`), practice, not counted. It stopped at C37 after an AI call timed out (15 s limit), no retry. Report committed in `3316d71`: `docs/evals/2026-11-28-calibration.md` and `.json`. Nothing was changed because of it; see "Calibration run 2026-11-28" below.
+   b2) DONE 28 Nov (Step 13): the eval records why a quote or source check failed (DECISIONS 2026-11-28, "records why a quote or source check failed"). New `lib/near-miss.ts`; the report has a "Quote and source failures" section. The quote check is unchanged. NEXT: with Chinmay's "go", re-run only C01, C08 and C14 into `/tmp/firstline-quote-check` (outside the repo) and report the labels. Any change to the quote check is his decision.
    c) Chinmay pastes the calibration report into the reviewer chat for review. Any change it leads to (code, cases, prompt, or a second calibration run) needs his decision first.
    d) Chinmay's manual browser test of `/demo`, `/team`, `/team/billing`: the MANUAL TEST LIST in `docs/manual-tests.md` (checks D and H–M from the chat test, plus steps 19–27 for the team pages). Results so far: A, B, C, E, F, G passed on 28 Nov.
    e) After his go: pull request for `demo-widget` → `main`.
@@ -23,6 +24,8 @@
   - Letting markDone run twice made "works only once: a second call changes nothing" fail.
   - Counting a citation outside accepted_ids as correct made "answer case: answered citing A04 and A12 (A12 not accepted)" fail.
   - Letting the eval continue after a 429 made "stops after a 429: no retry, no further calls, report marked INCOMPLETE" fail (checked again after the json_validate_failed change).
+  - Making /api/answer send the check-failure details made "API: a quote failure sends only outcome, reason and summary" (and the source-failure twin) fail.
+  - Removing the "part of a sentence" check made "label: a piece of an A09 sentence is part of a sentence" fail.
 
 ## What works
 - **Answer step (Day 2):**
@@ -49,7 +52,8 @@
   - `lib/eval-report.ts`: the report (Markdown and JSON), the cost estimate and the one-counted-run-per-day check.
   - `scripts/eval-runner.ts` (run, stop rules: only unavailable or paused stops a run; writing; arguments), `scripts/eval.ts` (the real run) and `scripts/groq-observer.ts` (records status, finish_reason and tokens per call; never headers or keys).
   - `npm run eval -- --label calibration|counted-1|counted-2 [--cases file] [--out folder]`. Reports go to `docs/evals/<date>-<label>.md` and `.json`.
-- **Checks:** `npm test`: 471 passed, 2 expected failures (C16, C22 known search misses). `npm run lint`, `npx tsc --noEmit` and `npm run build` pass.
+- **Eval near-miss labels (Step 13):** `lib/near-miss.ts` (labels, closest sentences, hidden characters spelled out). `answerQuestion` takes an optional eval-only `onCheckFailed` hook; `scripts/eval-runner.ts` passes it, `app/api/answer/route.ts` never does. `tests/api-answer.test.ts` proves the API response has no extra field. `vitest.config.mts` only adds the "@/" import shortcut.
+- **Checks:** `npm test`: 527 passed, 2 expected failures (C16, C22 known search misses). `npm run lint`, `npx tsc --noEmit` and `npm run build` pass.
 
 ## What's next
 See "Start here next session", steps c) to f). Notes for them:
@@ -63,7 +67,7 @@ See "Start here next session", steps c) to f). Notes for them:
 - **Unsure cases:** C18 unneeded handover (`ai_unsure`), C35 correct.
 - **Noticed in the report, not changed:**
   - The report counts 30 AI calls; 31 were sent. A timed-out call returns no reply, so the token counter doesn't see it.
-  - A `quote_not_found` handover keeps no record of which article and quote the AI gave, so the report can't show why C01, C08 and C14 failed.
+  - A `quote_not_found` handover kept no record of which article and quote the AI gave, so the report couldn't show why C01, C08 and C14 failed. Fixed for the eval in Step 13 (the calibration report itself is unchanged).
   - All answered cases still need Chinmay's hand score in the "Adds unsupported detail?" column. C23 again says the reset link is "sent to your email", which A21 doesn't say (same as Day 2b).
 
 ## Day 2b checks (results 2026-11-28)

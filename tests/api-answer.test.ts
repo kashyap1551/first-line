@@ -1,0 +1,105 @@
+import { readFileSync } from "node:fs";
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
+import { POST } from "../app/api/answer/route";
+import { callGroq } from "../lib/groq";
+
+// The real /api/answer route with a fake AI (lib/groq is replaced), no network.
+// It proves that the eval-only check-failure details never reach the browser
+// and that nothing is logged for a failed quote or source check.
+
+vi.mock("../lib/groq", () => ({ callGroq: vi.fn() }));
+const fakeGroq = vi.mocked(callGroq);
+
+const cases: { id: string; question: string }[] = JSON.parse(
+  readFileSync(new URL("../evals/cases.json", import.meta.url), "utf8"),
+).cases;
+// C06 "I want to stop my subscription": A06, A04, A05 are given to the AI (hand count in answer.test.ts).
+const C06 = cases.find((c) => c.id === "C06")!.question;
+
+// A piece of an A06 sentence, with a line break and a curly quote: fails the quote check.
+const FRAGMENT = "your account moves to the\n“Free plan”.";
+
+const aiReply = (fields: object) =>
+  JSON.stringify({
+    status: "answered",
+    language: "en",
+    answer: "Go to Settings → Billing → Cancel plan.",
+    cited_ids: ["A06"],
+    quote: FRAGMENT,
+    handover_summary: "",
+    ...fields,
+  });
+
+async function post(question: string) {
+  const response = await POST(
+    new Request("http://localhost/api/answer", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ question }),
+    }),
+  );
+  return { status: response.status, text: await response.text() };
+}
+
+let errorLog: MockInstance<typeof console.error>;
+let infoLogs: MockInstance[];
+beforeEach(() => {
+  vi.stubEnv("AI_ENABLED", "true");
+  errorLog = vi.spyOn(console, "error").mockImplementation(() => {});
+  infoLogs = (["log", "info", "warn", "debug"] as const).map((m) =>
+    vi.spyOn(console, m).mockImplementation(() => {}),
+  );
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+  fakeGroq.mockReset();
+});
+
+describe("/api/answer never sends the check-failure details", () => {
+  it("API: a quote failure sends only outcome, reason and summary", async () => {
+    fakeGroq.mockResolvedValue(aiReply({}));
+    const { status, text } = await post(C06);
+    expect(fakeGroq).toHaveBeenCalledTimes(1);
+    expect(status).toBe(200);
+    expect(JSON.parse(text)).toEqual({ outcome: "handover", reason: "quote_not_found", summary: C06 });
+    expect(Object.keys(JSON.parse(text)).sort()).toEqual(["outcome", "reason", "summary"]);
+    for (const hidden of ["Free plan", "cited_ids", "given_ids", "quote\"", "A06", "A04", "A05"]) {
+      expect(text).not.toContain(hidden);
+    }
+  });
+
+  it("API: a source failure sends only outcome, reason and summary", async () => {
+    fakeGroq.mockResolvedValue(aiReply({ cited_ids: ["A22"] }));
+    const { status, text } = await post(C06);
+    expect(fakeGroq).toHaveBeenCalledTimes(1);
+    expect(status).toBe(200);
+    expect(JSON.parse(text)).toEqual({ outcome: "handover", reason: "no_valid_source", summary: C06 });
+    expect(Object.keys(JSON.parse(text)).sort()).toEqual(["outcome", "reason", "summary"]);
+    for (const hidden of ["Free plan", "cited_ids", "given_ids", "A22", "A06"]) {
+      expect(text).not.toContain(hidden);
+    }
+  });
+
+  it("API: nothing is logged for a failed quote or source check", async () => {
+    fakeGroq.mockResolvedValueOnce(aiReply({}));
+    fakeGroq.mockResolvedValueOnce(aiReply({ cited_ids: ["A22"] }));
+    await post(C06);
+    await post(C06);
+    expect(errorLog).not.toHaveBeenCalled();
+    for (const spy of infoLogs) expect(spy).not.toHaveBeenCalled();
+  });
+
+  it("API: a good answer still sends the answer, cited ids and quote (unchanged)", async () => {
+    const quote =
+      "You keep your paid features until the end of the current billing period, and then your account moves to the Free plan.";
+    fakeGroq.mockResolvedValue(aiReply({ quote }));
+    const { text } = await post(C06);
+    expect(JSON.parse(text)).toEqual({
+      outcome: "answered",
+      answer: "Go to Settings → Billing → Cancel plan.",
+      cited_ids: ["A06"],
+      quote,
+    });
+  });
+});

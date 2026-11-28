@@ -139,7 +139,7 @@ describe("dry run with a fake AI", () => {
     expect(ai.seen).toHaveLength(3); // C29 is a hard rule: no AI call
     expect(sleep.mock.calls).toEqual([[20_000], [20_000], [20_000]]);
 
-    const report = buildReport(META, FIXTURE, runs, stop, PROMPT);
+    const report = buildReport(META, FIXTURE, runs, stop, PROMPT, articles);
     const paths = writeReport(dir, report);
     expect(paths.md).toBe(join(dir, "2026-11-28-calibration.md"));
     const md = readFileSync(paths.md, "utf8");
@@ -191,7 +191,7 @@ describe("dry run with a fake AI", () => {
     expect(runs.map((r) => r.id)).toEqual(["C03", "C29", "C39"]);
     expect(stop).toEqual({ id: "C39", why: "unavailable (HTTP 429)" });
 
-    const report = buildReport(META, FIXTURE, runs, stop, PROMPT);
+    const report = buildReport(META, FIXTURE, runs, stop, PROMPT, articles);
     const md = readFileSync(writeReport(dir, report).md, "utf8");
     expect(report.status).toBe("INCOMPLETE");
     expect(md).toContain("- Status: INCOMPLETE (stopped at C39: unavailable (HTTP 429))");
@@ -211,7 +211,7 @@ describe("dry run with a fake AI", () => {
       summary: FIXTURE[0].question,
     });
 
-    const report = buildReport(META, FIXTURE, runs, stop, PROMPT);
+    const report = buildReport(META, FIXTURE, runs, stop, PROMPT, articles);
     expect(report.status).toBe("COMPLETE");
     expect(report.rows[0].verdict).toBe("unneeded_handover");
     expect(report.usage.jsonValidateFailed).toBe(1);
@@ -303,7 +303,145 @@ describe("before the run", () => {
   it("renderMarkdown never writes 'undefined' or 'null'", async () => {
     const ai = fakeAi();
     const { runs, stop } = await run(ai);
-    const md = renderMarkdown(buildReport(META, FIXTURE, runs, stop, PROMPT));
+    const md = renderMarkdown(buildReport(META, FIXTURE, runs, stop, PROMPT, articles));
     expect(md).not.toMatch(/undefined|null/);
+  });
+});
+
+describe("quote and source failures in the report", () => {
+  // C06: two whole A06 sentences joined by a line break (fails the quote check).
+  // C03: cites A99, which is not a help article (fails the source check).
+  // C29: a hard rule, no AI call, nothing recorded.
+  const CASES = pick("C06", "C29", "C03");
+  const A06_S1 = "Go to Settings → Billing → Cancel plan.";
+  const A06_S2 =
+    "You keep your paid features until the end of the current billing period, and then your account moves to the Free plan.";
+  const TWO_SENTENCES = `${A06_S1}\n${A06_S2}`;
+
+  function failingAi() {
+    const given: Record<string, string[]> = {};
+    const callAi: CallAi = async ({ user }) => {
+      const question = /<question>\n([\s\S]*?)\n<\/question>/.exec(user)![1];
+      given[question] = [...user.matchAll(/<article id="(A\d+)">/g)].map((m) => m[1]);
+      return question === CASES[0].question
+        ? reply({ answer: "Cancel in Settings.", cited_ids: ["A06"], quote: TWO_SENTENCES })
+        : reply({ answer: "No.", cited_ids: ["A99"], quote: "PayPal is not accepted." });
+    };
+    return { callAi, given };
+  }
+
+  const runFailing = (ai: ReturnType<typeof failingAi>) =>
+    runCases({
+      cases: CASES,
+      articles,
+      callAi: ai.callAi,
+      takeFacts: () => [OK],
+      aiEnabled: "true",
+      sleep: async () => {},
+      waitMs: 20_000,
+      log: () => {},
+    });
+
+  it("the runner keeps the cited ids, the quote exactly as sent and the given ids", async () => {
+    const ai = failingAi();
+    const { runs } = await runFailing(ai);
+    expect(runs.map((r) => r.result.outcome)).toEqual(["handover", "handover", "handover"]);
+    expect(runs[0].checkFailure).toEqual({
+      reason: "quote_not_found",
+      cited_ids: ["A06"],
+      quote: TWO_SENTENCES,
+      given_ids: ["A06", "A04", "A05"], // hand count in answer.test.ts
+    });
+    expect(runs[1].checkFailure).toBeUndefined(); // C29 hard rule
+    expect(runs[2].checkFailure).toEqual({
+      reason: "no_valid_source",
+      cited_ids: ["A99"],
+      quote: "PayPal is not accepted.",
+      given_ids: ai.given[CASES[2].question],
+    });
+  });
+
+  it("report .json and .md: Quote and source failures section with labels and closest sentences", async () => {
+    const ai = failingAi();
+    const { runs, stop } = await runFailing(ai);
+    const report = buildReport({ ...META, caseCount: 3 }, CASES, runs, stop, PROMPT, articles);
+    const paths = writeReport(dir, report);
+    const md = readFileSync(paths.md, "utf8");
+    const json = JSON.parse(readFileSync(paths.json, "utf8"));
+    const c03Given = ai.given[CASES[2].question];
+
+    expect(json.checkFailures).toEqual([
+      {
+        id: "C06",
+        reason: "quote_not_found",
+        cited_ids: ["A06"],
+        given_ids: ["A06", "A04", "A05"],
+        quote: TWO_SENTENCES,
+        quote_visible: `${A06_S1}[line break]${A06_S2}`,
+        quote_special_characters: ["→ U+2192 rightwards arrow × 2", "U+000A line break"],
+        label: "more than one sentence",
+        closest: [
+          { article_id: "A06", sentence: A06_S1, sentence_visible: A06_S1, special_characters: ["→ U+2192 rightwards arrow × 2"] },
+          { article_id: "A06", sentence: A06_S2, sentence_visible: A06_S2, special_characters: [] },
+        ],
+      },
+      {
+        id: "C03",
+        reason: "no_valid_source",
+        cited_ids: ["A99"],
+        given_ids: c03Given,
+        quote: "PayPal is not accepted.",
+        quote_visible: "PayPal is not accepted.",
+        quote_special_characters: [],
+        label: "no article cited",
+        closest: [],
+      },
+    ]);
+
+    const section = md.slice(md.indexOf("## Quote and source failures"), md.indexOf("## Tokens and time"));
+    expect(section).toContain(
+      [
+        "### C06: quote_not_found",
+        "",
+        "- Cited ids: A06",
+        "- Given to the AI: A06, A04, A05",
+        "- Near miss: more than one sentence",
+        `- AI's quote: \`${A06_S1}[line break]${A06_S2}\``,
+        "- Special characters in the quote: → U+2192 rightwards arrow × 2, U+000A line break",
+        `- Closest sentence (A06): \`${A06_S1}\` · special characters: → U+2192 rightwards arrow × 2`,
+        `- Closest sentence (A06): \`${A06_S2}\` · special characters: none`,
+      ].join("\n"),
+    );
+    expect(section).toContain(
+      [
+        "### C03: no_valid_source",
+        "",
+        "- Cited ids: A99",
+        `- Given to the AI: ${c03Given.join(", ")}`,
+        "- Near miss: no article cited",
+        "- AI's quote: `PayPal is not accepted.`",
+        "- Special characters in the quote: none",
+        "- Closest sentence: none",
+      ].join("\n"),
+    );
+    expect(section.indexOf("### C06")).toBeLessThan(section.indexOf("### C03")); // case order
+    expect(section).not.toContain("C29");
+  });
+
+  it("not in the article: the closest sentence shows how many words it shares", async () => {
+    const run = { id: "C08", result: { outcome: "handover", reason: "quote_not_found", summary: "q" } as const, calls: [OK], seconds: 1,
+      checkFailure: { reason: "quote_not_found" as const, cited_ids: ["A09"], quote: "You can change an invoice until your client pays it.", given_ids: ["A09"] } };
+    const report = buildReport({ ...META, caseCount: 1 }, pick("C08"), [run], null, PROMPT, articles);
+    expect(report.checkFailures[0].shared_words).toEqual({ shared: 7, of: 10 }); // hand count in near-miss.test.ts
+    expect(renderMarkdown(report)).toContain(
+      "- Closest sentence (A09, shares 7 of 10 words): `You can edit a sent invoice until it is marked as paid; your client's link then shows the updated version.` · special characters: none",
+    );
+  });
+
+  it("a run with no failed checks says None.", async () => {
+    const { runs, stop } = await run(fakeAi());
+    const report = buildReport(META, FIXTURE, runs, stop, PROMPT, articles);
+    expect(report.checkFailures).toEqual([]);
+    expect(renderMarkdown(report)).toContain("## Quote and source failures\n\nNone.\n");
   });
 });

@@ -9,7 +9,7 @@ import {
   type MockInstance,
 } from "vitest";
 import { AiInvalidOutputError, groqError } from "../lib/ai-errors";
-import { answerQuestion, type CallAi } from "../lib/answer";
+import { answerQuestion, type AnswerDeps, type CallAi } from "../lib/answer";
 import { articles } from "../lib/help-centre";
 import { PROMPT } from "../lib/prompt";
 
@@ -405,6 +405,76 @@ describe("safe error logging", () => {
   it("logs nothing when the AI call works", async () => {
     await ask(C06, fakeAi());
     await ask(C06, fakeAi("not json"));
+    expect(errorLog).not.toHaveBeenCalled();
+  });
+});
+
+// Eval only: the optional hook that is told why the source or quote check
+// failed. The product (app/api/answer/route.ts) never passes it.
+describe("check-failure hook (eval only)", () => {
+  const askWithHook = (input: unknown, callAi: CallAi, onCheckFailed: AnswerDeps["onCheckFailed"]) =>
+    answerQuestion(input, { callAi, articles, aiEnabled: "true", onCheckFailed });
+
+  // An A06 sentence with curly quotes added, a line break and a piece of the next: fails the quote check.
+  const ODD_QUOTE = "Go to Settings → Billing → “Cancel plan”.\nYou keep your paid features";
+
+  it("quote_not_found: result unchanged, the hook gets the cited ids, the quote exactly as sent and the given ids", async () => {
+    const hook = vi.fn();
+    const result = await askWithHook(C06, fakeAi(reply({ quote: ODD_QUOTE })), hook);
+    expect(result).toEqual(handover("quote_not_found", C06));
+    expect(hook.mock.calls).toEqual([
+      [{ reason: "quote_not_found", cited_ids: ["A06"], quote: ODD_QUOTE, given_ids: ["A06", "A04", "A05"] }],
+    ]);
+  });
+
+  it.each([
+    { cited_ids: ["A06", "A22"] },
+    { cited_ids: [] },
+  ])("no_valid_source with cited ids $cited_ids: result unchanged, the hook is told", async ({ cited_ids }) => {
+    const hook = vi.fn();
+    const result = await askWithHook(C06, fakeAi(reply({ cited_ids })), hook);
+    expect(result).toEqual(handover("no_valid_source", C06));
+    expect(hook.mock.calls).toEqual([
+      [{ reason: "no_valid_source", cited_ids, quote: QUOTE, given_ids: ["A06", "A04", "A05"] }],
+    ]);
+  });
+
+  it.each([
+    { name: "a good answer", q: C06, text: reply() },
+    { name: "the AI's own needs_human", q: C06, text: reply({ status: "needs_human", handover_summary: "x" }) },
+    { name: "off-topic", q: C06, text: reply({ status: "off_topic" }) },
+    { name: "not JSON", q: C06, text: "not json" },
+    { name: "a hard rule (no AI call)", q: question("C29"), text: reply() },
+  ])("not called for $name", async ({ q, text }) => {
+    const hook = vi.fn();
+    await askWithHook(q, fakeAi(text), hook);
+    expect(hook).not.toHaveBeenCalled();
+  });
+
+  it("a hook that throws changes nothing: same result, no log line", async () => {
+    const hook = vi.fn(() => {
+      throw new Error("hook broke");
+    });
+    const result = await askWithHook(C06, fakeAi(reply({ quote: ODD_QUOTE })), hook);
+    expect(hook).toHaveBeenCalledTimes(1);
+    expect(result).toEqual(handover("quote_not_found", C06));
+    expect(errorLog).not.toHaveBeenCalled();
+  });
+
+  it("a hook whose promise fails changes nothing either", async () => {
+    const hook = vi.fn(async () => {
+      throw new Error("hook broke later");
+    });
+    const result = await askWithHook(C06, fakeAi(reply({ cited_ids: ["A22"] })), hook);
+    await new Promise((r) => setTimeout(r, 0)); // let a stray rejection surface
+    expect(hook).toHaveBeenCalledTimes(1);
+    expect(result).toEqual(handover("no_valid_source", C06));
+    expect(errorLog).not.toHaveBeenCalled();
+  });
+
+  it("without the hook, a quote or source failure writes no log line", async () => {
+    await ask(C06, fakeAi(reply({ quote: ODD_QUOTE })));
+    await ask(C06, fakeAi(reply({ cited_ids: ["A22"] })));
     expect(errorLog).not.toHaveBeenCalled();
   });
 });

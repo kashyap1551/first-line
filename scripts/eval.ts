@@ -101,7 +101,7 @@ async function main() {
   }
   meta.wallSeconds = Number(((performance.now() - started) / 1000).toFixed(1));
 
-  const report = buildReport(meta, cases, result.runs, result.stop, PROMPT);
+  const report = buildReport(meta, cases, result.runs, result.stop, PROMPT, articles);
   const paths = writeReport(outDir, report);
 
   console.log(`\nStatus: ${report.status}${result.stop ? ` (stopped at ${result.stop.id}: ${result.stop.why})` : ""}`);

@@ -15,6 +15,22 @@ export type AnswerDeps = {
   articles: Article[];
   /** The AI_ENABLED setting. Only the exact text "true" switches the AI on. */
   aiEnabled: string | undefined;
+  /**
+   * Eval only: told why the source or quote check failed. The product route never
+   * passes it, so nothing extra is ever sent to the browser or logged. It can't
+   * change the result: whatever it does or throws is ignored.
+   */
+  onCheckFailed?: (failure: CheckFailure) => void;
+};
+
+/** What the eval keeps about a failed source or quote check. */
+export type CheckFailure = {
+  reason: "no_valid_source" | "quote_not_found";
+  cited_ids: string[];
+  /** The AI's quote exactly as sent. */
+  quote: string;
+  /** The ids of the articles the AI was given. */
+  given_ids: string[];
 };
 
 export type HandoverReason =
@@ -84,6 +100,17 @@ async function callWithTimeout(
     ]);
   } finally {
     clearTimeout(timer);
+  }
+}
+
+/** Calls the eval-only hook, if any. Anything it throws (now or later) is ignored, never logged. */
+function tellHook(hook: AnswerDeps["onCheckFailed"], failure: CheckFailure) {
+  if (!hook) return;
+  try {
+    const returned: unknown = hook(failure);
+    if (returned instanceof Promise) returned.catch(() => {});
+  } catch {
+    // The hook must never change the answer step.
   }
 }
 
@@ -164,17 +191,26 @@ export async function answerQuestion(
   }
 
   // j) Answered: check the sources and the quote.
+  const checkFailed = (reason: CheckFailure["reason"]) => {
+    tellHook(deps.onCheckFailed, {
+      reason,
+      cited_ids: [...ai.cited_ids],
+      quote: ai.quote,
+      given_ids: given.map((a) => a.id),
+    });
+    return handover(reason);
+  };
   const givenIds = new Set(given.map((a) => a.id));
   if (
     ai.cited_ids.length === 0 ||
     !ai.cited_ids.every((id) => givenIds.has(id))
   ) {
-    return handover("no_valid_source");
+    return checkFailed("no_valid_source");
   }
   const quoteFound = given.some(
     (a) => ai.cited_ids.includes(a.id) && isWholeSentence(ai.quote, a.body),
   );
-  if (!quoteFound) return handover("quote_not_found");
+  if (!quoteFound) return checkFailed("quote_not_found");
 
   return {
     outcome: "answered",

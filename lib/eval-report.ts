@@ -1,4 +1,5 @@
-import type { AnswerResult } from "./answer";
+import type { AnswerResult, CheckFailure } from "./answer";
+import type { Article } from "./content";
 import {
   caseGroup,
   coreTotals,
@@ -8,6 +9,7 @@ import {
   type EvalCase,
   type Verdict,
 } from "./eval-score";
+import { nearMiss, specialCharacters, visible, type NearMissLabel } from "./near-miss";
 import { matchRule } from "./rules";
 
 // Builds the eval report (Markdown and JSON) from a finished or stopped run.
@@ -31,6 +33,8 @@ export type CaseRun = {
   result: AnswerResult;
   calls: CallFacts[];
   seconds: number;
+  /** Eval only: why the source or quote check failed, if it did. */
+  checkFailure?: CheckFailure;
 };
 
 export type Stop = { id: string; why: string } | null;
@@ -67,6 +71,23 @@ export type ReportRow = {
   finishReason: string | null;
 };
 
+/** One failed source or quote check, with plain-code near-miss facts. */
+export type CheckFailureRow = {
+  id: string;
+  reason: CheckFailure["reason"];
+  cited_ids: string[];
+  given_ids: string[];
+  /** The AI's quote exactly as sent. */
+  quote: string;
+  /** The same, with line breaks and invisible spaces spelled out. */
+  quote_visible: string;
+  quote_special_characters: string[];
+  label: NearMissLabel;
+  closest: { article_id: string; sentence: string; sentence_visible: string; special_characters: string[] }[];
+  /** Only for "not in the article". */
+  shared_words?: { shared: number; of: number };
+};
+
 export type Usage = {
   aiCalls: number;
   promptTokens: number;
@@ -85,6 +106,7 @@ export type EvalReport = {
   stop: Stop;
   rows: ReportRow[];
   core: CoreTotals;
+  checkFailures: CheckFailureRow[];
   usage: Usage;
 };
 
@@ -112,6 +134,7 @@ export function buildReport(
   runs: CaseRun[],
   stop: Stop,
   prompt: string,
+  articles: Article[],
 ): EvalReport {
   const byId = new Map(runs.map((r) => [r.id, r]));
   const results = new Map(cases.map((c) => [c.id, byId.get(c.id)?.result]));
@@ -146,6 +169,31 @@ export function buildReport(
   const promptTokens = sum((c) => c.promptTokens);
   const completionTokens = sum((c) => c.completionTokens);
 
+  const checkFailures: CheckFailureRow[] = cases.flatMap((c) => {
+    const failure = byId.get(c.id)?.checkFailure;
+    if (!failure) return [];
+    const miss = nearMiss(failure.quote, failure.cited_ids, articles);
+    return [
+      {
+        id: c.id,
+        reason: failure.reason,
+        cited_ids: failure.cited_ids,
+        given_ids: failure.given_ids,
+        quote: failure.quote,
+        quote_visible: visible(failure.quote),
+        quote_special_characters: specialCharacters(failure.quote),
+        label: miss.label,
+        closest: miss.closest.map(({ article_id, sentence }) => ({
+          article_id,
+          sentence,
+          sentence_visible: visible(sentence),
+          special_characters: specialCharacters(sentence),
+        })),
+        ...(miss.shared_words ? { shared_words: miss.shared_words } : {}),
+      },
+    ];
+  });
+
   const allRun = cases.every((c) => byId.has(c.id));
   const anyNotScored = rows.some((r) => r.verdict === "not_scored");
 
@@ -155,6 +203,7 @@ export function buildReport(
     stop,
     rows,
     core: coreTotals(cases, results),
+    checkFailures,
     usage: {
       aiCalls: calls.length,
       promptTokens,
@@ -208,6 +257,49 @@ function caseTable(rows: ReportRow[]): string[] {
     lines.push(`| ${cells.join(" | ")} |`);
   }
   return lines;
+}
+
+/** Inline code that shows the text exactly, whatever backticks it holds. */
+function literal(text: string) {
+  if (text === "") return "(empty)";
+  const longest = Math.max(0, ...(text.match(/`+/g) ?? []).map((run) => run.length));
+  const fence = "`".repeat(longest + 1);
+  const pad = text.startsWith("`") || text.endsWith("`") || text.startsWith(" ") || text.endsWith(" ") ? " " : "";
+  return `${fence}${pad}${text}${pad}${fence}`;
+}
+
+const charList = (list: string[]) => (list.length === 0 ? "none" : list.join(", "));
+
+function checkFailureSection(rows: CheckFailureRow[]): string[] {
+  const out = [
+    "## Quote and source failures",
+    "",
+  ];
+  if (rows.length === 0) return [...out, "None.", ""];
+  out.push(
+    "Plain code works out the near-miss label from the cited articles, never the AI. The quote check itself is unchanged. Line breaks and invisible spaces are spelled out, e.g. [line break].",
+    "",
+  );
+  for (const r of rows) {
+    out.push(
+      `### ${r.id}: ${r.reason}`,
+      "",
+      `- Cited ids: ${r.cited_ids.length === 0 ? "none" : r.cited_ids.join(", ")}`,
+      `- Given to the AI: ${r.given_ids.length === 0 ? "none" : r.given_ids.join(", ")}`,
+      `- Near miss: ${r.label}`,
+      `- AI's quote: ${literal(r.quote_visible)}`,
+      `- Special characters in the quote: ${charList(r.quote_special_characters)}`,
+    );
+    if (r.closest.length === 0) out.push("- Closest sentence: none");
+    for (const c of r.closest) {
+      const where = r.shared_words
+        ? `${c.article_id}, shares ${r.shared_words.shared} of ${r.shared_words.of} words`
+        : c.article_id;
+      out.push(`- Closest sentence (${where}): ${literal(c.sentence_visible)} · special characters: ${charList(c.special_characters)}`);
+    }
+    out.push("");
+  }
+  return out;
 }
 
 function duration(seconds: number) {
@@ -276,6 +368,8 @@ export function renderMarkdown(report: EvalReport): string {
     const rows = report.rows.filter((r) => r.group === group);
     if (rows.length > 0) out.push(`## ${title}`, "", ...caseTable(rows), "");
   }
+
+  out.push(...checkFailureSection(report.checkFailures));
 
   const statuses = Object.entries(usage.httpStatuses)
     .map(([status, n]) => `${status} × ${n}`)
