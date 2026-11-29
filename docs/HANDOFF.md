@@ -3,19 +3,20 @@
 ## Start here next session
 1. Read CLAUDE.md, this file, then docs/DECISIONS.md.
 2. PR #3 (`demo-widget`) is merged into `main` as `c799cb3`. Current branch: `eval-counted` (from `main`), for the held-out and counted runs.
-3. Next, in order:
-   a) Counted run 1 (`npm run eval -- --label counted-1`), only after Chinmay's go. Planned for Sunday 29 Nov evening (about 21:30 Berlin time), after he checks Groq usage: 28 Nov used about 95,000 tokens across the organisation, and the project limit is 100,000 per day. It is unclear whether Groq's daily limit resets at midnight UTC or rolls over 24 hours, so the run waits until yesterday's usage has dropped out. Pre-flight done 29 Nov: fingerprint unchanged, `evals/cases.json` unchanged since `3bb509c`, no counted report yet, estimate about 43 AI calls, about 43,000 tokens, about 15 minutes.
-   b) Held-out run, AFTER counted run 1, only after Chinmay's go. The 10 held-out questions (H01–H10) are saved OUTSIDE the repo at `~/firstline-heldout/heldout.json` (29 Nov; checked: they parse, every accepted id exists, only H09 fires a hard rule, `billing_dispute`). Never copy that file into the repo. Command: `npm run eval -- --label heldout --cases ~/firstline-heldout/heldout.json --out ~/firstline-heldout`. The runner refuses `heldout` with a cases file inside the repo; `--out` must point outside the repo by hand. About 9 AI calls (H09 needs none), about 9,000 tokens, about 3 minutes.
-   c) Counted run 2 on Monday 30 Nov or later (the eval refuses two counted runs on the same date). Then `PUBLISHED_REPORT` (`lib/published-report.ts`) → the counted-2 report, and update the README results (tests/readme.test.ts keeps them in step).
-   d) Chinmay hand-scores the counted runs with `npm run handscore -- --report <json> [--summary]`. Scores go in `evals/hand-scores/` (Chinmay's only).
-   e) README approval (remove the DRAFT line), PRD Q7 decision (A/B/C), legal pages, then deploy per [docs/deploy-checklist.md](deploy-checklist.md). **Do not deploy publicly until `npm run check:launch` passes.** It fails now, on purpose (two placeholder legal pages, README draft).
+3. **Code is frozen until counted run 2 is done** (DECISIONS 2026-11-29): only docs commits, no change to code, `evals/cases.json` or expected results, so both counted runs use the same code, cases and expected results.
+4. Done 29 Nov: counted run 1 (`85976ba`, all 5 bars pass) and the held-out run (10 of 10 correct). See "Done so far".
+5. Next, in order:
+   a) Counted run 2 (`npm run eval -- --label counted-2`) on Monday 30 Nov or later, only after Chinmay's go (the eval refuses two counted runs on the same date). Check first: branch, clean tree, no `docs/evals/*-counted-2.json` yet, fingerprint unchanged, and Groq usage (29 Nov used about 52,000 tokens for these two runs; the project limit is 100,000 per day, shared organisation limits with Career Co-pilot). About 43 AI calls, 43,000 tokens, 15 minutes. Then `PUBLISHED_REPORT` (`lib/published-report.ts`) → the counted-2 report, and update the README results (tests/readme.test.ts keeps them in step).
+   b) Chinmay hand-scores the counted runs with `npm run handscore -- --report <json> [--summary]`. Worksheet for counted run 1 is committed: `docs/evals/2026-11-29-counted-1-handscore.md` (27 answered cases). Scores go in `evals/hand-scores/` (Chinmay's only).
+   c) After counted run 2: Chinmay's C43 scoring decision (for future runs only) and the deferred `--out` check for `heldout` (DECISIONS 2026-11-29).
+   d) README approval (remove the DRAFT line), PRD Q7 decision (A/B/C), legal pages, then deploy per [docs/deploy-checklist.md](deploy-checklist.md). **Do not deploy publicly until `npm run check:launch` passes.** It fails now, on purpose (two placeholder legal pages, README draft).
 
 ## Where we stopped
-- **Date:** 2026-11-29 (night)
+- **Date:** 2026-11-29 (late night, after counted run 1 and the held-out run)
 - **Branch:** `eval-counted`, made from `main` at `c799cb3` (the merge of PR #3). `demo-widget` was deleted on GitHub and locally (safe delete). `main` matches `origin/main`.
 - **On main, 29 Nov:** `npm test` 619 passed + 2 expected failures (C16, C22); lint, `npx tsc --noEmit` and `npm run build` pass; `npm run check:launch` fails as intended.
 - **Manual browser test:** done 28–29 Nov, all steps 1–27 passed (`docs/manual-tests.md`, "Results"). Two extras NOT yet checked: a two-sentence quote shown in the chat (the estimate question was asked with Wi-Fi off), and the footer and /how-it-works at phone width.
-- **Real AI calls by Claude:** none on 29 Nov. On 28 Nov: the calibration run (31 sent, 30,375 tokens), the 3-case re-run (3 calls, 3,101 tokens) and practice run 2 (43 calls, 43,007 tokens). Claude never called `/api/answer`; Chinmay's manual test made its own calls in the browser.
+- **Real AI calls by Claude:** on 29 Nov (after Chinmay's go): counted run 1 (43 calls, 42,987 tokens) and the held-out run (9 calls, 9,137 tokens). On 28 Nov: the calibration run (31 sent, 30,375 tokens), the 3-case re-run (3 calls, 3,101 tokens) and practice run 2 (43 calls, 43,007 tokens). Claude never called `/api/answer`; Chinmay's manual test made its own calls in the browser.
 
 ## Done so far
 - 28 Nov: the json_validate_failed change (DECISIONS 2026-11-28), built tests first in `7eb35b3`. A 400 json_validate_failed is scored as a handover `ai_invalid_output`; only unavailable (429, 5xx, timeout, network error) stops a run.
@@ -29,6 +30,8 @@
 - 28–29 Nov: Chinmay's manual browser test (see "Where we stopped"). Noted for hand scoring: the PayPal answer says "only card or SEPA direct debit are accepted"; check against A04.
 - 29 Nov: PR #3 (`demo-widget` → `main`) merged by Chinmay as `c799cb3`.
 - 29 Nov (Step 22, owner decision): held-out file written to `~/firstline-heldout/heldout.json` (outside the repo) and checked; new eval label `heldout` (never counted; refused when its cases file is inside the repo), built tests first.
+- 29 Nov, COUNTED RUN 1 (`npm run eval -- --label counted-1`, started 23:19 Berlin time at commit `fd18397`): COMPLETE. Report and hand-score worksheet committed in `85976ba`: `docs/evals/2026-11-29-counted-1.md`, `.json` and `-handscore.md`. 43 AI calls sent (all HTTP 200, 0 timeouts), 42,987 tokens, 14 min 49 s. All 5 core bars pass, the same as practice run 2: wrong answers 0 of 40; answer cases correct 25 of 27; hard-rule cases 6 of 6 (all with the exact rule); unneeded handovers 2 of 27; off-topic declined 4 of 4. Unsure: C18 unneeded handover, C35 correct. Not correct: C16 and C22 (`ai_unsure`, known search misses), C18 (unsure), C44 (hard case, `ai_unsure`), and C43 (hard case, unsure) WRONG ANSWER: answered from A07 with a valid quote while its expected field says handover; its note accepts a generic A07 answer (see DECISIONS 2026-11-29). No quote or source failures, no LEAK. Against practice run 2: 49 of 50 cases had the same outcome, reason, cited ids and verdict; only C43 changed (practice run 2: `quote_not_found` handover, scored correct). Answer wording varies between runs (15 of 26 answers and 22 of 26 quotes identical). C23 again says "sent to your email" (for hand scoring). `PUBLISHED_REPORT` unchanged (waits for counted run 2).
+- 29 Nov, HELD-OUT RUN (`--label heldout`, commit `85976ba`, report in `~/firstline-heldout/2026-11-29-heldout.md` and `.json`, outside the repo, never committed): COMPLETE, 10 of 10 correct. H01–H07 answered citing an accepted article (H01 A21, H02 A02+A03, H03 A15, H04 A12, H05 A01, H06 A19, H07 A22); H08 handover `ai_unsure`; H09 handover `billing_dispute` (hard rule, no AI call); H10 declined. No quote or source failures, no LEAK. 9 AI calls (all HTTP 200, 0 timeouts), 9,137 tokens, 3 min 5 s. A dry run with a fake AI (in Claude's scratchpad, not the repo) proved the report builds for H01–H10 first. The run's on-screen summary prints the core bars as "0 of 0" (some FAIL): held-out cases are in no bar group; the report itself has no bar table. Not changed (code freeze). After the run: tree clean, no held-out question text in any repo file.
 - Still open from before: Chinmay may paste the practice reports into the reviewer chat. Any change that leads to (code, cases, prompt) needs his decision first.
 
 ## Deliberate breaks done (all restored)
@@ -79,7 +82,7 @@
 - **Checks:** `npm test`: 623 passed, 2 expected failures (C16, C22 known search misses) on `eval-counted`, 29 Nov (Step 22). `npm run lint` and `npx tsc --noEmit` pass; `npm run build` last checked on main, 29 Nov.
 
 ## What's next
-See "Start here next session", steps a) to e). Notes for them:
+See "Start here next session", step 5, a) to d). Notes for them:
 - Day 3 is done when a full question → answer → Yes/No loop works in the browser. Day 4 is done when the billing page matches a hand-counted 10-question session in the browser (the same session already passes as a unit test).
 - Day 5: Chinmay fills in the "Adds unsupported detail?" column by hand. Counted runs need the same fingerprint. A held-out file outside the repo can be used with `--cases`; use `--out` with a folder outside the repo too, so its questions never land in the repo.
 
