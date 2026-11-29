@@ -2,26 +2,35 @@
 
 ## Start here next session
 1. Read CLAUDE.md, this file, then docs/DECISIONS.md.
-2. Branch `demo-widget` holds the chat widget, team inbox, billing page and eval runner. Pushed, NOT merged.
+2. PR #3 (`demo-widget`) is merged into `main` as `c799cb3`. Current branch: `eval-counted` (from `main`), for the held-out and counted runs.
 3. Next, in order:
-   a) DONE 28 Nov: the json_validate_failed change (DECISIONS 2026-11-28), built tests first in `7eb35b3`. A 400 json_validate_failed is scored as a handover `ai_invalid_output`; only unavailable (429, 5xx, timeout, network error) stops a run.
-   b) DONE 28 Nov, but INCOMPLETE: the calibration run (`npm run eval -- --label calibration`), practice, not counted. It stopped at C37 after an AI call timed out (15 s limit), no retry. Report committed in `3316d71`: `docs/evals/2026-11-28-calibration.md` and `.json`. Nothing was changed because of it; see "Calibration run 2026-11-28" below.
-   b2) DONE 28 Nov (Step 13): the eval records why a quote or source check failed (DECISIONS 2026-11-28, "records why a quote or source check failed"). New `lib/near-miss.ts`; the report has a "Quote and source failures" section. The quote check was unchanged in that step. The 3-case re-run (C01, C08, C14 into `/tmp/firstline-quote-check`, 3 calls, 3,101 tokens, all HTTP 200) labelled all three "more than one sentence": each quote was the article's first two sentences, copied exactly.
-   b3) DONE 28 Nov (Step 14, owner decision): the quote check accepts one whole sentence or two back-to-back whole sentences of the same cited article (DECISIONS 2026-11-28, Step 14). The AI instructions and fingerprint are unchanged on purpose. New demo note wording.
-   b6) DONE 28 Nov (Step 19): hand-score worksheet (`npm run handscore -- --report <json> [--summary]`); the real worksheet is `docs/evals/2026-11-28-calibration-2-handscore.md` (26 answered cases). Chinmay writes the scores in `evals/hand-scores/2026-11-28-calibration-2.json` (Claude never does). Deploy steps: [docs/deploy-checklist.md](deploy-checklist.md).
-   b5) DONE 28 Nov (Step 17): /how-it-works (approved wording; "How it's measured" generated at build time from PUBLISHED_REPORT = docs/evals/2026-11-28-calibration-2.json), the shared footer on every page, "How it works" in the nav, placeholder /impressum and /privacy (PRD Q7 still open), `npm run check:launch`. **Do not deploy publicly until npm run check:launch passes.** It fails now, on purpose, while the legal pages are placeholders.
-   b4) DONE 28 Nov (Step 15, owner decisions): a single timeout no longer stops an eval run (verdict "timed_out"); a second timeout stops it; 429/5xx/network errors still stop at once; the report counts AI calls sent; new practice label `calibration-2` (DECISIONS 2026-11-28, Step 15). Then the full practice run `npm run eval -- --label calibration-2` (see "Practice run 2" below).
-   c) Chinmay pastes the calibration report into the reviewer chat for review. Any change it leads to (code, cases, prompt, or a second calibration run) needs his decision first.
-   d) DONE 28–29 Nov: Chinmay's manual browser test of `/demo`, `/team`, `/team/billing` (`docs/manual-tests.md`, "Results"). Steps 1–18 and 19–27 all passed. Two extras NOT yet checked: the Step 14 extra (a two-sentence quote shown in the chat; the estimate question was asked with Wi-Fi off) and the Step 17 extra (footer and /how-it-works at phone width). Noted for hand scoring: the PayPal answer says "only card or SEPA direct debit are accepted"; check against A04.
-   e) NEXT: pull request for `demo-widget` → `main`. gh isn't installed, so Chinmay opens it on GitHub. Never merge without his go.
-   f) Counted runs `counted-1` and `counted-2`, on different days.
+   a) Counted run 1 (`npm run eval -- --label counted-1`), only after Chinmay's go. Planned for Sunday 29 Nov evening (about 21:30 Berlin time), after he checks Groq usage: 28 Nov used about 95,000 tokens across the organisation, and the project limit is 100,000 per day. It is unclear whether Groq's daily limit resets at midnight UTC or rolls over 24 hours, so the run waits until yesterday's usage has dropped out. Pre-flight done 29 Nov: fingerprint unchanged, `evals/cases.json` unchanged since `3bb509c`, no counted report yet, estimate about 43 AI calls, about 43,000 tokens, about 15 minutes.
+   b) Held-out questions: Chinmay pastes `content/help-center.md` into the reviewer chat; the reviewer drafts about 10 questions; Chinmay checks the expected results by hand. They stay OUTSIDE the repo: run with `--cases` and `--out` pointing outside the repo.
+   c) Counted run 2 on Monday 30 Nov or later (the eval refuses two counted runs on the same date). Then `PUBLISHED_REPORT` (`lib/published-report.ts`) → the counted-2 report, and update the README results (tests/readme.test.ts keeps them in step).
+   d) Chinmay hand-scores the counted runs with `npm run handscore -- --report <json> [--summary]`. Scores go in `evals/hand-scores/` (Chinmay's only).
+   e) README approval (remove the DRAFT line), PRD Q7 decision (A/B/C), legal pages, then deploy per [docs/deploy-checklist.md](deploy-checklist.md). **Do not deploy publicly until `npm run check:launch` passes.** It fails now, on purpose (two placeholder legal pages, README draft).
 
 ## Where we stopped
-- **Date:** 2026-11-28
-- **Branch:** `demo-widget` (from `main` at `64dde8b`, the merge of PR #2). `day2-answer-step` was deleted locally and on origin.
-- **Commits on the branch:** `74890d7` demo widget, `8b3318f` team inbox and billing page, `11f92af` eval runner and hard cases, `7eb35b3` eval: score json_validate_failed as a handover, `3316d71` eval: calibration run (practice, not counted), then "docs: end of session (28 Nov)" (this note). Pushed to origin on 2026-11-28 with Chinmay's go. NOT merged; `main` unchanged at `64dde8b`.
-- **Real AI calls today on this branch:** only the calibration run: 31 calls sent (30 answered with HTTP 200, 1 timed out at C37), 30,375 tokens recorded for the 30 that answered. The page checks fetched only `/`, `/demo`, `/team` and `/team/billing`; Claude never called `/api/answer`.
-- **Deliberate breaks done (all restored):**
+- **Date:** 2026-11-29 (night)
+- **Branch:** `eval-counted`, made from `main` at `c799cb3` (the merge of PR #3). `demo-widget` was deleted on GitHub and locally (safe delete). `main` matches `origin/main`.
+- **On main, 29 Nov:** `npm test` 619 passed + 2 expected failures (C16, C22); lint, `npx tsc --noEmit` and `npm run build` pass; `npm run check:launch` fails as intended.
+- **Manual browser test:** done 28–29 Nov, all steps 1–27 passed (`docs/manual-tests.md`, "Results"). Two extras NOT yet checked: a two-sentence quote shown in the chat (the estimate question was asked with Wi-Fi off), and the footer and /how-it-works at phone width.
+- **Real AI calls by Claude:** none on 29 Nov. On 28 Nov: the calibration run (31 sent, 30,375 tokens), the 3-case re-run (3 calls, 3,101 tokens) and practice run 2 (43 calls, 43,007 tokens). Claude never called `/api/answer`; Chinmay's manual test made its own calls in the browser.
+
+## Done so far
+- 28 Nov: the json_validate_failed change (DECISIONS 2026-11-28), built tests first in `7eb35b3`. A 400 json_validate_failed is scored as a handover `ai_invalid_output`; only unavailable (429, 5xx, timeout, network error) stops a run.
+- 28 Nov, INCOMPLETE: the calibration run (`npm run eval -- --label calibration`), practice, not counted. It stopped at C37 after an AI call timed out (15 s limit), no retry. Report committed in `3316d71`: `docs/evals/2026-11-28-calibration.md` and `.json`. See "Calibration run 2026-11-28" below.
+- 28 Nov (Step 13): the eval records why a quote or source check failed. New `lib/near-miss.ts`; the report has a "Quote and source failures" section. The 3-case re-run (C01, C08, C14 into `/tmp/firstline-quote-check`, all HTTP 200) labelled all three "more than one sentence": each quote was the article's first two sentences, copied exactly.
+- 28 Nov (Step 14, owner decision): the quote check accepts one whole sentence or two back-to-back whole sentences of the same cited article. The AI instructions and fingerprint are unchanged on purpose. New demo note wording.
+- 28 Nov (Step 15, owner decisions): a single timeout no longer stops an eval run (verdict "timed_out"); a second timeout stops it; 429/5xx/network errors still stop at once; the report counts AI calls sent; new practice label `calibration-2`. Then practice run 2 (see "Practice run 2" below).
+- 28 Nov (Step 17): /how-it-works (approved wording; "How it's measured" generated at build time from `PUBLISHED_REPORT` = `docs/evals/2026-11-28-calibration-2.json`), the shared footer on every page, "How it works" in the nav, placeholder /impressum and /privacy, `npm run check:launch`.
+- 28 Nov (Step 18): README case study, marked DRAFT for Chinmay's approval.
+- 28 Nov (Step 19): hand-score worksheet; the real worksheet is `docs/evals/2026-11-28-calibration-2-handscore.md` (26 answered cases). Deploy steps: [docs/deploy-checklist.md](deploy-checklist.md).
+- 28–29 Nov: Chinmay's manual browser test (see "Where we stopped"). Noted for hand scoring: the PayPal answer says "only card or SEPA direct debit are accepted"; check against A04.
+- 29 Nov: PR #3 (`demo-widget` → `main`) merged by Chinmay as `c799cb3`.
+- Still open from before: Chinmay may paste the practice reports into the reviewer chat. Any change that leads to (code, cases, prompt) needs his decision first.
+
+## Deliberate breaks done (all restored)
   - Removing the `quote_not_found` demo note made "reason quote_not_found has a demo note" fail.
   - Letting setFeedback run twice made "works only once: a second click changes nothing" fail.
   - Counting unconfirmed answers in the FirstLine bill made the two FirstLine-bill tests (50 and 99 cents) fail.
@@ -68,7 +77,7 @@
 - **Checks:** `npm test`: 619 passed, 2 expected failures (C16, C22 known search misses). `npm run lint`, `npx tsc --noEmit` and `npm run build` pass.
 
 ## What's next
-See "Start here next session", steps c) to f). Notes for them:
+See "Start here next session", steps a) to e). Notes for them:
 - Day 3 is done when a full question → answer → Yes/No loop works in the browser. Day 4 is done when the billing page matches a hand-counted 10-question session in the browser (the same session already passes as a unit test).
 - Day 5: Chinmay fills in the "Adds unsupported detail?" column by hand. Counted runs need the same fingerprint. A held-out file outside the repo can be used with `--cases`; use `--out` with a folder outside the repo too, so its questions never land in the repo.
 
