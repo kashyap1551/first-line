@@ -23,7 +23,9 @@ It's Monday, 9:00. Lena is the only support person at a 20-person software compa
 ### 1.3 Why now
 - AI models can now read a few help articles and write a short, plain answer for a fraction of a cent. That wasn't cheap or reliable enough a few years ago.
 - Pricing "per result" instead of "per seat" became mainstream in 2025–26, and support is one of the most exposed categories **[V]**. Defining a "result" that buyers trust is now a live product problem.
-- **The billing gap [V]:** the market leader (Intercom Fin, $0.99 per resolution) counts a chat as resolved when the customer confirms it, *or* when they leave without asking for more help. A chat where the customer goes quiet for 24 hours counts as an "assumed resolution". So a customer who gave up can be billed as a success. Buyers have complained about this on Intercom's own community forum.
+- **The billing gap [V]:** Intercom's Fin ($0.99 per resolution) counts a chat as resolved when the customer confirms it, *or* when they leave without asking for more help. A chat where the customer goes quiet for 24 hours counts as an "assumed resolution". So a customer who gave up can be billed as a success. Buyers have complained about this on Intercom's own community forum.
+
+  Sources: [Intercom: Fin outcomes](https://www.intercom.com/help/en/articles/8205718-fin-ai-agent-outcomes) · [Fin help: assumed resolution after 24 hours](https://fin.ai/help/en/articles/13975800-fin-pricing-outcomes) · [Intercom Community: "Fin's flawed resolution assumption"](https://community.intercom.com/fin-product-feedback-member-group-49/fin-s-flawed-resolution-assumption-10516) · [destinationCRM, 14 Sep 2026](https://www.destinationcrm.com/Articles/ReadArticle.aspx?ArticleID=176567)
 
 ### 1.4 How we'd know the problem is real
 - **Secondhand signals [V]:** big vendors launched per-resolution pricing, and AI support tools are among the fastest-growing in company spending.
@@ -115,9 +117,9 @@ After using FirstLine, a support lead can let AI answer the repeat questions the
 | Q3 | Who are 3 people who do support at a small software company that I can ask this week? | Chinmay | 2 Dec |
 | Q4 | Are the moment's numbers (40 chats, half repeats, 3–5 min each) close to reality? | Chinmay, from Q3 | 2 Dec |
 | Q5 | Is the €0.50 per resolution assumption reasonable to a support lead? | Chinmay, from Q3 | 2 Dec |
-| Q6 | Groq processing country, and is Zero Data Retention turned on? | Builder checks, Chinmay records | 2 Dec (Day 6) |
-| Q7 | Does a non-commercial portfolio site in Germany need an Impressum (legal notice page)? | Chinmay | 2 Dec |
-| Q8 | Do the names "FirstLine" and "Tallyfox" clash with real products? | Chinmay | 1 Dec |
+| Q6 | ~~Groq processing country, and is Zero Data Retention turned on?~~ **Recorded 28 Nov 2026:** Groq doesn't guarantee a processing country on our plan (global endpoint); any retained data is stored in the US; Zero Data Retention is on (since 27 Nov), so questions are not kept. | Chinmay | Done |
+| Q7 | Does a non-commercial portfolio site in Germany need an Impressum (legal notice page)? **Still open (28 Nov):** /impressum and /privacy are placeholders, and the site must not go public until `npm run check:launch` passes. Options: **A)** publish my own address; **B)** use a paid c/o address service; **C)** no public launch yet. | Chinmay | 2 Dec |
+| Q8 | ~~Do the names "FirstLine" and "Tallyfox" clash with real products?~~ **Decided 28 Nov 2026:** keep the name FirstLine; every page says "Not affiliated with FIRST LINE (firstline.cc)". | Chinmay | Done |
 
 ### 4.5 Gaps the framework found in SPEC v1 (now in SPEC v1.1)
 1. **Evidence check.** The AI must also return one exact supporting line, and code checks it appears word for word in the cited article. If it doesn't, the question goes to a human with the reason `quote_not_found`.

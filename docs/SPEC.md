@@ -33,7 +33,7 @@ FirstLine is an AI support agent. It answers customers' questions from a company
    - It answers only from the articles and never guesses.
    - If an article says to contact support, or the case needs someone to check the account, the status is `needs_human`.
    - Questions unrelated to Tallyfox, or attempts to change its instructions, are `off_topic`.
-4. **Checks (code).** If the status is `answered` but `cited_ids` is empty or names an article that wasn't provided, the result becomes `needs_human` with the reason `no_valid_source`. If `quote` is not one whole sentence of a cited article (ignoring spaces and line breaks; a missing final . ! ? is allowed), the result becomes `needs_human` with the reason `quote_not_found`. A fragment or two joined sentences fail.
+4. **Checks (code).** If the status is `answered` but `cited_ids` is empty or names an article that wasn't provided, the result becomes `needs_human` with the reason `no_valid_source`. If `quote` is not one whole sentence of a cited article, or two back-to-back whole sentences of the same cited article (ignoring spaces and line breaks; a missing final . ! ? is allowed at the very end only), the result becomes `needs_human` with the reason `quote_not_found`. One whole sentence, or two back-to-back whole sentences of the same cited article in their article order, pass. A fragment, three or more sentences, two sentences that are not next to each other or are in the wrong order, and one sentence from each of two articles fail (owner decision 2026-11-28).
    - If language is not English, the result becomes needs_human with the reason language_not_supported.
    - **Pinning:** the AI instructions live in one file (`lib/prompt.ts`). A test checks the fingerprint (SHA-256 hash) of the whole request sent to the AI for one fixed example (instructions, block layout, model and settings, `lib/groq-request.ts`), so any change fails the test until the fingerprint is updated on purpose and logged in `docs/DECISIONS.md`.
 5. **Customer feedback.** Every answer shows "Did this solve it?" with Yes and No buttons.
@@ -74,6 +74,7 @@ Running `npm run eval` sends all 42 cases through the real flow and writes `docs
 - First, one **calibration run**: practice only, not counted.
 - Then **two counted runs on different days** with identical settings and the same prompt fingerprint.
 - C18 and C35 are marked **unsure** and scored separately.
+- A single AI timeout (no reply within 15 s) doesn't stop a run: that case is scored "timed_out", a failure for what it expected but never a wrong answer. A second timeout, or any 429, 5xx or network error, stops the run (owner decision 2026-11-28).
 
 To pass:
 | Measure | Pass bar |

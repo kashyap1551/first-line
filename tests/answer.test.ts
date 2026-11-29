@@ -9,7 +9,7 @@ import {
   type MockInstance,
 } from "vitest";
 import { AiInvalidOutputError, groqError } from "../lib/ai-errors";
-import { answerQuestion, type CallAi } from "../lib/answer";
+import { answerQuestion, type AnswerDeps, type CallAi } from "../lib/answer";
 import { articles } from "../lib/help-centre";
 import { PROMPT } from "../lib/prompt";
 
@@ -219,13 +219,54 @@ describe("quote check", () => {
     expect(ai).toHaveBeenCalledTimes(1);
   });
 
+  // A06 sentences 1, 2 and 3, split by hand.
+  const A06_S1 = "Go to Settings → Billing → Cancel plan.";
+  const A06_S3 = "Your invoices, clients and data are kept.";
+
   it.each([
     "your account moves to the Free plan.",
-    "Go to Settings → Billing → Cancel plan. You keep your paid features until the end of the current billing period, and then your account moves to the Free plan.",
-  ])("a fragment or two joined A06 sentences → quote_not_found: %s", async (quote) => {
+    `${A06_S1} ${QUOTE} ${A06_S3}`,
+  ])("a fragment or three joined A06 sentences → quote_not_found: %s", async (quote) => {
     const ai = fakeAi(reply({ quote }));
     expect(await ask(C06, ai)).toEqual(handover("quote_not_found", C06));
     expect(ai).toHaveBeenCalledTimes(1);
+  });
+
+  it("two back-to-back A06 sentences are answered (owner changed the rule 28 Nov; they were quote_not_found before)", async () => {
+    const quote = `${A06_S1} ${QUOTE}`;
+    const ai = fakeAi(reply({ quote }));
+    expect(await ask(C06, ai)).toEqual(answered(quote));
+    expect(ai).toHaveBeenCalledTimes(1);
+  });
+
+  // The three quotes from the 3-case re-run on 28 Nov, copied by hand from the
+  // article text. Search gave C01 A07, A10, A08; C08 A09, A08, A10; C14 A14, A12, A15.
+  it.each([
+    {
+      id: "C01",
+      cited: "A07",
+      quote: "Go to Invoices → New invoice. Choose a client, add line items with a description, quantity and price, and set a due date.",
+    },
+    {
+      id: "C08",
+      cited: "A09",
+      quote: "You can edit a draft at any time. You can edit a sent invoice until it is marked as paid; your client's link then shows the updated version.",
+    },
+    {
+      id: "C14",
+      cited: "A14",
+      quote: "Go to Quotes → New quote. Your client receives a link where they can accept or decline the quote online.",
+    },
+  ])("$id: the real two-sentence quote from $cited is now answered", async ({ id, cited, quote }) => {
+    const ai = fakeAi(reply({ cited_ids: [cited], quote }));
+    expect(await ask(question(id), ai)).toEqual({ ...answered(quote), cited_ids: [cited] });
+    expect(ai).toHaveBeenCalledTimes(1);
+  });
+
+  it("one sentence from each of two cited articles (A04 + A06) → quote_not_found", async () => {
+    const quote = `PayPal is not accepted. ${QUOTE}`;
+    const ai = fakeAi(reply({ cited_ids: ["A06", "A04"], quote }));
+    expect(await ask(C06, ai)).toEqual(handover("quote_not_found", C06));
   });
 
   it.each(["PayPal is not accepted.", "PayPal is not accepted"])(
@@ -406,5 +447,132 @@ describe("safe error logging", () => {
     await ask(C06, fakeAi());
     await ask(C06, fakeAi("not json"));
     expect(errorLog).not.toHaveBeenCalled();
+  });
+});
+
+// Eval only: the optional hook that is told why the source or quote check
+// failed. The product (app/api/answer/route.ts) never passes it.
+describe("check-failure hook (eval only)", () => {
+  const askWithHook = (input: unknown, callAi: CallAi, onCheckFailed: AnswerDeps["onCheckFailed"]) =>
+    answerQuestion(input, { callAi, articles, aiEnabled: "true", onCheckFailed });
+
+  // An A06 sentence with curly quotes added, a line break and a piece of the next: fails the quote check.
+  const ODD_QUOTE = "Go to Settings → Billing → “Cancel plan”.\nYou keep your paid features";
+
+  it("quote_not_found: result unchanged, the hook gets the cited ids, the quote exactly as sent and the given ids", async () => {
+    const hook = vi.fn();
+    const result = await askWithHook(C06, fakeAi(reply({ quote: ODD_QUOTE })), hook);
+    expect(result).toEqual(handover("quote_not_found", C06));
+    expect(hook.mock.calls).toEqual([
+      [{ reason: "quote_not_found", cited_ids: ["A06"], quote: ODD_QUOTE, given_ids: ["A06", "A04", "A05"] }],
+    ]);
+  });
+
+  it.each([
+    { cited_ids: ["A06", "A22"] },
+    { cited_ids: [] },
+  ])("no_valid_source with cited ids $cited_ids: result unchanged, the hook is told", async ({ cited_ids }) => {
+    const hook = vi.fn();
+    const result = await askWithHook(C06, fakeAi(reply({ cited_ids })), hook);
+    expect(result).toEqual(handover("no_valid_source", C06));
+    expect(hook.mock.calls).toEqual([
+      [{ reason: "no_valid_source", cited_ids, quote: QUOTE, given_ids: ["A06", "A04", "A05"] }],
+    ]);
+  });
+
+  it.each([
+    { name: "a good answer", q: C06, text: reply() },
+    { name: "the AI's own needs_human", q: C06, text: reply({ status: "needs_human", handover_summary: "x" }) },
+    { name: "off-topic", q: C06, text: reply({ status: "off_topic" }) },
+    { name: "not JSON", q: C06, text: "not json" },
+    { name: "a hard rule (no AI call)", q: question("C29"), text: reply() },
+  ])("not called for $name", async ({ q, text }) => {
+    const hook = vi.fn();
+    await askWithHook(q, fakeAi(text), hook);
+    expect(hook).not.toHaveBeenCalled();
+  });
+
+  it("a hook that throws changes nothing: same result, no log line", async () => {
+    const hook = vi.fn(() => {
+      throw new Error("hook broke");
+    });
+    const result = await askWithHook(C06, fakeAi(reply({ quote: ODD_QUOTE })), hook);
+    expect(hook).toHaveBeenCalledTimes(1);
+    expect(result).toEqual(handover("quote_not_found", C06));
+    expect(errorLog).not.toHaveBeenCalled();
+  });
+
+  it("a hook whose promise fails changes nothing either", async () => {
+    const hook = vi.fn(async () => {
+      throw new Error("hook broke later");
+    });
+    const result = await askWithHook(C06, fakeAi(reply({ cited_ids: ["A22"] })), hook);
+    await new Promise((r) => setTimeout(r, 0)); // let a stray rejection surface
+    expect(hook).toHaveBeenCalledTimes(1);
+    expect(result).toEqual(handover("no_valid_source", C06));
+    expect(errorLog).not.toHaveBeenCalled();
+  });
+
+  it("without the hook, a quote or source failure writes no log line", async () => {
+    await ask(C06, fakeAi(reply({ quote: ODD_QUOTE })));
+    await ask(C06, fakeAi(reply({ cited_ids: ["A22"] })));
+    expect(errorLog).not.toHaveBeenCalled();
+  });
+});
+
+// Eval only: the optional hook that is told the AI call timed out (owner decision
+// 28 Nov, Step 15). The product never passes it.
+describe("timeout hook (eval only)", () => {
+  const hanging = () => vi.fn<CallAi>(() => new Promise<string>(() => {}));
+  const askWithTimeoutHook = async (callAi: CallAi, onTimedOut: AnswerDeps["onTimedOut"]) => {
+    vi.useFakeTimers();
+    const pending = answerQuestion(C06, { callAi, articles, aiEnabled: "true", onTimedOut });
+    await vi.advanceTimersByTimeAsync(15_000);
+    return pending;
+  };
+
+  it("a timeout: result unchanged (unavailable), the hook is told once, the log is still only the type", async () => {
+    const hook = vi.fn();
+    expect(await askWithTimeoutHook(hanging(), hook)).toEqual({
+      outcome: "unavailable",
+      message: "Demo busy, try later",
+    });
+    expect(hook).toHaveBeenCalledTimes(1);
+    expect(errorLog.mock.calls).toEqual([["ai_call_failed", { type: "timeout" }]]);
+  });
+
+  it.each([
+    { name: "a 429", error: groqError(429, { error: { code: "rate_limit_exceeded" } }) },
+    { name: "a 500", error: groqError(500, { error: { code: "internal_error" } }) },
+    { name: "a network error", error: new Error("fetch failed") },
+  ])("not called for $name", async ({ error }) => {
+    const hook = vi.fn();
+    const result = await answerQuestion(C06, {
+      callAi: vi.fn<CallAi>(async () => {
+        throw error;
+      }),
+      articles,
+      aiEnabled: "true",
+      onTimedOut: hook,
+    });
+    expect(result.outcome).toBe("unavailable");
+    expect(hook).not.toHaveBeenCalled();
+  });
+
+  it("not called when the AI replies in time", async () => {
+    const hook = vi.fn();
+    await answerQuestion(C06, { callAi: fakeAi(), articles, aiEnabled: "true", onTimedOut: hook });
+    expect(hook).not.toHaveBeenCalled();
+  });
+
+  it("a hook that throws changes nothing", async () => {
+    const hook = vi.fn(() => {
+      throw new Error("hook broke");
+    });
+    expect(await askWithTimeoutHook(hanging(), hook)).toEqual({
+      outcome: "unavailable",
+      message: "Demo busy, try later",
+    });
+    expect(errorLog.mock.calls).toEqual([["ai_call_failed", { type: "timeout" }]]);
   });
 });
