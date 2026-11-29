@@ -149,6 +149,10 @@ describe("the generated 'How it's measured' block (read from one committed repor
     expect(() => runName("calibration-3")).toThrow();
   });
 
+  it("a heldout report can never be the published one (no public name)", () => {
+    expect(() => runName("heldout")).toThrow();
+  });
+
   it.each([
     ["2026-11-28", "28 Nov 2026"],
     ["2026-12-02", "2 Dec 2026"],

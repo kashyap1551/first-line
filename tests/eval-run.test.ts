@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -282,6 +282,9 @@ describe("before the run", () => {
     // calibration-2 is practice, never counted: it neither blocks nor is blocked.
     expect(countedConflict(["2026-11-28-calibration-2.json"], "2026-11-28", "counted-1")).toBeNull();
     expect(countedConflict(files, "2026-11-28", "calibration-2")).toBeNull();
+    // heldout is never counted either (owner decision 2026-11-29).
+    expect(countedConflict(["2026-11-28-heldout.json"], "2026-11-28", "counted-1")).toBeNull();
+    expect(countedConflict(files, "2026-11-28", "heldout")).toBeNull();
   });
 
   it("local date as YYYY-MM-DD", () => {
@@ -315,6 +318,51 @@ describe("before the run", () => {
     const { runs, stop } = await run(ai);
     const md = renderMarkdown(buildReport(META, FIXTURE, runs, stop, PROMPT, articles));
     expect(md).not.toMatch(/undefined|null/);
+  });
+});
+
+describe("heldout label (owner decision 2026-11-29)", () => {
+  // A pretend project folder and a pretend folder outside it, both made fresh.
+  let project: string;
+  let outside: string;
+  beforeEach(() => {
+    project = mkdtempSync(join(tmpdir(), "firstline-project-"));
+    outside = mkdtempSync(join(tmpdir(), "firstline-outside-"));
+    mkdirSync(join(project, "evals"));
+    writeFileSync(join(project, "evals", "heldout.json"), '{ "cases": [] }');
+    writeFileSync(join(outside, "heldout.json"), '{ "cases": [] }');
+  });
+  afterEach(() => {
+    rmSync(project, { recursive: true, force: true });
+    rmSync(outside, { recursive: true, force: true });
+  });
+
+  it("heldout is accepted with a cases file outside the project folder", () => {
+    const cases = join(outside, "heldout.json");
+    expect(parseEvalArgs(["--label", "heldout", "--cases", cases, "--out", outside], project)).toEqual({
+      label: "heldout",
+      cases,
+      out: outside,
+    });
+  });
+
+  it("refuses heldout with a cases file inside the project folder", () => {
+    const inside = parseEvalArgs(["--label", "heldout", "--cases", join(project, "evals", "heldout.json")], project);
+    expect(inside).toEqual({
+      error:
+        "Refusing to start: --label heldout needs a --cases file OUTSIDE the project folder, so held-out questions never land in the repo.",
+    });
+    // A relative path inside the project, and the default cases file, are refused too.
+    expect(parseEvalArgs(["--label", "heldout", "--cases", "evals/heldout.json"], project)).toEqual(inside);
+    expect(parseEvalArgs(["--label", "heldout"], project)).toEqual(inside);
+  });
+
+  it("the inside-the-project check applies only to heldout", () => {
+    expect(parseEvalArgs(["--label", "calibration", "--cases", join(project, "evals", "heldout.json")], project)).toEqual({
+      label: "calibration",
+      cases: join(project, "evals", "heldout.json"),
+      out: "docs/evals",
+    });
   });
 });
 

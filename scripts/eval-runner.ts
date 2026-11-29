@@ -1,5 +1,5 @@
-import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { mkdirSync, realpathSync, writeFileSync } from "node:fs";
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { parseArgs } from "node:util";
 import { answerQuestion, type CallAi, type CheckFailure } from "../lib/answer";
 import type { Article } from "../lib/content";
@@ -117,7 +117,31 @@ export function writeReport(dir: string, report: EvalReport) {
 
 export type EvalArgs = { label: Label; cases: string; out: string };
 
-export function parseEvalArgs(argv: string[]): EvalArgs | { error: string } {
+export const HELDOUT_INSIDE_REPO =
+  "Refusing to start: --label heldout needs a --cases file OUTSIDE the project folder, so held-out questions never land in the repo.";
+
+/** The real path, following links (e.g. /var → /private/var on a Mac). A missing file keeps its name under its nearest real folder. */
+function realPath(path: string): string {
+  try {
+    return realpathSync.native(path);
+  } catch {
+    const parent = dirname(path);
+    return parent === path ? path : join(realPath(parent), basename(path));
+  }
+}
+
+/** True when path is projectDir itself or anywhere below it. */
+function isInside(path: string, projectDir: string): boolean {
+  const rel = relative(realPath(projectDir), realPath(path));
+  return rel === "" || (rel !== ".." && !rel.startsWith(`..${sep}`) && !isAbsolute(rel));
+}
+
+/**
+ * Reads the eval's options. A relative --cases is read from projectDir (the folder
+ * npm runs in). "heldout" is refused when its cases file is inside projectDir
+ * (owner decision 2026-11-29).
+ */
+export function parseEvalArgs(argv: string[], projectDir: string = process.cwd()): EvalArgs | { error: string } {
   try {
     const { values } = parseArgs({
       args: argv,
@@ -132,6 +156,9 @@ export function parseEvalArgs(argv: string[]): EvalArgs | { error: string } {
     const label = values.label;
     if (!label || !(LABELS as readonly string[]).includes(label)) {
       return { error: `--label must be one of: ${LABELS.join(", ")}` };
+    }
+    if (label === "heldout" && isInside(resolve(projectDir, values.cases), projectDir)) {
+      return { error: HELDOUT_INSIDE_REPO };
     }
     return { label: label as Label, cases: values.cases, out: values.out };
   } catch (error) {

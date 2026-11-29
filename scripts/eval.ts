@@ -2,6 +2,7 @@
 //
 //   npm run eval -- --label calibration|calibration-2
 //   npm run eval -- --label counted-1 [--cases /path/held-out.json] [--out /path/folder]
+//   npm run eval -- --label heldout --cases <file outside the repo> --out <folder outside the repo>
 //
 // Waits 20 s before each AI call, stops when the AI is unavailable (no retries) and
 // writes <out>/<date>-<label>.md and .json. Never prints or writes the key.
@@ -38,7 +39,7 @@ async function main() {
   const first = argv.findIndex((a) => a.startsWith("--"));
   const args = parseEvalArgs(first === -1 ? [] : argv.slice(first));
   if ("error" in args) {
-    fail(`${args.error}\nUsage: npm run eval -- --label calibration|calibration-2|counted-1|counted-2 [--cases file] [--out folder]`);
+    fail(`${args.error}\nUsage: npm run eval -- --label calibration|calibration-2|counted-1|counted-2|heldout [--cases file] [--out folder]`);
   }
 
   const casesPath = resolve(args.cases);

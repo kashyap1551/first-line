@@ -5,7 +5,7 @@
 2. PR #3 (`demo-widget`) is merged into `main` as `c799cb3`. Current branch: `eval-counted` (from `main`), for the held-out and counted runs.
 3. Next, in order:
    a) Counted run 1 (`npm run eval -- --label counted-1`), only after Chinmay's go. Planned for Sunday 29 Nov evening (about 21:30 Berlin time), after he checks Groq usage: 28 Nov used about 95,000 tokens across the organisation, and the project limit is 100,000 per day. It is unclear whether Groq's daily limit resets at midnight UTC or rolls over 24 hours, so the run waits until yesterday's usage has dropped out. Pre-flight done 29 Nov: fingerprint unchanged, `evals/cases.json` unchanged since `3bb509c`, no counted report yet, estimate about 43 AI calls, about 43,000 tokens, about 15 minutes.
-   b) Held-out questions: Chinmay pastes `content/help-center.md` into the reviewer chat; the reviewer drafts about 10 questions; Chinmay checks the expected results by hand. They stay OUTSIDE the repo: run with `--cases` and `--out` pointing outside the repo.
+   b) Held-out run, AFTER counted run 1, only after Chinmay's go. The 10 held-out questions (H01–H10) are saved OUTSIDE the repo at `~/firstline-heldout/heldout.json` (29 Nov; checked: they parse, every accepted id exists, only H09 fires a hard rule, `billing_dispute`). Never copy that file into the repo. Command: `npm run eval -- --label heldout --cases ~/firstline-heldout/heldout.json --out ~/firstline-heldout`. The runner refuses `heldout` with a cases file inside the repo; `--out` must point outside the repo by hand. About 9 AI calls (H09 needs none), about 9,000 tokens, about 3 minutes.
    c) Counted run 2 on Monday 30 Nov or later (the eval refuses two counted runs on the same date). Then `PUBLISHED_REPORT` (`lib/published-report.ts`) → the counted-2 report, and update the README results (tests/readme.test.ts keeps them in step).
    d) Chinmay hand-scores the counted runs with `npm run handscore -- --report <json> [--summary]`. Scores go in `evals/hand-scores/` (Chinmay's only).
    e) README approval (remove the DRAFT line), PRD Q7 decision (A/B/C), legal pages, then deploy per [docs/deploy-checklist.md](deploy-checklist.md). **Do not deploy publicly until `npm run check:launch` passes.** It fails now, on purpose (two placeholder legal pages, README draft).
@@ -28,6 +28,7 @@
 - 28 Nov (Step 19): hand-score worksheet; the real worksheet is `docs/evals/2026-11-28-calibration-2-handscore.md` (26 answered cases). Deploy steps: [docs/deploy-checklist.md](deploy-checklist.md).
 - 28–29 Nov: Chinmay's manual browser test (see "Where we stopped"). Noted for hand scoring: the PayPal answer says "only card or SEPA direct debit are accepted"; check against A04.
 - 29 Nov: PR #3 (`demo-widget` → `main`) merged by Chinmay as `c799cb3`.
+- 29 Nov (Step 22, owner decision): held-out file written to `~/firstline-heldout/heldout.json` (outside the repo) and checked; new eval label `heldout` (never counted; refused when its cases file is inside the repo), built tests first.
 - Still open from before: Chinmay may paste the practice reports into the reviewer chat. Any change that leads to (code, cases, prompt) needs his decision first.
 
 ## Deliberate breaks done (all restored)
@@ -44,6 +45,7 @@
   - Changing one word of the /how-it-works wording made "how-it-works: the approved text, exactly" fail.
   - Removing the footer from /team made "footer: /team shows the shared footer, exactly" fail.
   - Counting a "no" hand score as an added detail made "summary: a 'no' score is not counted as an added detail" fail.
+  - Letting "heldout" run with a cases file inside the repo made "refuses heldout with a cases file inside the project folder" fail.
 
 ## What works
 - **Answer step (Day 2):**
@@ -69,12 +71,12 @@
   - `lib/eval-score.ts`: the verdict per case, the leak check, and the core totals against the SPEC pass bars (unsure cases scored separately).
   - `lib/eval-report.ts`: the report (Markdown and JSON), the cost estimate and the one-counted-run-per-day check.
   - `scripts/eval-runner.ts` (run, stop rules: a 429, 5xx, network error, paused result or second timeout stops a run, a first timeout is scored "timed_out"; writing; arguments), `scripts/eval.ts` (the real run) and `scripts/groq-observer.ts` (records status, finish_reason and tokens per call; never headers or keys).
-  - `npm run eval -- --label calibration|calibration-2|counted-1|counted-2 [--cases file] [--out folder]`. Reports go to `docs/evals/<date>-<label>.md` and `.json`.
+  - `npm run eval -- --label calibration|calibration-2|counted-1|counted-2|heldout [--cases file] [--out folder]`. Reports go to `docs/evals/<date>-<label>.md` and `.json` (heldout: to the `--out` folder outside the repo).
 - **Eval near-miss labels (Step 13):** `lib/near-miss.ts` (labels, closest sentences, hidden characters spelled out). `answerQuestion` takes an optional eval-only `onCheckFailed` hook; `scripts/eval-runner.ts` passes it, `app/api/answer/route.ts` never does. `tests/api-answer.test.ts` proves the API response has no extra field. `vitest.config.mts` only adds the "@/" import shortcut.
 - **Site pages (Step 17):** `lib/site-copy.ts` (footer and /how-it-works wording, pinned), `lib/published-report.ts` (the measured block, from one committed report), `app/components/site-footer.tsx` (on every page), `app/how-it-works/page.tsx`, `app/impressum/page.tsx` and `app/privacy/page.tsx` (placeholders with the LEGAL_PLACEHOLDER marker), `scripts/check-launch.mjs` (`npm run check:launch`, not part of `npm test`). Tests render every page to HTML (`tests/site-pages.test.tsx`, `tests/how-it-works.test.tsx`).
 - **Hand scoring (Step 19):** `scripts/handscore-runner.ts` (worksheet, summary, score checks) and `scripts/handscore.ts` (`npm run handscore`). Scores: `evals/hand-scores/` (Chinmay's only).
 - **Deploying:** follow [docs/deploy-checklist.md](deploy-checklist.md). Do not deploy publicly until `npm run check:launch` passes.
-- **Checks:** `npm test`: 619 passed, 2 expected failures (C16, C22 known search misses). `npm run lint`, `npx tsc --noEmit` and `npm run build` pass.
+- **Checks:** `npm test`: 623 passed, 2 expected failures (C16, C22 known search misses) on `eval-counted`, 29 Nov (Step 22). `npm run lint` and `npx tsc --noEmit` pass; `npm run build` last checked on main, 29 Nov.
 
 ## What's next
 See "Start here next session", steps a) to e). Notes for them:
