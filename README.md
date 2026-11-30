@@ -74,7 +74,7 @@ The table above is generated from the published report ([docs/evals/2026-11-30-c
 - Show the two-bill billing page to support leads: do they trust the confirmed-only bill more, and would it change what they buy?
 - Align the AI instructions with the one-or-two-sentence quote rule (needs new runs).
 - Add a second code check after the AI for hard-rule topics, so the hand-over doesn't depend on the AI following its instructions (needs new runs).
-- Go public once the legal pages are done.
+- Share the live demo with invited visitors once the legal pages are done.
 
 ## How it was built
 
