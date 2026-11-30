@@ -9,6 +9,9 @@
 // 3. Held-out text: any held-out question inside a tracked file, if the held-out
 //    file exists (default ~/firstline-heldout/heldout.json; FIRSTLINE_HELDOUT_FILE
 //    overrides it, for tests).
+// 4. The access code: if .env.local (in the repo's top folder) sets
+//    DEMO_ACCESS_CODE, its value must be in no tracked file and in no commit not
+//    yet on origin (owner decision 30 Nov, Step 37). The value is never printed.
 
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, statSync } from "node:fs";
@@ -129,6 +132,48 @@ if (!existsSync(heldoutPath)) {
       const total = [...hits.values()].reduce((a, b) => a + b, 0);
       report.push(`  held-out text: ${total} found in: ${[...hits.keys()].sort().join(", ")}`);
     }
+  }
+}
+
+// 4. The access code from .env.local.
+const accessCode = (() => {
+  const top = tryGit("rev-parse", "--show-toplevel")?.trim();
+  const envPath = top ? join(top, ".env.local") : null;
+  if (!envPath || !existsSync(envPath)) return null;
+  for (const line of readFileSync(envPath, "utf8").split(/\r?\n/)) {
+    const m = /^\s*(?:export\s+)?DEMO_ACCESS_CODE\s*=\s*(.*?)\s*$/.exec(line);
+    if (!m) continue;
+    const value = m[1].replace(/^(["'])(.*)\1$/, "$2");
+    return value === "" ? null : value;
+  }
+  return null;
+})();
+if (accessCode === null) {
+  report.push("  access code: not in .env.local: skipped");
+} else {
+  const found = new Set();
+  const tracked = git("ls-files", "-z").split("\0").filter((f) => f !== "");
+  for (const f of tracked) {
+    try {
+      if (statSync(f).isFile() && readFileSync(f, "utf8").includes(accessCode)) found.add(f);
+    } catch {
+      // unreadable or deleted in the working tree: nothing to check
+    }
+  }
+  for (const commit of commits) {
+    if (git("log", "-1", "--format=%B", commit).includes(accessCode)) found.add(`commit message ${commit.slice(0, 7)}`);
+    let file = null;
+    for (const line of git("show", "--format=", "--no-color", "-p", commit).split("\n")) {
+      const header = /^diff --git a\/.* b\/(.*)$/.exec(line);
+      if (header) file = header[1];
+      else if (file && /^[+-]/.test(line) && line.includes(accessCode)) found.add(file);
+    }
+  }
+  if (found.size === 0) {
+    report.push(`  access code: none (checked in ${plural(tracked.length, "tracked file")} and ${plural(commits.length, "commit")})`);
+  } else {
+    failed = true;
+    report.push(`  access code: found in: ${[...found].sort().join(", ")}`);
   }
 }
 
