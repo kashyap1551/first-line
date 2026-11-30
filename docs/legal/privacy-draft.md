@@ -18,15 +18,7 @@ Please don't type personal information into the chat.
 
 - **Our server on Vercel.** Your question goes to our server so it can be answered. The server uses it for that one request only and doesn't keep it afterwards: it isn't saved in a database or a file.
 - **Groq, for the AI answer.** To write the answer, our server sends your question to Groq, together with a few of the demo's help articles and fixed instructions. We don't send your IP address, your browser details or any ID. Zero Data Retention is turned on for this project at Groq. Groq may process requests outside the EU, and any data it keeps is stored in the US. [What Groq keeps even with Zero Data Retention on: from Groq settings]
-- **Some questions don't go to Groq at all.** If your question contains one of these words or phrases (in any letter case, and with their usual word forms, such as "refunded"), it is passed to the (invented) support team straight away, without the AI:
-  - refund, money back, charged twice, double charge, overcharge or chargeback
-  - hacked, someone accessed, suspicious login, fraud, steal, stole or stolen
-  - human, real person, real people, agent, speak to someone or talk to someone
-  - lose, lost, can't get, can't access or no longer have, together with 2FA, two-factor or authenticator
-  - GDPR, personal data you hold or my data request
-  - lawyer, sue, legal action or formal complaint
-
-  A question that is empty or longer than 500 characters is turned away without the AI, and no question goes to Groq while the demo is paused.
+- Some questions skip the AI and go straight to the (invented) support team: for example, ones that mention a refund, hacking, GDPR or a lawyer, or that ask for a human. The same question in other words still goes to the AI. A question that is empty or longer than 500 characters is turned away without the AI, and no question goes to Groq while the demo is paused.
 
 ## What stays in your browser
 
