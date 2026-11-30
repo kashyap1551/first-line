@@ -15,6 +15,7 @@ Tick every box before the site goes public.
 - [ ] Fonts not loaded from Google: on the live site, the browser's developer tools (Network tab) show no request to `fonts.googleapis.com` or `fonts.gstatic.com`.
 - [ ] What Groq keeps with Zero Data Retention on (usage counts, request details, abuse-monitoring records) and for how long, and where Groq processes requests. Check in the Groq console and Groq's data policy.
 - [ ] Data processing agreements: whether Vercel and Groq act as processors under one on our plans.
+- [ ] Legal basis for sending data to the US (Vercel, Groq): for example the EU-US Data Privacy Framework or standard contractual clauses. Check in their terms; the privacy page must name it.
 
 ## Steps
 

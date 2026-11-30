@@ -6,12 +6,16 @@
 2. `main` now holds everything up to `87dd211` (PR #4, `eval-counted` → `main`, merged by Chinmay on 30 Nov as `6569dbd`; PR #3 `demo-widget` was `c799cb3`). Current branch: `launch` (from `main` at `6569dbd`), for the legal pages and deploy work.
 3. **The code freeze ended with counted run 2** (30 Nov). Both counted runs used the same code, cases, expected results and request fingerprint.
 4. Done: counted run 1 (29 Nov, `85976ba`, all 5 bars pass), the held-out run (29 Nov, 10 of 10 correct), counted run 2 (30 Nov, all 5 bars pass) and the after-freeze fixes a–d (30 Nov: a `9a2f761`, b `ae72fd1`, c `1ad20eb`, d `5d2bee4`; see [docs/plans/after-freeze.md](plans/after-freeze.md)). See "Done so far".
-5. Next, in order, on `launch` (see [docs/deploy-checklist.md](deploy-checklist.md), "Before going live"):
-   a) ~~Q7 decision~~ DONE 30 Nov (Step 37): B, an access code in front of the whole site (DECISIONS 2026-11-30), built in `2ab0742`.
-   b) Legal pages: /impressum and /privacy (draft in [docs/legal/privacy-draft.md](legal/privacy-draft.md)).
-   c) Vercel checks (and the Groq checks in the checklist). Chinmay sets `DEMO_ACCESS_CODE` in Vercel himself (16+ characters, never in a chat, file or commit); see the checklist for the after-deploy gate checks.
-   d) Deploy. **Do not deploy publicly until `npm run check:launch` passes.** On 30 Nov it fails only on the two placeholder legal pages (`app/impressum/page.tsx`, `app/privacy/page.tsx`); the README is approved (DECISIONS 2026-11-30, Step 35).
-   Also open, not blocking: Chinmay hand-scores both counted runs with `npm run handscore -- --report <json> [--summary]`. Worksheets: `docs/evals/2026-11-29-counted-1-handscore.md` (27 answered cases) and `docs/evals/2026-11-30-counted-2-handscore.md` (26 answered cases). Scores go in `evals/hand-scores/` (Chinmay's only).
+5. **Open decisions for Chinmay (Step 38):**
+   a) Ignore spaces at the start and end of a typed access code? Claude's recommendation: yes. Test 4's "the code with a space added counts as a wrong code" case would change.
+   b) Privacy draft line: "No accounts. One shared access code for invited visitors; no user names or passwords." (replaces "No accounts and no login.").
+   c) README line: "Share the live demo with invited visitors once the legal pages are done." (replaces "Go public once the legal pages are done.").
+   d) The contact email for /impressum and /privacy.
+6. **Next steps:**
+   - **Step 38:** the fixes a)–d) above; the Impressum (name and email, no address) and the full privacy page, including the legal basis and the visitor's rights. The Vercel facts stay placeholders.
+   - **Step 39:** merge `launch` into `main` with a pull request (Chinmay's go); create the Vercel project with Vercel's Deployment Protection ON; set `GROQ_API_KEY`, `AI_ENABLED` and `DEMO_ACCESS_CODE` (Chinmay types them himself, never in a chat, file or commit); check the Vercel and Groq facts ([docs/deploy-checklist.md](deploy-checklist.md), "Before going live").
+   - **Step 40:** fill in the facts; Chinmay approves both legal pages; remove the placeholder markers so `npm run check:launch` passes (on 30 Nov it fails only on the two placeholder legal pages); Deployment Protection off; the after-deploy checks in the checklist.
+   - Still open, not blocking: Chinmay's hand scoring of both counted runs, with `npm run handscore -- --report <json> [--summary]`. Worksheets: `docs/evals/2026-11-29-counted-1-handscore.md` (27 answered cases) and `docs/evals/2026-11-30-counted-2-handscore.md` (26 answered cases). Scores go in `evals/hand-scores/` (Chinmay's only).
 
 ## Where we stopped
 - **Date:** 2026-11-30 (after Step 37: the access gate)
@@ -98,7 +102,7 @@
 - **Checks:** `npm run check` passes on `eval-counted`, 30 Nov (Step 30): `npm test` 632 passed, 2 expected failures (C16, C22 known search misses); lint (no warnings), `npm run typecheck` and `npm run build` pass. `npm run scan` passes.
 
 ## What's next
-See "Start here next session", step 5, a) to d). Notes for them:
+See "Start here next session", steps 5 and 6. Notes:
 - Day 3 is done when a full question → answer → Yes/No loop works in the browser. Day 4 is done when the billing page matches a hand-counted 10-question session in the browser (the same session already passes as a unit test).
 - Day 5: Chinmay fills in the "Adds unsupported detail?" column by hand. Counted runs need the same fingerprint. A held-out file outside the repo can be used with `--cases`; use `--out` with a folder outside the repo too, so its questions never land in the repo.
 
