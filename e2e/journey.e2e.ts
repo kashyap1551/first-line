@@ -1,5 +1,6 @@
-import { expect, test, type BrowserContext, type Page } from "@playwright/test";
-import { ask, enterCode, interceptAnswer, settled } from "./helpers";
+import type { BrowserContext, Page } from "@playwright/test";
+import { expect, test, watchErrors } from "./fixtures";
+import { A04_QUOTE, A04_REPLY, A06_QUOTE, A06_REPLY, ask, enterCode, interceptAnswer, settled } from "./helpers";
 
 // One visitor's whole visit, in order, in one browser (Step 41): the customer
 // asks in /demo, then the team looks at /team and /team/billing, then the demo
@@ -21,10 +22,6 @@ import { ask, enterCode, interceptAnswer, settled } from "./helpers";
 //   Unverified part: 1 × €0.50 = €0.50, which is 50% of €1.00.
 // Team inbox: only Q3 (answers and busy replies are not handovers): Open (1), Done (0).
 
-// Real sentences from content/help-center.md, so the quotes are genuine.
-const A06_QUOTE = "Go to Settings → Billing → Cancel plan.";
-const A04_QUOTE = "PayPal is not accepted.";
-
 const Q1 = "How do I cancel my subscription?";
 const Q2 = "Can I pay with PayPal?";
 const Q3 = "I want a refund for last month";
@@ -38,12 +35,19 @@ test.describe.configure({ mode: "serial" });
 
 let context: BrowserContext;
 let page: Page;
+let errors: ReturnType<typeof watchErrors>;
 
 test.beforeAll(async ({ browser }) => {
   context = await browser.newContext();
+  errors = watchErrors(context);
   page = await context.newPage();
   await enterCode(page, "/demo");
   await settled(page);
+});
+
+// This file shares one browser, so its errors are checked after each test here.
+test.afterEach(() => {
+  expect(errors.take(), "JavaScript errors or console errors on the page").toEqual([]);
 });
 
 test.afterAll(async () => {
@@ -54,12 +58,7 @@ const log = () => page.getByRole("log", { name: "Conversation" });
 
 test("a customer asks a question, sees the answer, the cited article and the quote, then clicks Yes", async () => {
   await expect(page.getByText("20 of 20 demo questions left today")).toBeVisible();
-  const fake = await interceptAnswer(page, {
-    outcome: "answered",
-    answer: "Go to Settings → Billing → Cancel plan. You keep your paid features until the end of the billing period.",
-    cited_ids: ["A06"],
-    quote: A06_QUOTE,
-  });
+  const fake = await interceptAnswer(page, A06_REPLY);
   await ask(page, Q1);
   await expect(log().getByText("From the help centre:")).toBeVisible();
   await expect(log().locator("blockquote")).toHaveText(A06_QUOTE);
@@ -75,12 +74,7 @@ test("a customer asks a question, sees the answer, the cited article and the quo
 });
 
 test("a customer asks a second question and leaves the answer without Yes or No", async () => {
-  const fake = await interceptAnswer(page, {
-    outcome: "answered",
-    answer: "No, PayPal is not accepted. You can pay by card or SEPA direct debit.",
-    cited_ids: ["A04"],
-    quote: A04_QUOTE,
-  });
+  const fake = await interceptAnswer(page, A04_REPLY);
   await ask(page, Q2);
   await expect(log().locator("blockquote").nth(1)).toHaveText(A04_QUOTE);
   await expect(page.getByText("18 of 20 demo questions left today")).toBeVisible();

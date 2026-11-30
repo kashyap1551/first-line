@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { enterCode, settled, SITE_PAGES } from "./helpers";
 
 // Phone width (375 × 667, an iPhone SE), Step 41: no page scrolls sideways, and the

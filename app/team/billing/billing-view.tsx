@@ -154,7 +154,7 @@ export function BillingView() {
               key={bill.rule}
               aria-current={rule === bill.rule ? "true" : undefined}
               className={`rounded-xl border bg-white p-4 ${
-                rule === bill.rule ? "border-indigo-600 ring-2 ring-indigo-600" : "border-zinc-200 opacity-70"
+                rule === bill.rule ? "border-indigo-600 ring-2 ring-indigo-600" : "border-zinc-200"
               }`}
             >
               <p className="text-sm text-zinc-600">{bill.label}</p>

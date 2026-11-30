@@ -1,37 +1,48 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
-import { enterCode, settled, SITE_PAGES } from "./helpers";
+import type { BrowserContext, Page } from "@playwright/test";
+import { expect, test, watchErrors } from "./fixtures";
+import {
+  A04_REPLY,
+  A06_REPLY,
+  askAndWait,
+  billCards,
+  chatLog,
+  enterCode,
+  interceptAnswer,
+  settled,
+  SITE_PAGES,
+} from "./helpers";
 
-// Accessibility (Step 41): axe checks every page at desktop width, after the code is
-// entered, plus the gate itself. Fails on any "serious" or "critical" violation and
-// lists each one as page · rule · element.
+// Accessibility (Steps 41 and 42): axe checks every page at desktop width, after the
+// code is entered, plus the gate itself, and (Step 42) screens filled with data.
+// Fails on any "serious" or "critical" violation and lists each one as
+// page · rule · element. "Moderate" and "minor" findings never fail a test; run with
+// E2E_AXE_LIST=1 to print them.
 
-async function seriousViolations(page: Page, label: string): Promise<string[]> {
+/** One line per element: page · rule (impact) · element, plus the contrast numbers if any. */
+async function scan(page: Page, label: string): Promise<{ serious: string[]; other: string[] }> {
   const results = await new AxeBuilder({ page }).analyze();
-  return results.violations
-    .filter((v) => v.impact === "serious" || v.impact === "critical")
-    .flatMap((v) =>
-      v.nodes.map((n) => {
-        // For contrast problems, also the measured and the needed contrast.
-        const data = n.any[0]?.data as { contrastRatio?: number; expectedContrastRatio?: string } | undefined;
-        const contrast = data?.contrastRatio ? ` · contrast ${data.contrastRatio}:1, needs ${data.expectedContrastRatio}` : "";
-        return `${label} · ${v.id} (${v.impact}) · ${n.target.join(" ")}${contrast}`;
-      }),
-    );
+  const lines = (impacts: string[]) =>
+    results.violations
+      .filter((v) => impacts.includes(v.impact ?? ""))
+      .flatMap((v) =>
+        v.nodes.map((n) => {
+          const data = n.any[0]?.data as { contrastRatio?: number; expectedContrastRatio?: string } | undefined;
+          const contrast = data?.contrastRatio ? ` · contrast ${data.contrastRatio}:1, needs ${data.expectedContrastRatio}` : "";
+          return `${label} · ${v.id} (${v.impact}) · ${n.target.join(" ")}${contrast}`;
+        }),
+      );
+  return { serious: lines(["serious", "critical"]), other: lines(["moderate", "minor"]) };
 }
 
-// Known problems waiting for Chinmay's decision (found 30 Nov, Step 41). Fixing them
-// changes the look of the billing page (the bill card that is not selected is dimmed to
-// 70% opacity, which pulls its small text below the 4.5:1 contrast minimum), so they are
-// not fixed here. The test accepts exactly these and nothing else: a new problem, or a
-// change to these, fails it. Empty this list when the decision is built.
-const WAITING_FOR_OWNER_DECISION: Partial<Record<string, string[]>> = {
-  "/team/billing": [
-    "/team/billing · color-contrast (serious) · .opacity-70 > .text-zinc-600.text-sm · contrast 3.67:1, needs 4.5:1",
-    "/team/billing · color-contrast (serious) · .opacity-70 > .text-zinc-500.text-xs.mt-1 · contrast 2.77:1, needs 4.5:1",
-    "/team/billing · color-contrast (serious) · .text-amber-800 · contrast 3.72:1, needs 4.5:1",
-  ],
-};
+/** The serious and critical findings; moderate and minor ones are only printed (E2E_AXE_LIST=1). */
+async function seriousViolations(page: Page, label: string): Promise<string[]> {
+  const { serious, other } = await scan(page, label);
+  if (process.env.E2E_AXE_LIST === "1") {
+    console.log(other.length === 0 ? `AXE-OTHER ${label} · none` : other.map((line) => `AXE-OTHER ${line}`).join("\n"));
+  }
+  return serious;
+}
 
 test("a visitor without the code opens the gate, and axe finds no serious or critical problem", async ({ page }) => {
   await page.goto("/");
@@ -53,7 +64,111 @@ test.describe("after entering the code", () => {
       await enterCode(page);
       await page.goto(path);
       await settled(page);
-      expect(await seriousViolations(page, path)).toEqual(WAITING_FOR_OWNER_DECISION[path] ?? []);
+      expect(await seriousViolations(page, path)).toEqual([]);
     });
   }
+});
+
+// Screens filled with data (Step 42). One browser, in order. Answered, off-topic and
+// busy replies are intercepted; the refund question goes to the real server (hard rule).
+test.describe("screens with data", () => {
+  test.describe.configure({ mode: "serial" });
+
+  let context: BrowserContext;
+  let page: Page;
+  let errors: ReturnType<typeof watchErrors>;
+
+  test.beforeAll(async ({ browser }) => {
+    context = await browser.newContext();
+    errors = watchErrors(context);
+    page = await context.newPage();
+    await enterCode(page, "/demo");
+    await settled(page);
+  });
+
+  test.afterEach(() => {
+    expect(errors.take(), "JavaScript errors or console errors on the page").toEqual([]);
+  });
+
+  test.afterAll(async () => {
+    await context.close();
+  });
+
+  test("a customer gets an answer they confirm, one they reject, a handover, an off-topic and a busy reply, and axe finds no serious or critical problem on /demo", async () => {
+    let fake = await interceptAnswer(page, A04_REPLY);
+    await askAndWait(page, "Can I pay with PayPal?", 19);
+    await chatLog(page).getByRole("button", { name: "Yes, this solved it" }).click();
+    await fake.stop();
+
+    fake = await interceptAnswer(page, A06_REPLY);
+    await askAndWait(page, "I want to stop my subscription", 18);
+    await chatLog(page).getByRole("button", { name: "No, this didn't solve it" }).click();
+    await fake.stop();
+
+    await askAndWait(page, "I want a refund", 17); // real server, hard rule
+
+    fake = await interceptAnswer(page, { outcome: "declined" });
+    await askAndWait(page, "What's the capital of Australia?", 16);
+    await fake.stop();
+
+    fake = await interceptAnswer(page, { outcome: "unavailable", message: "Demo busy, try later" });
+    await askAndWait(page, "Can a client accept an estimate online?", 15);
+    await fake.stop();
+
+    await expect(chatLog(page).getByText("I can only help with questions about Tallyfox.")).toBeVisible();
+    await expect(chatLog(page).getByText("The demo is busy right now. Please try again in a minute.")).toBeVisible();
+    expect(await seriousViolations(page, "/demo with data")).toEqual([]);
+  });
+
+  test("a customer opens the Clear demo data question, and axe finds no serious or critical problem on /demo", async () => {
+    await page.getByRole("button", { name: "Clear demo data" }).click();
+    await expect(page.getByText("Are you sure?")).toBeVisible();
+    expect(await seriousViolations(page, "/demo, Are you sure?")).toEqual([]);
+    await page.getByRole("button", { name: "Cancel" }).click();
+  });
+
+  test("the team opens the Open view on /team, and axe finds no serious or critical problem", async () => {
+    await page.goto("/team");
+    await settled(page);
+    await expect(page.getByRole("button", { name: "Open (2)" })).toBeVisible();
+    expect(await seriousViolations(page, "/team, Open view")).toEqual([]);
+  });
+
+  test("the team marks one handover done and opens the Done view, and axe finds no serious or critical problem", async () => {
+    await page.locator("main li").first().getByRole("button", { name: "Mark done" }).click();
+    await page.getByRole("button", { name: "Done (1)" }).click();
+    await expect(page.locator("main li")).toHaveCount(1);
+    expect(await seriousViolations(page, "/team, Done view")).toEqual([]);
+  });
+
+  test("the team selects the market rule on /team/billing, and axe finds no serious or critical problem", async () => {
+    await page.goto("/team/billing");
+    await settled(page);
+    await page.locator("fieldset label").filter({ hasText: "Silence counts too (market default)" }).click();
+    await expect(billCards(page).nth(1)).toHaveAttribute("aria-current", "true");
+    expect(await seriousViolations(page, "/team/billing, market rule")).toEqual([]);
+  });
+
+  test("the team types abc as the price on /team/billing, and axe finds no serious or critical problem", async () => {
+    await page.getByLabel("Price per resolution").fill("abc");
+    await expect(page.getByLabel("Price per resolution")).toHaveAttribute("aria-invalid", "true");
+    expect(await seriousViolations(page, "/team/billing, price abc")).toEqual([]);
+  });
+});
+
+test("a customer reaches the daily limit, and axe finds no serious or critical problem on /demo", async ({ page }) => {
+  // EXPECTED FAILURE, waiting for Chinmay's decision (found 30 Nov, Step 42):
+  // "/demo at the daily limit · scrollable-region-focusable (serious) · .min-h-48".
+  // The long conversation scrolls but holds nothing a keyboard can reach, so a keyboard
+  // user can't scroll it. The usual fix (letting the conversation take keyboard focus)
+  // adds a focus outline, a change to the look, so it is not built without his decision.
+  // test.fail() reports this test as passing while it fails, and as failing once fixed:
+  // then remove this line.
+  test.fail();
+  await enterCode(page, "/demo");
+  await settled(page);
+  // "I want a refund" is a hard rule: the real server answers at once, without the AI.
+  for (let left = 19; left >= 0; left--) await askAndWait(page, "I want a refund", left);
+  await expect(page.getByText("You've reached today's limit of 20 demo questions. Come back tomorrow.")).toBeVisible();
+  expect(await seriousViolations(page, "/demo at the daily limit")).toEqual([]);
 });

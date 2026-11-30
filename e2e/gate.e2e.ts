@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { E2E_ACCESS_CODE } from "./env";
 
 // The access gate, driven in a real browser (Step 41). Each test starts with no cookie.
