@@ -51,36 +51,40 @@ Start with "Clear demo data". About 8 real AI calls.
 26. Unverified list: 2 chats (the Solo plan question first, then "stop my subscription"), each with its answer and quote.
 27. The nav works on all three pages, with the current page underlined. The team pages look fine at phone width. A second tab on `/team/billing` updates when you answer Yes in `/demo`.
 
-## What the E2E suite covers (`npm run e2e`, Step 41, 30 Nov)
-The automated suite drives the built site in Chromium. It never makes a real AI call: answers are intercepted in the browser with fixed replies, and the server runs with a fake AI key. So anything that depends on what the real AI says still needs a person.
+## What the E2E suite covers (`npm run e2e`, Steps 41–42, 30 Nov)
+The automated suite drives the built site in Chromium. It never makes a real AI call: answered, off-topic and busy replies are intercepted in the browser with fixed replies, hard-rule questions go to the real server (no AI), and the server runs with a fake AI key. So anything that depends on what the real AI says still needs a person.
 
 | Step | E2E suite | Still needs a person |
 |---|---|---|
 | 1 Landing page | Partly: / opens after the code (phone width, accessibility) | The two lines and "Try the demo" (the link is also in a unit test) |
 | 2 `/demo` layout | Partly: "20 of 20 demo questions left today" | Categories, opening an article, the header |
 | 3 Answer with quote and link | Yes, with an intercepted reply: answer, "From the help centre:", the quote, the article link, counter 19 | A real AI answer; clicking the link opens the article |
-| 4 Yes | Yes: "Great, glad that helped.", the buttons are gone | – |
-| 5 No | No | Yes (unit tests cover the logic) |
-| 6 Hard rule (refund) | Yes, through the real server: the team message and the hard-rule note | – |
-| 7 AI unsure, 8 off-topic, 9 German | No (need a real AI) | Yes |
-| 10 Asking for a person | No (same path as step 6; unit tests) | Optional |
-| 11 Keyboard, 12 length limit | No | Yes |
-| 13 Reload keeps everything | Partly: the record carries over to /team and /team/billing | The reload itself |
-| 14 Clear demo data | Yes, the "Yes" path: chat, inbox and bill empty, counter back to 20 | The "Cancel" path |
-| 15 Daily cap, 17 Minimise, 18 Two tabs | No | Yes |
+| 4 Yes | Yes | – |
+| 5 No | Yes (Step 42): the "Sorry about that…" message and its note; the answer and quote stay; the buttons are gone | – |
+| 6 Hard rule (refund) | Yes, through the real server | – |
+| 7 AI unsure, 8 off-topic, 9 German | No (need a real AI). The off-topic message itself is shown in the accessibility test with an intercepted reply | Yes |
+| 10 Asking for a person | Yes (Step 42), through the real server | – |
+| 11 Keyboard | Partly (Step 42): Shift+Enter makes a new line, Enter sends | Tab order and the visible focus outlines |
+| 12 Length limit | Yes (Step 42): 501/500, Send off, Enter sends nothing; 500 works; only spaces can't be sent | – |
+| 13 Reload keeps everything | Yes (Step 42): the conversation, the counter and the Yes | – |
+| 14 Clear demo data | Yes: the "Yes" path and (Step 42) the "Cancel" path | – |
+| 15 Daily cap | Yes (Step 42): 20 hard-rule questions, the limit message and note, Clear demo data resets it | – |
 | 16 Phone width | Partly: no sideways scrolling on /demo at 375 × 667 | The chat sitting above the articles |
+| 17 Minimise | Yes (Step 42) | – |
+| 18 Two tabs on `/demo` | Yes (Step 42): tab 2 shows the question and the counter without a reload | – |
 | Extra Step 14: two-sentence quote | No (needs a real AI) | Yes, still not checked |
-| Extra Step 17: footer, phone width | Yes: the Impressum and Privacy links are visible at phone width on every page and the gate; no page scrolls sideways (the wording is in unit tests) | – |
-| 19 The question sequence | Partly: a shorter sequence (1 answer + Yes, 1 answer left silent, 1 refund, 1 "busy") | The full 10-question sequence with the real AI |
-| 20 `/team` list | Partly: one handover, with its reason "Hard rule: billing dispute (no AI used)" | The "Customer clicked No" card |
-| 21 Mark done | No | Yes |
-| 22 Billing tiles | Yes, for the E2E sequence: 1 / 1 / 1 / 0 / 1 / 33% | – |
-| 23 Both bills | Yes, at €0.50: €0.50 and €1.00, "€0.50 of this bill (50%)…" | – |
-| 24 Switching the rule, 25 price input | No | Yes |
-| 26 Unverified list | Yes: 1 chat with its question | – |
-| 27 Nav, phone width, second tab | Partly: the team pages at phone width | The nav highlight, the second tab |
+| Extra Step 17: footer, phone width | Yes | – |
+| 19 The question sequence | Partly: two shorter sequences (Step 41: Yes, silent, refund, busy; Step 42: Yes, silent, No) | The full 10-question sequence with the real AI |
+| 20 `/team` list | Yes: a hard-rule card and (Step 42) the "Customer clicked No" card with FirstLine's answer and quote | – |
+| 21 Mark done | Yes (Step 42): Open/Done counts, the Done view, and it survives a reload | – |
+| 22 Billing tiles | Yes, for both sequences (Step 41: 1/1/1/0/1/33%; Step 42: 1/1/1/0/0/33%) | – |
+| 23 Both bills | Yes, at €0.50 | – |
+| 24 Switching the rule | Yes (Step 42): the highlight (aria-current) moves and back; the bills stay | – |
+| 25 Price input | Yes (Step 42): 0.99, 0,99 and abc (the red message, the last good price kept) | – |
+| 26 Unverified list | Yes, with the question, the answer and the quote | – |
+| 27 Nav, phone width, second tab | Partly: the team pages at phone width | The nav highlight; a second tab on `/team/billing` |
 
-Also covered, not in the list above: the access gate (wrong code, right code with a trailing space, the open legal pages, `/api/answer` 401 without the cookie), the "busy" message when the AI can't be reached (the fake key), and an accessibility scan (axe) of every page and the gate.
+Also covered, not in the list above: the access gate, the "busy" message when the AI can't be reached (the fake key), no JavaScript or console errors on any page in any test (Step 42), and an accessibility scan (axe) of every page, the gate and (Step 42) screens with data: a filled chat, "Are you sure?", the daily limit, the inbox's Open and Done views, the market rule and a wrong price.
 
 ## Results (28–29 Nov 2026, Chinmay's manual run)
 - **Chat widget, steps 1–18:** all passed. A, B, C, E, F, G on 28 Nov; D, H, I, J, K, L, M, phone width and two tabs on 28–29 Nov.
