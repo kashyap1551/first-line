@@ -3,18 +3,19 @@
 ## Start here next session
 1. Read CLAUDE.md, this file, then docs/DECISIONS.md.
    - Commands (30 Nov): `npm run check` before every commit (tests, lint with no warnings allowed, `npm run typecheck`, build; stops at the first failure). `npm run typecheck` = `next typegen && tsc --noEmit`: on a fresh checkout (like GitHub's) there is no `.next/`, so Next.js's generated types (e.g. `LayoutProps`) must be made first. `npm run scan` before every push (key-shaped text and .env files in the unpushed commits, held-out questions in tracked files); it also runs by itself through `.githooks/pre-push`. The hook needs the local setting `git config core.hooksPath .githooks` (set in this folder on 30 Nov; a fresh clone needs it again). GitHub re-runs the checks on every push and pull request (`.github/workflows/check.yml`). The workflow file is added on github.com by Chinmay, because the Mac's token has no workflow permission (on purpose: least privilege), and any later change to it is also made on github.com.
-2. PR #3 (`demo-widget`) is merged into `main` as `c799cb3`. Current branch: `eval-counted` (from `main`), for the held-out and counted runs.
+2. `main` now holds everything up to `87dd211` (PR #4, `eval-counted` → `main`, merged by Chinmay on 30 Nov as `6569dbd`; PR #3 `demo-widget` was `c799cb3`). Current branch: `launch` (from `main` at `6569dbd`), for the legal pages and deploy work.
 3. **The code freeze ended with counted run 2** (30 Nov). Both counted runs used the same code, cases, expected results and request fingerprint.
 4. Done: counted run 1 (29 Nov, `85976ba`, all 5 bars pass), the held-out run (29 Nov, 10 of 10 correct), counted run 2 (30 Nov, all 5 bars pass) and the after-freeze fixes a–d (30 Nov: a `9a2f761`, b `ae72fd1`, c `1ad20eb`, d `5d2bee4`; see [docs/plans/after-freeze.md](plans/after-freeze.md)). See "Done so far".
-5. Next, in order:
-   a) README rewrite: the C43 paragraph (counted runs 1 and 2 scored it WRONG ANSWER), the held-out run (done, 10 of 10), the two-sentence rule (not tested by the held-out run: all its quotes were single sentences; C10 in counted run 2 quoted three), the real start times of both counted runs instead of "two counted runs on different days" (DECISIONS 2026-11-30), and the eval labels (add `heldout`). The DRAFT line stays until Chinmay approves.
-   b) C43 expected-result decision for future runs only (DECISIONS 2026-11-29). Counted reports are never edited.
-   c) Chinmay hand-scores both counted runs with `npm run handscore -- --report <json> [--summary]`. Worksheets are committed: `docs/evals/2026-11-29-counted-1-handscore.md` (27 answered cases) and `docs/evals/2026-11-30-counted-2-handscore.md` (26 answered cases). Scores go in `evals/hand-scores/` (Chinmay's only).
-   d) Deploy checklist, [docs/deploy-checklist.md](deploy-checklist.md): "Before going live" (Q7, DECISIONS 2026-11-30; legal pages; the Vercel and Groq checks), merge `eval-counted` into `main` with a pull request after Chinmay's go, then the deploy steps. **Do not deploy publicly until `npm run check:launch` passes.** It fails now, on purpose (two placeholder legal pages, README draft).
+5. Next, in order, on `launch` (see [docs/deploy-checklist.md](deploy-checklist.md), "Before going live"):
+   a) Q7 decision (DECISIONS 2026-11-30).
+   b) Legal pages: /impressum and /privacy (draft in [docs/legal/privacy-draft.md](legal/privacy-draft.md)).
+   c) Vercel checks (and the Groq checks in the checklist).
+   d) Deploy. **Do not deploy publicly until `npm run check:launch` passes.** On 30 Nov it fails only on the two placeholder legal pages (`app/impressum/page.tsx`, `app/privacy/page.tsx`); the README is approved (DECISIONS 2026-11-30, Step 35).
+   Also open, not blocking: Chinmay hand-scores both counted runs with `npm run handscore -- --report <json> [--summary]`. Worksheets: `docs/evals/2026-11-29-counted-1-handscore.md` (27 answered cases) and `docs/evals/2026-11-30-counted-2-handscore.md` (26 answered cases). Scores go in `evals/hand-scores/` (Chinmay's only).
 
 ## Where we stopped
-- **Date:** 2026-11-30 (after counted run 2 and the after-freeze fixes a–d)
-- **Branch:** `eval-counted`, made from `main` at `c799cb3` (the merge of PR #3). `demo-widget` was deleted on GitHub and locally (safe delete). `main` matches `origin/main`.
+- **Date:** 2026-11-30 (after PR #4 was merged into `main`)
+- **Branch:** `launch`, made from `main` at `6569dbd` (the merge of PR #4, which brought in everything up to `87dd211`). On `main` after the merge: `npm run check` passed (632 tests + 2 expected failures, C16 and C22). `main` matches `origin/main`.
 - **On main, 29 Nov:** `npm test` 619 passed + 2 expected failures (C16, C22); lint, `npx tsc --noEmit` and `npm run build` pass; `npm run check:launch` fails as intended.
 - **Manual browser test:** done 28–29 Nov, all steps 1–27 passed (`docs/manual-tests.md`, "Results"). Manual check passed on 30 Nov: phone width (iPhone SE) fine on /how-it-works, / and /team. Still NOT checked: a two-sentence quote shown in the chat (the estimate question was asked with Wi-Fi off).
 - **Real AI calls by Claude:** on 30 Nov (after Chinmay's go): counted run 2 (43 calls, 42,889 tokens). On 29 Nov (after Chinmay's go): counted run 1 (43 calls, 42,987 tokens) and the held-out run (9 calls, 9,137 tokens). On 28 Nov: the calibration run (31 sent, 30,375 tokens), the 3-case re-run (3 calls, 3,101 tokens) and practice run 2 (43 calls, 43,007 tokens). Claude never called `/api/answer`; Chinmay's manual test made its own calls in the browser.
