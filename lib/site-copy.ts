@@ -118,3 +118,13 @@ export function howItWorksText(measured: string[]): string {
   });
   return [HOW_IT_WORKS.title, ...sections, HOW_IT_WORKS.credit].join("\n\n");
 }
+
+/** The access gate (wording approved by Chinmay on 30 Nov, Step 37; pinned in tests/access-gate.test.tsx). */
+export const GATE = {
+  title: "FirstLine: private demo",
+  text: "This is a private portfolio demo, shared by invitation. Enter the access code you were given.",
+  label: "Access code",
+  button: "Enter",
+  wrong: "That code didn't work. Check it and try again.",
+  closed: "The demo is closed right now.",
+} as const;
