@@ -1,4 +1,6 @@
-DRAFT: not legal advice, not approved by Chinmay. Don't put it on the site until approved.
+SUPERSEDED (30 Nov, Step 38): the privacy text now lives in lib/site-copy.ts (PRIVACY), approved by Chinmay as a draft. Edit it there, not here. This file is kept only as history.
+
+Old first line: DRAFT: not legal advice, not approved by Chinmay. Don't put it on the site until approved.
 
 # Privacy
 

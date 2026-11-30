@@ -1,6 +1,8 @@
 // Site-wide wording approved by Chinmay on 28 Nov (Step 17); the footer wording
-// was approved by Chinmay on 30 Nov. Pinned word for word in
-// tests/how-it-works.test.tsx and tests/site-pages.test.tsx.
+// was approved by Chinmay on 30 Nov. The Impressum (final) and the privacy page
+// (draft, final read in Step 40) were approved by Chinmay on 30 Nov (Step 38).
+// Pinned word for word in tests/how-it-works.test.tsx, tests/site-pages.test.tsx
+// and tests/access-gate.test.tsx.
 
 /** The footer on every page (wording approved by Chinmay on 30 Nov). */
 export const FOOTER = {
@@ -10,9 +12,6 @@ export const FOOTER = {
     { href: "/privacy", label: "Privacy" },
   ],
 } as const;
-
-/** What the /impressum and /privacy pages say until PRD Q7 is decided. */
-export const LEGAL_PLACEHOLDER_TEXT = "This page is being prepared.";
 
 export type CopyBlock =
   | { kind: "p"; text: string }
@@ -128,3 +127,125 @@ export const GATE = {
   wrong: "That code didn't work. Check it and try again.",
   closed: "The demo is closed right now.",
 } as const;
+
+/** The /impressum page (final wording approved by Chinmay on 30 Nov, Step 38). No address, no email (owner decision d). */
+export const IMPRESSUM = {
+  title: "Impressum",
+  text: "FirstLine is a private portfolio project by Chinmay Ramesh Kashyap, shared by invitation. It is not a business, and nothing on this site is for sale. Tallyfox, the company in the demo, is invented. Not affiliated with FIRST LINE (firstline.cc).",
+} as const;
+
+/**
+ * The /privacy page (approved by Chinmay as a draft on 30 Nov, Step 38; final read in Step 40).
+ * Replaces docs/legal/privacy-draft.md. Every [bracketed] text is a placeholder for a Vercel or
+ * Groq fact: `npm run check:launch` fails while any "[" is left. No contact details (owner decision d).
+ */
+export const PRIVACY: { title: string; intro: string; sections: CopySection[] } = {
+  title: "Privacy",
+  intro: "FirstLine is a private portfolio demo. Tallyfox, the company in it, is invented.",
+  sections: [
+    {
+      heading: "Who is responsible",
+      blocks: [{ kind: "p", text: "Chinmay Ramesh Kashyap, for this private portfolio project. It is not a business." }],
+    },
+    {
+      heading: "What this demo collects",
+      blocks: [
+        {
+          kind: "p",
+          text: "Only the question you type into the chat. It can be up to 500 characters long. We don't ask for your name, your email address or anything else.",
+        },
+        { kind: "p", text: "When you enter the access code, the site checks it and then forgets it. It is never stored." },
+        { kind: "p", text: "Please don't type personal information into the chat." },
+      ],
+    },
+    {
+      heading: "Where it goes",
+      blocks: [
+        {
+          kind: "bullets",
+          items: [
+            "Our server on Vercel. Your question goes to our server so it can be answered. The server uses it for that one request only and doesn't keep it afterwards: it isn't saved in a database or a file.",
+            "Groq, for the AI answer. To write the answer, our server sends your question to Groq, together with a few of the demo's help articles and fixed instructions. We don't send your IP address, your browser details or any ID. Zero Data Retention is turned on for this project at Groq. Groq may process requests outside the EU, and any data it keeps is stored in the US. [What Groq keeps even with Zero Data Retention on: from Groq settings]",
+            "Some questions skip the AI and go straight to the (invented) support team: for example, ones that mention a refund, hacking, GDPR or a lawyer, or that ask for a human. The same question in other words still goes to the AI. A question that is empty or longer than 500 characters is turned away without the AI, and no question goes to Groq while the demo is paused.",
+          ],
+        },
+      ],
+    },
+    {
+      heading: "What stays in your browser",
+      blocks: [
+        {
+          kind: "p",
+          text: 'The demo keeps a record in your browser\'s local storage (localStorage), so it can show your chat history, fill the "Team inbox" and "Billing" pages, and count the 20 demo questions per day. For each question it holds:',
+        },
+        {
+          kind: "bullets",
+          items: [
+            "the question and the time of the reply",
+            "the answer, the help article it cites and the quoted sentence, or the reason it was passed to the team",
+            "whether you clicked Yes or No",
+            'whether the "Team inbox" marked it as done',
+            "a random ID made in your browser",
+          ],
+        },
+        {
+          kind: "p",
+          text: 'The record stays until you click "Clear demo data" or clear your browser data. The record itself is never sent to us.',
+        },
+      ],
+    },
+    {
+      heading: "What we don't do",
+      blocks: [
+        {
+          kind: "bullets",
+          items: [
+            "No accounts. One shared access code for invited visitors; no user names or passwords.",
+            "One cookie only: after you enter the access code, the site sets the cookie firstline_access for 30 days, so you don't have to type the code again; it holds a check value made from the code, not the code itself, and nothing about you. [Confirm in Vercel settings that the host adds no cookies of its own]",
+            "No analytics or tracking. The pages load no outside scripts. [Confirm in Vercel settings that Web Analytics and Speed Insights are off]",
+            "Our code never logs your question. When the AI can't be reached, our server logs only the type of error and its status code, never your question or the answer.",
+          ],
+        },
+      ],
+    },
+    {
+      heading: "Logs kept by the host",
+      blocks: [{ kind: "p", text: "[from Vercel settings]" }],
+    },
+    {
+      heading: "Legal basis",
+      blocks: [
+        {
+          kind: "p",
+          text: "We handle your question, the access cookie and the host's technical logs because we have a legitimate interest in showing this portfolio demo to invited visitors and keeping it working and safe (Art. 6(1)(f) GDPR). The access cookie is strictly needed for the access you asked for, so it doesn't need your consent (§ 25(2) no. 2 TDDDG).",
+        },
+      ],
+    },
+    {
+      heading: "Sending data outside the EU",
+      blocks: [{ kind: "p", text: "[legal basis for transfers to the US by Vercel and Groq: from their terms, Step 39]" }],
+    },
+    {
+      heading: "Your rights",
+      blocks: [
+        {
+          kind: "p",
+          text: 'Under the GDPR you have the right to access your data, to have it corrected or deleted, to restrict its use, to receive a copy of it and to object to its use (Articles 15 to 18, 20 and 21). Our server stores nothing about you and can\'t tell visitors apart, so there is usually nothing it could find about you. Your browser\'s demo record is yours: "Clear demo data" deletes it, and you can delete the cookie in your browser settings. You can also complain to a data protection supervisory authority, for example Der Landesbeauftragte für den Datenschutz und die Informationsfreiheit Rheinland-Pfalz (www.datenschutz.rlp.de).',
+        },
+      ],
+    },
+  ],
+};
+
+/** The privacy page as plain text, one line per heading, paragraph or list item (used by `npm run check:launch`). */
+export function privacyText(): string {
+  const lines = [PRIVACY.title, PRIVACY.intro];
+  for (const section of PRIVACY.sections) {
+    lines.push(section.heading);
+    for (const block of section.blocks) {
+      if (block.kind === "p") lines.push(block.text);
+      if (block.kind === "bullets" || block.kind === "steps") lines.push(...block.items);
+    }
+  }
+  return lines.join("\n");
+}
