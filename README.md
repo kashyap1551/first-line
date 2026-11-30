@@ -6,7 +6,7 @@ FirstLine is a demo of an AI support agent. It answers customers' questions from
 
 ## What you can try
 
-- **Customer view** (`/demo`): ask the Tallyfox help widget a question. Answers show the exact quote they rest on; risky topics go straight to a person.
+- **Customer view** (`/demo`): ask the Tallyfox help widget a question. Answers show the exact quote they rest on; questions that mention risky topics, like refunds or security, go straight to a person.
 - **Team inbox** (`/team`): every handover, with the reason and a summary.
 - **Billing** (`/team/billing`): the same month billed two ways, side by side: confirmed only (FirstLine) and "silence counts too" (the market default), with the list of answers nobody confirmed.
 - **How it works** (`/how-it-works`): the flow, the measurements and the privacy note.
@@ -26,7 +26,7 @@ The PRD also assumes that confident wrong answers damage trust **[A]** and that 
 The full list, with dates, is in [docs/DECISIONS.md](docs/DECISIONS.md).
 
 - **Resolved = the customer clicked Yes.** Why: a silent chat is shown as "unverified" and never billed, the opposite of an "assumed resolution".
-- **Hard rules before any AI.** Questions that mention a refund, a billing dispute, security, lost two-factor access, a privacy request or a legal complaint, or that ask for a person, go straight to the team, with no AI call. The check looks for words, so the same request in other words reaches the AI. Why: FirstLine never handles these; they always need a person.
+- **Hard rules before any AI.** Questions that mention a refund, a billing dispute, security, lost two-factor access, a privacy request or a legal complaint, or that ask for a person, go straight to the team, with no AI call. The check looks for words, so the same request in other words reaches the AI. Why: these always need a person.
 - **One AI call, answering only from 3 articles.** Plain code searches and picks the top 3; the AI may answer only from them. Why: the AI only reads and writes wording; plain code decides and counts.
 - **Code checks the quote word for word.** Every answer must carry a quote copied from a cited article, or the question goes to a person. Why: the evidence behind every answer can be checked by code, not taken on trust.
 - **An unneeded handover is the safer error.** When search misses the right article (customers say "dollars", the article says "USD"), the question goes to a person instead of being guessed. Why: wrong answers are the measure that matters most (SPEC); a handover is the safer error. The misses weren't patched with synonyms tuned to the test questions.
@@ -63,6 +63,7 @@ The table above is generated from the published report ([docs/evals/2026-11-30-c
 
 - English only. Other languages go to a person.
 - Keyword search misses different wording ("dollars" vs "USD") and long questions. These end up as handovers, not wrong answers.
+- Hard rules match words, not meaning. A refund request in other words reaches the AI, which is told to hand it over, but code doesn't check that it did: code checks only the cited article and the quote.
 - The two-sentence quote rule was chosen after seeing test failures. It is still not checked on unseen questions (every held-out quote was a single sentence).
 - The AI doesn't give exactly the same reply every time, so scores can vary between runs. One case (C10) changed between the two counted runs.
 - An answer can add a small detail its article doesn't contain (the password answer says the reset link is "sent to your email"). The quote check can't catch this, so it is scored by hand.
@@ -74,6 +75,7 @@ The table above is generated from the published report ([docs/evals/2026-11-30-c
 - Ask three people who do support at small software companies whether the problem and the numbers in the PRD are real (Q3–Q5).
 - Show the two-bill billing page to support leads: do they trust the confirmed-only bill more, and would it change what they buy?
 - Align the AI instructions with the one-or-two-sentence quote rule (needs new runs).
+- Add a second code check after the AI for hard-rule topics, so the hand-over doesn't depend on the AI following its instructions (needs new runs).
 - Go public once the legal pages are done.
 
 ## How it was built
