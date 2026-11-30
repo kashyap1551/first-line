@@ -1,9 +1,10 @@
-// Site-wide wording approved by Chinmay on 28 Nov (Step 17). Pinned word for word
-// in tests/how-it-works.test.tsx and tests/site-pages.test.tsx.
+// Site-wide wording approved by Chinmay on 28 Nov (Step 17); the footer wording
+// was approved by Chinmay on 30 Nov. Pinned word for word in
+// tests/how-it-works.test.tsx and tests/site-pages.test.tsx.
 
-/** The footer on every page. */
+/** The footer on every page (wording approved by Chinmay on 30 Nov). */
 export const FOOTER = {
-  text: "Demo with an invented company. Not affiliated with FIRST LINE (firstline.cc).",
+  text: "FirstLine is a portfolio project by Chinmay Ramesh Kashyap. Tallyfox is an invented company. Nothing on this site is for sale. Not affiliated with FIRST LINE (firstline.cc).",
   links: [
     { href: "/impressum", label: "Impressum" },
     { href: "/privacy", label: "Privacy" },
