@@ -35,7 +35,7 @@ The record stays until you click "Clear demo data" or clear your browser data. T
 ## What we don't do
 
 - No accounts and no login.
-- No cookies. This demo's own code sets none. [Confirm in Vercel settings that the host adds none]
+- One cookie only: after you enter the access code, the site sets the cookie `firstline_access` for 30 days, so you don't have to type the code again; it holds a check value made from the code, not the code itself, and nothing about you. [Confirm in Vercel settings that the host adds no cookies of its own]
 - No analytics or tracking. The pages load no outside scripts. [Confirm in Vercel settings that Web Analytics and Speed Insights are off]
 - Our code never logs your question. When the AI can't be reached, our server logs only the type of error and its status code, never your question or the answer.
 
