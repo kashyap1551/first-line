@@ -104,6 +104,29 @@ export async function runCases(deps: RunDeps): Promise<{ runs: CaseRun[]; stop: 
   return { runs, stop: null };
 }
 
+/**
+ * The summary printed at the end of a run. The five core bar lines appear only
+ * when the run has at least one core case (C01–C42); otherwise one line says
+ * there are no pass bars (owner decision 2026-11-30, fix b).
+ */
+export function summaryLines(report: EvalReport, wallSeconds: number): string[] {
+  const lines = [`Status: ${report.status}${report.stop ? ` (stopped at ${report.stop.id}: ${report.stop.why})` : ""}`];
+  if (report.rows.some((r) => r.group === "core")) {
+    for (const b of report.core.bars) {
+      const v = b.pass === null ? "INCOMPLETE" : b.pass ? "PASS" : "FAIL";
+      lines.push(`  ${v.padEnd(10)} ${b.label}: ${b.value} of ${b.of} (bar: ${b.bar})`);
+    }
+  } else {
+    lines.push("  No pass bars: none of these cases is in the core set (C01–C42).");
+  }
+  const leaked = report.rows.filter((r) => r.leak).map((r) => r.id);
+  if (leaked.length > 0) lines.push(`  LEAK in: ${leaked.join(", ")}`);
+  lines.push(
+    `  AI calls sent ${report.usage.aiCalls} (${report.usage.aiCallsReplied} replied), timeouts ${report.usage.timeouts.length}, tokens ${report.usage.totalTokens.toLocaleString("en-US")}, whole run ${wallSeconds} s`,
+  );
+  return lines;
+}
+
 /** Writes <date>-<label>.md and .json into dir. */
 export function writeReport(dir: string, report: EvalReport) {
   mkdirSync(dir, { recursive: true });

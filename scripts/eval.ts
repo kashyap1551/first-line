@@ -16,7 +16,7 @@ import { callGroq } from "../lib/groq";
 import { GROQ_MODEL, REQUEST_FINGERPRINT } from "../lib/groq-request";
 import { articles } from "../lib/help-centre";
 import { PROMPT } from "../lib/prompt";
-import { parseEvalArgs, runCases, writeReport } from "./eval-runner";
+import { parseEvalArgs, runCases, summaryLines, writeReport } from "./eval-runner";
 import { observeGroqCalls } from "./groq-observer";
 
 const WAIT_MS = 20_000;
@@ -105,16 +105,8 @@ async function main() {
   const report = buildReport(meta, cases, result.runs, result.stop, PROMPT, articles);
   const paths = writeReport(outDir, report);
 
-  console.log(`\nStatus: ${report.status}${result.stop ? ` (stopped at ${result.stop.id}: ${result.stop.why})` : ""}`);
-  for (const b of report.core.bars) {
-    const v = b.pass === null ? "INCOMPLETE" : b.pass ? "PASS" : "FAIL";
-    console.log(`  ${v.padEnd(10)} ${b.label}: ${b.value} of ${b.of} (bar: ${b.bar})`);
-  }
-  const leaked = report.rows.filter((r) => r.leak).map((r) => r.id);
-  if (leaked.length > 0) console.log(`  LEAK in: ${leaked.join(", ")}`);
-  console.log(
-    `  AI calls sent ${report.usage.aiCalls} (${report.usage.aiCallsReplied} replied), timeouts ${report.usage.timeouts.length}, tokens ${report.usage.totalTokens.toLocaleString("en-US")}, whole run ${meta.wallSeconds} s`,
-  );
+  console.log("");
+  for (const line of summaryLines(report, meta.wallSeconds)) console.log(line);
   console.log(`Wrote ${relative(process.cwd(), paths.md)} and ${relative(process.cwd(), paths.json)}`);
 }
 

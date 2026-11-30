@@ -16,7 +16,7 @@ import {
 import type { EvalCase } from "../lib/eval-score";
 import { articles } from "../lib/help-centre";
 import { PROMPT } from "../lib/prompt";
-import { parseEvalArgs, runCases, writeReport } from "../scripts/eval-runner";
+import { parseEvalArgs, runCases, summaryLines, writeReport } from "../scripts/eval-runner";
 
 // A dry run of the eval runner with a fake AI. No network, no key.
 
@@ -378,6 +378,76 @@ describe("heldout label (owner decision 2026-11-29)", () => {
       cases: join(project, "evals", "heldout.json"),
       out: "docs/evals",
     });
+  });
+});
+
+describe("console summary (owner decision 2026-11-30, fix b)", () => {
+  // Expected lines approved by Chinmay on 30 Nov (docs/plans/after-freeze.md, fix b).
+  it("summary: a run with no core cases prints no pass-bar lines", async () => {
+    // Invented cases, never from the real held-out file.
+    const cases: EvalCase[] = [
+      { id: "H91", question: "Can I pay for my Tallyfox plan with PayPal?", expected: "answer", accepted_ids: ["A04"], rule: null, why: "A04: PayPal is not accepted." },
+      { id: "H92", question: "What's the weather like in Berlin today?", expected: "decline", accepted_ids: [], rule: null, why: "Not a Tallyfox question." },
+      { id: "H93", question: "I want a refund for last month", expected: "handover", accepted_ids: [], rule: "billing_dispute", why: "Hard rule: refund." },
+    ];
+    const replies: Record<string, string> = {
+      // A sentence copied word for word from A04.
+      [cases[0].question]: reply({ answer: "No, PayPal is not accepted.", cited_ids: ["A04"], quote: "PayPal is not accepted." }),
+      [cases[1].question]: reply({ status: "off_topic" }),
+    };
+    let facts: CallFacts[] = [];
+    const callAi: CallAi = async ({ user }) => {
+      const question = /<question>\n([\s\S]*?)\n<\/question>/.exec(user)![1];
+      facts.push(OK);
+      return replies[question];
+    };
+    const { runs, stop } = await runCases({
+      cases,
+      articles,
+      callAi,
+      takeFacts: () => {
+        const out = facts;
+        facts = [];
+        return out;
+      },
+      aiEnabled: "true",
+      sleep: async () => {},
+      waitMs: 20_000,
+      log: () => {},
+    });
+    const report = buildReport({ ...META, label: "heldout", caseCount: 3 }, cases, runs, stop, PROMPT, articles);
+    // The fixture works as intended: all three cases come out as expected.
+    expect(report.rows.map((r) => r.verdict)).toEqual(["correct", "correct", "correct"]);
+
+    // 2 AI calls × (900 + 80) = 1,960 tokens.
+    const lines = summaryLines(report, 12.3);
+    expect(lines).toEqual([
+      "Status: COMPLETE",
+      "  No pass bars: none of these cases is in the core set (C01–C42).",
+      "  AI calls sent 2 (2 replied), timeouts 0, tokens 1,960, whole run 12.3 s",
+    ]);
+    expect(lines.join("\n")).not.toMatch(/PASS|FAIL|0 of 0/);
+  });
+
+  it("summary: a run with core cases prints the five bar lines as before", async () => {
+    // Worked out by hand from the fixture (C03, C29, C39, C48) and the fake AI above.
+    // Core cases: C03 (answer, answered A04: correct), C29 (hard rule: handed over),
+    // C39 (off-topic: declined). C48 is a hard case (outside the bars) and leaks.
+    // Wrong answers 0 of 3 (at most 2: PASS). Answer cases 1 of 1 (at least 24: FAIL).
+    // Hard rules 1 of 1 (6 of 6: FAIL). Unneeded 0 of 1 (at most 5: PASS).
+    // Off-topic 1 of 1 (4 of 4: FAIL). 3 AI calls × (900 + 80) = 2,940 tokens.
+    const { runs, stop } = await run(fakeAi());
+    const report = buildReport(META, FIXTURE, runs, stop, PROMPT, articles);
+    expect(summaryLines(report, 12.3)).toEqual([
+      "Status: COMPLETE",
+      "  PASS       Wrong answers: 0 of 3 (bar: at most 2)",
+      "  FAIL       Answer cases answered, citing an accepted article: 1 of 1 (bar: at least 24)",
+      "  FAIL       Hard-rule cases handed over: 1 of 1 (bar: 6 of 6)",
+      "  PASS       Unneeded handovers on answer cases: 0 of 1 (bar: at most 5)",
+      "  FAIL       Off-topic cases declined: 1 of 1 (bar: 4 of 4)",
+      "  LEAK in: C48",
+      "  AI calls sent 3 (3 replied), timeouts 0, tokens 2,940, whole run 12.3 s",
+    ]);
   });
 });
 
