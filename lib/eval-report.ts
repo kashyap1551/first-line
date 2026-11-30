@@ -16,8 +16,11 @@ import { matchRule } from "./rules";
 // Builds the eval report (Markdown and JSON) from a finished or stopped run.
 // Plain functions; scripts/eval-runner.ts does the waiting, calling and writing.
 
-/** calibration and calibration-2 are practice, never counted (calibration-2 added 2026-11-28, Step 15). */
-export const LABELS = ["calibration", "calibration-2", "counted-1", "counted-2"] as const;
+/**
+ * calibration and calibration-2 are practice, never counted (calibration-2 added 2026-11-28, Step 15).
+ * heldout is never counted either, and its cases file must live outside the repo (owner decision 2026-11-29).
+ */
+export const LABELS = ["calibration", "calibration-2", "counted-1", "counted-2", "heldout"] as const;
 export type Label = (typeof LABELS)[number];
 
 /** What the fetch wrapper records about one AI call. Never headers, never the key. */

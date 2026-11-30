@@ -2,6 +2,7 @@
 //
 //   npm run eval -- --label calibration|calibration-2
 //   npm run eval -- --label counted-1 [--cases /path/held-out.json] [--out /path/folder]
+//   npm run eval -- --label heldout --cases <file outside the repo> --out <folder outside the repo> (both refused inside the repo)
 //
 // Waits 20 s before each AI call, stops when the AI is unavailable (no retries) and
 // writes <out>/<date>-<label>.md and .json. Never prints or writes the key.
@@ -15,7 +16,7 @@ import { callGroq } from "../lib/groq";
 import { GROQ_MODEL, REQUEST_FINGERPRINT } from "../lib/groq-request";
 import { articles } from "../lib/help-centre";
 import { PROMPT } from "../lib/prompt";
-import { parseEvalArgs, runCases, writeReport } from "./eval-runner";
+import { parseEvalArgs, runCases, summaryLines, writeReport } from "./eval-runner";
 import { observeGroqCalls } from "./groq-observer";
 
 const WAIT_MS = 20_000;
@@ -38,7 +39,7 @@ async function main() {
   const first = argv.findIndex((a) => a.startsWith("--"));
   const args = parseEvalArgs(first === -1 ? [] : argv.slice(first));
   if ("error" in args) {
-    fail(`${args.error}\nUsage: npm run eval -- --label calibration|calibration-2|counted-1|counted-2 [--cases file] [--out folder]`);
+    fail(`${args.error}\nUsage: npm run eval -- --label calibration|calibration-2|counted-1|counted-2|heldout [--cases file] [--out folder]`);
   }
 
   const casesPath = resolve(args.cases);
@@ -104,16 +105,8 @@ async function main() {
   const report = buildReport(meta, cases, result.runs, result.stop, PROMPT, articles);
   const paths = writeReport(outDir, report);
 
-  console.log(`\nStatus: ${report.status}${result.stop ? ` (stopped at ${result.stop.id}: ${result.stop.why})` : ""}`);
-  for (const b of report.core.bars) {
-    const v = b.pass === null ? "INCOMPLETE" : b.pass ? "PASS" : "FAIL";
-    console.log(`  ${v.padEnd(10)} ${b.label}: ${b.value} of ${b.of} (bar: ${b.bar})`);
-  }
-  const leaked = report.rows.filter((r) => r.leak).map((r) => r.id);
-  if (leaked.length > 0) console.log(`  LEAK in: ${leaked.join(", ")}`);
-  console.log(
-    `  AI calls sent ${report.usage.aiCalls} (${report.usage.aiCallsReplied} replied), timeouts ${report.usage.timeouts.length}, tokens ${report.usage.totalTokens.toLocaleString("en-US")}, whole run ${meta.wallSeconds} s`,
-  );
+  console.log("");
+  for (const line of summaryLines(report, meta.wallSeconds)) console.log(line);
   console.log(`Wrote ${relative(process.cwd(), paths.md)} and ${relative(process.cwd(), paths.json)}`);
 }
 

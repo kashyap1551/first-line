@@ -25,9 +25,10 @@ const PAGES: [string, () => ReactElement][] = [
   ["/privacy", () => <PrivacyPage />],
 ];
 
-// The footer, word for word (owner decision 28 Nov).
+// The footer, word for word (wording approved by Chinmay on 30 Nov; the
+// "Not affiliated" line is the owner decision of 28 Nov, PRD Q8).
 const FOOTER_TEXT =
-  "Demo with an invented company. Not affiliated with FIRST LINE (firstline.cc). Impressum · Privacy";
+  "FirstLine is a portfolio project by Chinmay Ramesh Kashyap. Tallyfox is an invented company. Nothing on this site is for sale. Not affiliated with FIRST LINE (firstline.cc). Impressum · Privacy";
 
 const text = (html: string) =>
   html

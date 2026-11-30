@@ -6,8 +6,11 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint",
+    "lint": "eslint --max-warnings 0",
     "test": "vitest run",
+    "typecheck": "next typegen && tsc --noEmit",
+    "check": "npm test && npm run lint && npm run typecheck && npm run build",
+    "scan": "node scripts/scan.mjs",
     "check:launch": "node scripts/check-launch.mjs",
     "handscore": "node -e \"import('vite').then(v => v.runnerImport('./scripts/handscore.ts', { configFile: false, logLevel: 'error' })).catch(e => { console.error(e.message); process.exit(1) })\" --",
     "eval": "node --env-file=.env.local -e \"import('vite').then(v => v.runnerImport('./scripts/eval.ts', { configFile: false, logLevel: 'error' })).catch(e => { console.error(e.message); process.exit(1) })\" --"

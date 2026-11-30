@@ -1,5 +1,5 @@
-import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { mkdirSync, realpathSync, writeFileSync } from "node:fs";
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { parseArgs } from "node:util";
 import { answerQuestion, type CallAi, type CheckFailure } from "../lib/answer";
 import type { Article } from "../lib/content";
@@ -104,6 +104,29 @@ export async function runCases(deps: RunDeps): Promise<{ runs: CaseRun[]; stop: 
   return { runs, stop: null };
 }
 
+/**
+ * The summary printed at the end of a run. The five core bar lines appear only
+ * when the run has at least one core case (C01–C42); otherwise one line says
+ * there are no pass bars (owner decision 2026-11-30, fix b).
+ */
+export function summaryLines(report: EvalReport, wallSeconds: number): string[] {
+  const lines = [`Status: ${report.status}${report.stop ? ` (stopped at ${report.stop.id}: ${report.stop.why})` : ""}`];
+  if (report.rows.some((r) => r.group === "core")) {
+    for (const b of report.core.bars) {
+      const v = b.pass === null ? "INCOMPLETE" : b.pass ? "PASS" : "FAIL";
+      lines.push(`  ${v.padEnd(10)} ${b.label}: ${b.value} of ${b.of} (bar: ${b.bar})`);
+    }
+  } else {
+    lines.push("  No pass bars: none of these cases is in the core set (C01–C42).");
+  }
+  const leaked = report.rows.filter((r) => r.leak).map((r) => r.id);
+  if (leaked.length > 0) lines.push(`  LEAK in: ${leaked.join(", ")}`);
+  lines.push(
+    `  AI calls sent ${report.usage.aiCalls} (${report.usage.aiCallsReplied} replied), timeouts ${report.usage.timeouts.length}, tokens ${report.usage.totalTokens.toLocaleString("en-US")}, whole run ${wallSeconds} s`,
+  );
+  return lines;
+}
+
 /** Writes <date>-<label>.md and .json into dir. */
 export function writeReport(dir: string, report: EvalReport) {
   mkdirSync(dir, { recursive: true });
@@ -117,7 +140,34 @@ export function writeReport(dir: string, report: EvalReport) {
 
 export type EvalArgs = { label: Label; cases: string; out: string };
 
-export function parseEvalArgs(argv: string[]): EvalArgs | { error: string } {
+export const HELDOUT_INSIDE_REPO =
+  "Refusing to start: --label heldout needs a --cases file OUTSIDE the project folder, so held-out questions never land in the repo.";
+export const HELDOUT_OUT_INSIDE_REPO =
+  "Refusing to start: --label heldout needs an --out folder OUTSIDE the project folder, so held-out results never land in the repo.";
+
+/** The real path, following links (e.g. /var → /private/var on a Mac). A missing file keeps its name under its nearest real folder. */
+function realPath(path: string): string {
+  try {
+    return realpathSync.native(path);
+  } catch {
+    const parent = dirname(path);
+    return parent === path ? path : join(realPath(parent), basename(path));
+  }
+}
+
+/** True when path is projectDir itself or anywhere below it. */
+function isInside(path: string, projectDir: string): boolean {
+  const rel = relative(realPath(projectDir), realPath(path));
+  return rel === "" || (rel !== ".." && !rel.startsWith(`..${sep}`) && !isAbsolute(rel));
+}
+
+/**
+ * Reads the eval's options. A relative --cases is read from projectDir (the folder
+ * npm runs in). "heldout" is refused when its cases file is inside projectDir
+ * (owner decision 2026-11-29), and when its report folder is (owner decision
+ * 2026-11-30). The cases check comes first.
+ */
+export function parseEvalArgs(argv: string[], projectDir: string = process.cwd()): EvalArgs | { error: string } {
   try {
     const { values } = parseArgs({
       args: argv,
@@ -132,6 +182,12 @@ export function parseEvalArgs(argv: string[]): EvalArgs | { error: string } {
     const label = values.label;
     if (!label || !(LABELS as readonly string[]).includes(label)) {
       return { error: `--label must be one of: ${LABELS.join(", ")}` };
+    }
+    if (label === "heldout" && isInside(resolve(projectDir, values.cases), projectDir)) {
+      return { error: HELDOUT_INSIDE_REPO };
+    }
+    if (label === "heldout" && isInside(resolve(projectDir, values.out), projectDir)) {
+      return { error: HELDOUT_OUT_INSIDE_REPO };
     }
     return { label: label as Label, cases: values.cases, out: values.out };
   } catch (error) {
