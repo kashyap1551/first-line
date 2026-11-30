@@ -1,4 +1,5 @@
-# The same checks as npm run check, on every push and pull request.
+# Runs npm run check (tests, lint, typecheck, build) on every push and pull request.
+# The list of checks lives in package.json, so this file rarely needs to change.
 # No secrets and no Groq key: the tests make no AI calls.
 name: check
 
@@ -21,7 +22,4 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm test
-      - run: npm run lint
-      - run: npx tsc --noEmit
-      - run: npm run build
+      - run: npm run check
