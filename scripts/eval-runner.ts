@@ -119,6 +119,8 @@ export type EvalArgs = { label: Label; cases: string; out: string };
 
 export const HELDOUT_INSIDE_REPO =
   "Refusing to start: --label heldout needs a --cases file OUTSIDE the project folder, so held-out questions never land in the repo.";
+export const HELDOUT_OUT_INSIDE_REPO =
+  "Refusing to start: --label heldout needs an --out folder OUTSIDE the project folder, so held-out results never land in the repo.";
 
 /** The real path, following links (e.g. /var → /private/var on a Mac). A missing file keeps its name under its nearest real folder. */
 function realPath(path: string): string {
@@ -139,7 +141,8 @@ function isInside(path: string, projectDir: string): boolean {
 /**
  * Reads the eval's options. A relative --cases is read from projectDir (the folder
  * npm runs in). "heldout" is refused when its cases file is inside projectDir
- * (owner decision 2026-11-29).
+ * (owner decision 2026-11-29), and when its report folder is (owner decision
+ * 2026-11-30). The cases check comes first.
  */
 export function parseEvalArgs(argv: string[], projectDir: string = process.cwd()): EvalArgs | { error: string } {
   try {
@@ -159,6 +162,9 @@ export function parseEvalArgs(argv: string[], projectDir: string = process.cwd()
     }
     if (label === "heldout" && isInside(resolve(projectDir, values.cases), projectDir)) {
       return { error: HELDOUT_INSIDE_REPO };
+    }
+    if (label === "heldout" && isInside(resolve(projectDir, values.out), projectDir)) {
+      return { error: HELDOUT_OUT_INSIDE_REPO };
     }
     return { label: label as Label, cases: values.cases, out: values.out };
   } catch (error) {

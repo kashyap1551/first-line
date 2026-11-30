@@ -357,6 +357,21 @@ describe("heldout label (owner decision 2026-11-29)", () => {
     expect(parseEvalArgs(["--label", "heldout"], project)).toEqual(inside);
   });
 
+  it("refuses heldout with a report folder inside the project folder", () => {
+    // Expected results approved by Chinmay on 30 Nov (docs/plans/after-freeze.md, fix a).
+    const cases = join(outside, "heldout.json");
+    const refused = {
+      error:
+        "Refusing to start: --label heldout needs an --out folder OUTSIDE the project folder, so held-out results never land in the repo.",
+    };
+    expect(parseEvalArgs(["--label", "heldout", "--cases", cases, "--out", join(project, "docs", "evals")], project)).toEqual(refused);
+    expect(parseEvalArgs(["--label", "heldout", "--cases", cases, "--out", "docs/evals"], project)).toEqual(refused);
+    // No --out at all: the default is docs/evals, inside the project.
+    expect(parseEvalArgs(["--label", "heldout", "--cases", cases], project)).toEqual(refused);
+    // Inside, not created yet.
+    expect(parseEvalArgs(["--label", "heldout", "--cases", cases, "--out", join(project, "new-folder")], project)).toEqual(refused);
+  });
+
   it("the inside-the-project check applies only to heldout", () => {
     expect(parseEvalArgs(["--label", "calibration", "--cases", join(project, "evals", "heldout.json")], project)).toEqual({
       label: "calibration",

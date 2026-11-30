@@ -2,7 +2,7 @@
 //
 //   npm run eval -- --label calibration|calibration-2
 //   npm run eval -- --label counted-1 [--cases /path/held-out.json] [--out /path/folder]
-//   npm run eval -- --label heldout --cases <file outside the repo> --out <folder outside the repo>
+//   npm run eval -- --label heldout --cases <file outside the repo> --out <folder outside the repo> (both refused inside the repo)
 //
 // Waits 20 s before each AI call, stops when the AI is unavailable (no retries) and
 // writes <out>/<date>-<label>.md and .json. Never prints or writes the key.
