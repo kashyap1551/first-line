@@ -51,12 +51,12 @@ Start with "Clear demo data". About 8 real AI calls.
 26. Unverified list: 2 chats (the Solo plan question first, then "stop my subscription"), each with its answer and quote.
 27. The nav works on all three pages, with the current page underlined. The team pages look fine at phone width. A second tab on `/team/billing` updates when you answer Yes in `/demo`.
 
-## What the E2E suite covers (`npm run e2e`, Steps 41–42, 30 Nov)
+## What the E2E suite covers (`npm run e2e`, Steps 41–44, 30 Nov)
 The automated suite drives the built site in Chromium. It never makes a real AI call: answered, off-topic and busy replies are intercepted in the browser with fixed replies, hard-rule questions go to the real server (no AI), and the server runs with a fake AI key. So anything that depends on what the real AI says still needs a person.
 
 | Step | E2E suite | Still needs a person |
 |---|---|---|
-| 1 Landing page | Partly: / opens after the code (phone width, accessibility) | The two lines and "Try the demo" (the link is also in a unit test) |
+| 1 Landing page | Partly: / opens after the code (phone width, accessibility); "Try the demo" and "How it's measured" are clicked and open their pages (Step 44) | The two lines of text |
 | 2 `/demo` layout | Partly: "20 of 20 demo questions left today" | Categories, opening an article, the header |
 | 3 Answer with quote and link | Yes, with an intercepted reply: answer, "From the help centre:", the quote, the article link, counter 19 | A real AI answer; clicking the link opens the article |
 | 4 Yes | Yes | – |
@@ -82,9 +82,9 @@ The automated suite drives the built site in Chromium. It never makes a real AI 
 | 24 Switching the rule | Yes (Step 42): the highlight (aria-current) moves and back; the bills stay | – |
 | 25 Price input | Yes (Step 42): 0.99, 0,99 and abc (the red message, the last good price kept) | – |
 | 26 Unverified list | Yes, with the question, the answer and the quote | – |
-| 27 Nav, phone width, second tab | Partly: the team pages at phone width | The nav highlight; a second tab on `/team/billing` |
+| 27 Nav, phone width, second tab | Partly: every nav link and the footer's Impressum and Privacy links are clicked and open the right page with its heading (Step 44); the team pages at phone width | The nav highlight (underline on the current page); a second tab on `/team/billing` |
 
-Also covered, not in the list above: the access gate, the "busy" message when the AI can't be reached (the fake key), no JavaScript or console errors on any page in any test (Step 42), and an accessibility scan (axe) of every page, the gate and (Step 42) screens with data: a filled chat, "Are you sure?", the daily limit, the inbox's Open and Done views, the market rule and a wrong price. Since Step 42b no accessibility test is marked as an expected failure.
+Also covered, not in the list above: the access gate, the "busy" message when the AI can't be reached (the fake key), no JavaScript or console errors on any page in any test (Step 42), and an accessibility scan (axe) of every page, the gate and (Step 42) screens with data: a filled chat, "Are you sure?", the daily limit, the inbox's Open and Done views, the market rule and a wrong price. Since Step 42b no accessibility test is marked as an expected failure. Since Step 44, clicking links inside the site (`e2e/navigation.e2e.ts`): the pages change without a full reload, show the right address and heading, the chat still works after a click, and there are no errors or policy blocks. All of this runs in Chromium only; a check-only run in Safari's engine (WebKit) is described in docs/HANDOFF.md (Step 44).
 
 ## Results (28–29 Nov 2026, Chinmay's manual run)
 - **Chat widget, steps 1–18:** all passed. A, B, C, E, F, G on 28 Nov; D, H, I, J, K, L, M, phone width and two tabs on 28–29 Nov.
