@@ -18,7 +18,7 @@ Tick every box before the site goes public.
 ## Steps
 
 1. **Launch check first.** Run `npm run check:launch`. It must pass. It fails while /impressum or /privacy is still a placeholder (PRD Q7) or README.md still starts with "DRAFT:". Don't go on until it passes.
-2. **Main must hold the code.** Vercel deploys the production branch, `main`. Right now `main` is at `64dde8b`, without the demo, team pages, eval or /how-it-works. The `demo-widget` pull request has to be merged into `main` first, only after your "go".
+2. **Main must hold the code.** Vercel deploys the production branch, `main`. `main` is at `c799cb3` (PR #3, `demo-widget`, merged 29 Nov), so the demo widget, team pages, eval runner and /how-it-works are already on `main`. On 30 Nov, `eval-counted` had 6 commits that are not on `main` yet (`git log --oneline main..eval-counted` shows the current list): the `heldout` eval label (`fd18397`, the only code change; eval only, not used by the site), the counted run 1 report and worksheet, and docs. Merge `eval-counted` into `main` with a pull request, only after your "go", before deploying.
 3. **Run the checks on `main`:** `npm test`, `npm run lint`, `npx tsc --noEmit` and `npm run build` must pass.
 4. **Create the Vercel project** from the GitHub repo `first-line`, framework Next.js, production branch `main`. Check in the Vercel dashboard: the detected framework, the build command (`npm run build`) and the Node.js version.
 5. **Environment variables** (Vercel project settings → Environment Variables):
