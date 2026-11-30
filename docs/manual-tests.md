@@ -64,7 +64,7 @@ The automated suite drives the built site in Chromium. It never makes a real AI 
 | 6 Hard rule (refund) | Yes, through the real server | – |
 | 7 AI unsure, 8 off-topic, 9 German | No (need a real AI). The off-topic message itself is shown in the accessibility test with an intercepted reply | Yes |
 | 10 Asking for a person | Yes (Step 42), through the real server | – |
-| 11 Keyboard | Partly (Step 42): Shift+Enter makes a new line, Enter sends | Tab order and the visible focus outlines |
+| 11 Keyboard | Partly: Shift+Enter makes a new line, Enter sends (Step 42); a long conversation can be reached with Shift+Tab from the text box, shows its focus outline, and scrolls with Home and End; a mouse click shows no outline (Step 42b) | Tab order through the rest of the page and the focus outlines elsewhere |
 | 12 Length limit | Yes (Step 42): 501/500, Send off, Enter sends nothing; 500 works; only spaces can't be sent | – |
 | 13 Reload keeps everything | Yes (Step 42): the conversation, the counter and the Yes | – |
 | 14 Clear demo data | Yes: the "Yes" path and (Step 42) the "Cancel" path | – |
@@ -84,7 +84,7 @@ The automated suite drives the built site in Chromium. It never makes a real AI 
 | 26 Unverified list | Yes, with the question, the answer and the quote | – |
 | 27 Nav, phone width, second tab | Partly: the team pages at phone width | The nav highlight; a second tab on `/team/billing` |
 
-Also covered, not in the list above: the access gate, the "busy" message when the AI can't be reached (the fake key), no JavaScript or console errors on any page in any test (Step 42), and an accessibility scan (axe) of every page, the gate and (Step 42) screens with data: a filled chat, "Are you sure?", the daily limit, the inbox's Open and Done views, the market rule and a wrong price.
+Also covered, not in the list above: the access gate, the "busy" message when the AI can't be reached (the fake key), no JavaScript or console errors on any page in any test (Step 42), and an accessibility scan (axe) of every page, the gate and (Step 42) screens with data: a filled chat, "Are you sure?", the daily limit, the inbox's Open and Done views, the market rule and a wrong price. Since Step 42b no accessibility test is marked as an expected failure.
 
 ## Results (28–29 Nov 2026, Chinmay's manual run)
 - **Chat widget, steps 1–18:** all passed. A, B, C, E, F, G on 28 Nov; D, H, I, J, K, L, M, phone width and two tabs on 28–29 Nov.
