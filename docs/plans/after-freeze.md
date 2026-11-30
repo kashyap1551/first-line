@@ -1,10 +1,14 @@
 # After the code freeze: queued fixes
 
+**Status (30 Nov): fixes a–d are done** (a `9a2f761`, b `ae72fd1`, c `1ad20eb`, d `5d2bee4`), tests first, with the expected results approved by Chinmay on 30 Nov. The text below is the plan as written before they were built.
+
 Plan only. Nothing here is built yet. The code is frozen until counted run 2 is done (DECISIONS 2026-11-29). After that, each fix is built **tests first**: write the named test, watch it fail on today's code, then change the code, then do a deliberate break. Every expected result below is **proposed, for Chinmay to check** before any test is written.
 
 Test data in this plan is invented (ids H91–H93 and their questions). It never uses text from the real held-out file outside the repo.
 
 ## a. heldout: refuse a report folder (--out) inside the repo
+
+**DONE 30 Nov, commit `9a2f761`.**
 
 **What's wrong today.** `parseEvalArgs` in `scripts/eval-runner.ts` refuses `--label heldout` only when the **cases** file is inside the project folder. It doesn't check `--out`. So `npm run eval -- --label heldout --cases <outside file>` with no `--out` would write the report into `docs/evals/`, inside the repo, and the held-out questions' answers would land there. Deferred on 2026-11-29 because of the code freeze.
 
@@ -25,6 +29,8 @@ Test data in this plan is invented (ids H91–H93 and their questions). It never
 **Files it will touch.** `scripts/eval-runner.ts`, `tests/eval-run.test.ts`, `scripts/eval.ts` (usage comment only), `docs/DECISIONS.md`, `docs/HANDOFF.md`.
 
 ## b. Held-out console summary: no "0 of 0" bars or FAIL lines
+
+**DONE 30 Nov, commit `ae72fd1`.**
 
 **What's wrong today.** At the end of a run, `scripts/eval.ts` prints the five core pass-bar lines whatever the cases were. Held-out cases (H-ids) are in no bar group (`caseGroup` in `lib/eval-score.ts` returns "other"), so a held-out run prints lines like "FAIL Answer cases answered, citing an accepted article: 0 of 0". The written report is fine (it has no bar table for such a run). Only the screen summary is wrong. The printing is inside `main()` in `scripts/eval.ts`, which no test can reach.
 
@@ -57,6 +63,8 @@ For a run with core cases (the test file's existing C03, C29, C39, C48 fixture),
 
 ## c. Footer label on every page (wording waiting for Chinmay's OK)
 
+**DONE 30 Nov, commit `1ad20eb`.**
+
 **What's wrong today.** The shared footer (`lib/site-copy.ts`, `FOOTER.text`, shown by `app/components/site-footer.tsx` on every page) says "Demo with an invented company. Not affiliated with FIRST LINE (firstline.cc)." It doesn't say whose project this is or that nothing is for sale. That matters for Q7 option (3) (DECISIONS 2026-11-30).
 
 **Named test** (in `tests/site-pages.test.tsx`): `footer: %s shows the shared footer, exactly`, one per page (`/`, `/demo`, `/team`, `/team/billing`, `/how-it-works`, `/impressum`, `/privacy`). With the new expected text, all 7 fail on today's code.
@@ -76,6 +84,8 @@ The Impressum and Privacy links stay as they are (the test's two link checks are
 **Files it will touch.** `lib/site-copy.ts`, `tests/site-pages.test.tsx`, `app/components/site-footer.tsx` (comment only), `docs/deploy-checklist.md` (step 8's footer check and the "Before going live" box), `docs/DECISIONS.md`.
 
 ## d. Published report: counted run 2 (after run 2 only)
+
+**DONE 30 Nov, commit `5d2bee4`.**
 
 **What's wrong today.** `PUBLISHED_REPORT` in `lib/published-report.ts` is `docs/evals/2026-11-28-calibration-2.json`, a practice run. /how-it-works ("How it's measured") and the README results show that practice run. HANDOFF says they switch to the counted run 2 report once it exists.
 
@@ -102,3 +112,4 @@ If counted run 2 is INCOMPLETE, stop and ask Chinmay before publishing it.
 
 - **H07 "Yes" wording.** The answer opened with a "Yes" that could be read as the opposite of the rest of the answer. Parked: fixing it means changing the AI instructions (`lib/prompt.ts`), which needs a new request fingerprint, then new practice and counted runs, and fresh held-out questions, because tuning on H07 would stop it being held out.
 - **H02 framing.** The answer leaned on a sentence about downgrading instead of the article that states the plan rule directly. Parked for the same reason: a fix touches the AI instructions or the search, so it needs a new fingerprint (or a search decision), new counted runs and fresh held-out questions.
+- C10 (counted run 2): the AI quoted three consecutive sentences of A10; code accepts one or two and the instructions ask for one, so it went to a person. Same instruction-vs-code mismatch as in Known limits.
