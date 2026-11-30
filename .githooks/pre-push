@@ -1,0 +1,5 @@
+#!/bin/sh
+# Runs before every git push (enabled with: git config core.hooksPath .githooks).
+# npm run scan checks the commits being pushed for key-shaped text and .env files,
+# and the tracked files for held-out questions. Anything found stops the push.
+exec npm run --silent scan
