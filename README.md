@@ -26,7 +26,7 @@ The PRD also assumes that confident wrong answers damage trust **[A]** and that 
 The full list, with dates, is in [docs/DECISIONS.md](docs/DECISIONS.md).
 
 - **Resolved = the customer clicked Yes.** Why: a silent chat is shown as "unverified" and never billed, the opposite of an "assumed resolution".
-- **Hard rules before any AI.** Refunds, billing disputes, security, lost two-factor access, privacy requests, legal complaints and requests for a person go straight to the team, with no AI call. Why: FirstLine never handles these; they always need a person.
+- **Hard rules before any AI.** Questions that mention a refund, a billing dispute, security, lost two-factor access, a privacy request or a legal complaint, or that ask for a person, go straight to the team, with no AI call. The check looks for words, so the same request in other words reaches the AI. Why: FirstLine never handles these; they always need a person.
 - **One AI call, answering only from 3 articles.** Plain code searches and picks the top 3; the AI may answer only from them. Why: the AI only reads and writes wording; plain code decides and counts.
 - **Code checks the quote word for word.** Every answer must carry a quote copied from a cited article, or the question goes to a person. Why: the evidence behind every answer can be checked by code, not taken on trust.
 - **An unneeded handover is the safer error.** When search misses the right article (customers say "dollars", the article says "USD"), the question goes to a person instead of being guessed. Why: wrong answers are the measure that matters most (SPEC); a handover is the safer error. The misses weren't patched with synonyms tuned to the test questions.
