@@ -13,7 +13,8 @@ import {
 } from "../lib/published-report";
 import { HOW_IT_WORKS, howItWorksText } from "../lib/site-copy";
 
-// The /how-it-works wording, approved by Chinmay on 28 Nov word for word.
+// The /how-it-works wording, approved by Chinmay on 28 Nov word for word
+// (full name in the last line: Chinmay's choice of 30 Nov).
 // "[the generated block, see 2]" marks where the measured block goes.
 const APPROVED = `HOW FIRSTLINE WORKS
 
@@ -48,7 +49,7 @@ Privacy
 - The site is hosted on Vercel, which may keep standard access logs.
 - No accounts, no tracking, no analytics.
 
-Built by Chinmay Kashyap as a product-management portfolio project.`;
+Built by Chinmay Ramesh Kashyap as a product-management portfolio project.`;
 
 const readReport = (path: string): EvalReport =>
   JSON.parse(readFileSync(new URL(`../${path}`, import.meta.url), "utf8"));

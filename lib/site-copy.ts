@@ -101,7 +101,7 @@ export const HOW_IT_WORKS: { title: string; sections: CopySection[]; credit: str
       ],
     },
   ],
-  credit: "Built by Chinmay Kashyap as a product-management portfolio project.",
+  credit: "Built by Chinmay Ramesh Kashyap as a product-management portfolio project.",
 };
 
 /** The page as plain text: steps numbered "1. ", bullets as "- ", the measured block's lines in its place. */
