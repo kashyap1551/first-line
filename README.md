@@ -31,14 +31,14 @@ The full list, with dates, is in [docs/DECISIONS.md](docs/DECISIONS.md).
 - **Code checks the quote word for word.** Every answer must carry a quote copied from a cited article, or the question goes to a person. Why: the evidence behind every answer can be checked by code, not taken on trust.
 - **An unneeded handover is the safer error.** When search misses the right article (customers say "dollars", the article says "USD"), the question goes to a person instead of being guessed. Why: wrong answers are the measure that matters most (SPEC); a handover is the safer error. The misses weren't patched with synonyms tuned to the test questions.
 - **Non-English questions go to a person.** The AI reports the question's language; code decides. Why: the first user has an English help centre, and non-English questions are out of scope for now.
-- **The quote rule was changed after seeing failures.** At first the quote had to be exactly one whole sentence. In the first practice run, three answer cases failed the quote check; a re-run of just those three showed the AI had quoted two back-to-back sentences, copied exactly. The rule now accepts one sentence or two back-to-back sentences of the same article. This was chosen after seeing failures, so it will be checked on held-out questions before relying on it.
+- **The quote rule was changed after seeing failures.** At first the quote had to be exactly one whole sentence. In the first practice run, three answer cases failed the quote check; a re-run of just those three showed the AI had quoted two back-to-back sentences, copied exactly. The rule now accepts one sentence or two back-to-back sentences of the same article. This was chosen after seeing failures, and it is still not checked on unseen questions: every held-out quote was a single sentence. In counted run 2 the AI once quoted three sentences (C10), and the question went to a person.
 - **A single timeout no longer stops an eval run.** The first practice run stopped at its 37th case after one AI call took longer than 15 seconds. Now a first timeout is scored as a failure for that case (never as a wrong answer) and the run goes on; a second timeout stops it.
 
 ## How it's measured
 
 - The pass bars were set before any testing (in [docs/SPEC.md](docs/SPEC.md)).
 - The expected result for every test question was written by hand in [evals/cases.json](evals/cases.json). They are never changed to make the code pass.
-- One practice run, then two counted runs on different days with identical settings and the same fingerprint of the AI instructions.
+- Two practice runs (the first stopped early after a timeout), then two counted runs with the same code, settings and fingerprint of the AI instructions, started 29 Nov 23:19 and 30 Nov 05:04 (Berlin time), about 6 hours apart.
 - Two questions the owner was unsure about are scored separately. Whether an answer adds detail its article doesn't contain is scored by hand, not by an AI.
 
 Latest measured run: counted run 2 (30 Nov 2026).
@@ -53,26 +53,27 @@ Latest measured run: counted run 2 (30 Nov 2026).
 
 50 test questions, 43 AI calls, status COMPLETE.
 
-The table above is generated from the published report ([docs/evals/2026-11-30-counted-2.md](docs/evals/2026-11-30-counted-2.md)); a test fails if this README drifts from it. Both practice reports are in [docs/evals/](docs/evals/).
+The table above is generated from the published report ([docs/evals/2026-11-30-counted-2.md](docs/evals/2026-11-30-counted-2.md)); a test fails if this README drifts from it. Counted run 1 also passed all five bars (answer cases 25 of 27, unneeded handovers 2 of 27). The published run is the later and weaker one: its answer measure was exactly at the bar. All reports are in [docs/evals/](docs/evals/). The held-out questions and their results are kept outside the repo, so they stay unseen and can't be checked from here.
 
-**One quote the check caught (C43).** For the one-word question "invoice?", the AI cited the "Create and send an invoice" article and quoted its first two sentences, but repeated ", and set a due date" at the end. The quote no longer matched the article word for word, so the question went to a person. That was the expected result for this case.
+**One case outside the bars (C43).** For the one-word question "invoice?", practice run 2 sent it to a person because of a bad quote: the AI repeated ", and set a due date" at the end, so the quote no longer matched the article word for word. Both counted runs answered it from the "Create and send an invoice" article (A07) with a valid quote and scored it WRONG ANSWER, because its expected result says handover while its note accepts a generic A07 answer. It is an unsure hard case outside the pass bars, and it stays as written (DECISIONS 2026-11-30).
+
+**Held-out questions.** 10 of 10 correct on a small held-out set of 10 questions written by the project team, run once on 29 Nov.
 
 ## Known limits
 
 - English only. Other languages go to a person.
 - Keyword search misses different wording ("dollars" vs "USD") and long questions. These end up as handovers, not wrong answers.
-- The two-sentence quote rule was chosen after seeing test failures. It will be checked on questions the system has never seen.
-- The AI doesn't give exactly the same reply every time, so scores can vary between runs.
-- The held-out questions (ones the system has never seen) haven't been run yet.
+- The two-sentence quote rule was chosen after seeing test failures. It is still not checked on unseen questions (every held-out quote was a single sentence).
+- The AI doesn't give exactly the same reply every time, so scores can vary between runs. One case (C10) changed between the two counted runs.
 - An answer can add a small detail its article doesn't contain (the password answer says the reset link is "sent to your email"). The quote check can't catch this, so it is scored by hand.
-- The AI instructions still ask for one sentence, while code accepts two. This is on purpose: changing the instructions would need fresh runs before the counted runs. It will be revisited after them.
+- The AI instructions still ask for one sentence, while code accepts two. This was on purpose: changing the instructions would have needed fresh runs before the counted runs.
 
 ## Next steps
 
-- Run the held-out questions, then the two counted runs.
 - Score every answer by hand for added details.
 - Ask three people who do support at small software companies whether the problem and the numbers in the PRD are real (Q3–Q5).
 - Show the two-bill billing page to support leads: do they trust the confirmed-only bill more, and would it change what they buy?
+- Align the AI instructions with the one-or-two-sentence quote rule (needs new runs).
 - Go public once the legal pages are done.
 
 ## How it was built
@@ -91,11 +92,13 @@ Create a file `.env.local` in the project folder with two lines: `GROQ_API_KEY=`
 npm run dev            # the site at http://localhost:3000
 npm test               # the tests (no AI calls)
 npm run lint           # code style
+npm run check          # tests, lint, type check and build: must pass before every commit
+npm run scan           # pre-push checks; runs before every push once git config core.hooksPath .githooks is set
 npm run eval -- --label calibration-2   # a real eval run: about 43 AI calls and 15 minutes
 npm run check:launch   # fails until the legal pages and this README are final
 ```
 
-The eval labels are `calibration`, `calibration-2`, `counted-1` and `counted-2`; `--cases` and `--out` let a run use a question file and report folder outside the repo.
+The eval labels are `calibration`, `calibration-2`, `counted-1`, `counted-2` and `heldout`; `--cases` and `--out` let a run use a question file and report folder outside the repo. A `heldout` run is refused unless both `--cases` and `--out` are outside the repo.
 
 **Where things are**
 
