@@ -1,8 +1,11 @@
 // The access code in front of the whole site (owner decision 30 Nov, Step 37: PRD Q7).
 // Plain code, no AI. Never logs, stores or prints the code or the cookie value.
 //
-// - The code comes from the env var DEMO_ACCESS_CODE. Missing or shorter than
-//   16 characters: the site is closed to everyone (fail closed).
+// - The code comes from the env var DEMO_ACCESS_CODE, trimmed at both ends. Missing
+//   or shorter than 16 characters after trimming: the site is closed to everyone
+//   (fail closed).
+// - A typed code is also trimmed at both ends (spaces, tabs, line breaks), so a code
+//   pasted with a space still works (owner decision a, 30 Nov, Step 38).
 // - The cookie holds an HMAC of a fixed text, keyed with the code: it never holds
 //   the code, and a new code makes every old cookie invalid.
 // - Every comparison is in constant time (both sides are hashed to 32 bytes first).
@@ -16,9 +19,10 @@ export const COOKIE_MAX_AGE = 30 * 24 * 60 * 60; // 30 days, in seconds
 /** The pages and routes that open without the code (besides Next.js's own files, see proxy.ts). */
 export const OPEN_PATHS: readonly string[] = ["/impressum", "/privacy", "/access", "/access/enter"];
 
-/** The access code, or null when the site must stay closed. */
+/** The access code (trimmed at both ends), or null when the site must stay closed. */
 export function accessCode(fromEnv: string | undefined): string | null {
-  return typeof fromEnv === "string" && fromEnv.length >= MIN_CODE_LENGTH ? fromEnv : null;
+  const code = typeof fromEnv === "string" ? fromEnv.trim() : "";
+  return code.length >= MIN_CODE_LENGTH ? code : null;
 }
 
 /** The cookie value for a code. */
@@ -33,9 +37,9 @@ export function sameText(a: string, b: string): boolean {
   return timingSafeEqual(digest(a), digest(b));
 }
 
-/** Whether a typed code is the right one. */
+/** Whether a typed code is the right one (spaces, tabs and line breaks at both ends are ignored). */
 export function codeMatches(given: unknown, code: string): boolean {
-  return typeof given === "string" && sameText(given, code);
+  return typeof given === "string" && sameText(given.trim(), code);
 }
 
 /** The firstline_access value from a Cookie header, or null. */

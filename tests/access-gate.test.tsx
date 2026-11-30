@@ -236,7 +236,10 @@ describe("4. wrong code posted", () => {
     ["an empty code", { code: "", next: "/team" }],
     ["no code field", { next: "/team" }],
     ["the code with one letter changed", { code: CODE.replace(/01$/, "02"), next: "/team" }],
-    ["the code with a space added", { code: `${CODE} `, next: "/team" }],
+    // "The code with a space added" was a wrong code until 30 Nov. Owner decision a)
+    // (30 Nov, Step 38): spaces at the start and end are ignored, so it now counts as
+    // right (see group 10). A space inside the code still counts as wrong:
+    ["the code with a space inside it", { code: CODE.replace("gate-code", "gate code"), next: "/team" }],
     ["the cookie value instead of the code", { code: cookieFor(CODE), next: "/team" }],
   ])("4. %s counts as a wrong code", async (_, fields) => {
     expect(await postCode(fields)).toEqual({ status: 303, location: "/access?error=wrong&next=%2Fteam", setCookie: null });
@@ -398,6 +401,68 @@ describe("9. every page has noindex", () => {
     expect(await nextConfig.headers?.()).toEqual([
       { source: "/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
     ]);
+  });
+});
+
+describe("10. spaces, tabs and line breaks at the start and end are ignored (owner decision a, 30 Nov)", () => {
+  it.each([
+    ["the code with a space added at the end", `${CODE} `],
+    ["the code with a space before it", ` ${CODE}`],
+    ["the code with several spaces on both sides", `   ${CODE}   `],
+    ["the code with a tab before it", `\t${CODE}`],
+    ["the code with a line break after it", `${CODE}\n`],
+    ["the code with Windows line breaks on both sides", `\r\n${CODE}\r\n`],
+    ["the code with a mix of tab, space and line break", `\t ${CODE} \n`],
+  ])("10. %s counts as the right code", async (_, typed) => {
+    expect(await postCode({ code: typed, next: "/team" })).toEqual({
+      status: 303,
+      location: "/team",
+      setCookie: `firstline_access=${cookieFor(CODE)}; Path=/; Max-Age=${THIRTY_DAYS}; HttpOnly; SameSite=Lax`,
+    });
+  });
+
+  it.each([
+    ["a space inside the code", CODE.replace("gate-code", "gate code")],
+    ["a tab inside the code", CODE.replace("gate-code", "gate\tcode")],
+    ["a line break inside the code", CODE.replace("gate-code", "gate\ncode")],
+    ["only spaces", "                                "],
+  ])("10. %s still counts as wrong", async (_, typed) => {
+    expect(await postCode({ code: typed, next: "/team" })).toEqual({
+      status: 303,
+      location: "/access?error=wrong&next=%2Fteam",
+      setCookie: null,
+    });
+  });
+
+  it("10. DEMO_ACCESS_CODE itself is trimmed: the typed code and the cookie use the trimmed code", async () => {
+    vi.stubEnv("DEMO_ACCESS_CODE", `  ${CODE}\n`);
+    expect(mainLines(await renderGate({}))).toEqual(OPEN_GATE);
+    expect((await postCode({ code: CODE, next: "/" })).setCookie).toContain(`firstline_access=${cookieFor(CODE)};`);
+    expect(isOpen(await throughProxy("/team", { cookie: cookieFor(CODE) }))).toBe(true);
+    expect((await askApi(cookieFor(CODE))).status).toBe(200);
+    // A cookie made from the untrimmed text is not valid.
+    expect(isRewrite((await throughProxy("/team", { cookie: cookieFor(`  ${CODE}\n`) })) as never)).toBe(true);
+    expect((await askApi(cookieFor(`  ${CODE}\n`))).status).toBe(401);
+  });
+
+  it("10. the 16-character minimum applies after trimming: 15 characters plus spaces is still too short", async () => {
+    vi.stubEnv("DEMO_ACCESS_CODE", `  ${SHORT}  `); // 19 characters before trimming, 15 after
+    expect(mainLines(await renderGate({}))).toEqual(CLOSED_GATE);
+    expect(await postCode({ code: SHORT, next: "/team" })).toEqual({ status: 303, location: "/access", setCookie: null });
+    expect((await askApi(cookieFor(SHORT))).status).toBe(401);
+    expect(fakeGroq).not.toHaveBeenCalled();
+  });
+
+  it("10. exactly 16 characters after trimming is long enough", async () => {
+    vi.stubEnv("DEMO_ACCESS_CODE", `\t${SIXTEEN} `);
+    expect(mainLines(await renderGate({}))).toEqual(OPEN_GATE);
+    expect((await postCode({ code: SIXTEEN, next: "/" })).setCookie).toContain(`firstline_access=${cookieFor(SIXTEEN)};`);
+  });
+
+  it("10. a DEMO_ACCESS_CODE of only spaces is the same as none", async () => {
+    vi.stubEnv("DEMO_ACCESS_CODE", "                    "); // 20 spaces
+    expect(mainLines(await renderGate({}))).toEqual(CLOSED_GATE);
+    expect(await postCode({ code: "                    ", next: "/team" })).toEqual({ status: 303, location: "/access", setCookie: null });
   });
 });
 
