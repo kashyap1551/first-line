@@ -154,6 +154,23 @@ describe("npm run scan: the access code (Step 37)", () => {
     expect(out).not.toContain(INVENTED_CODE);
   });
 
+  it("scan: an access code with stray spaces or a tab inside its quotes in .env.local is still found (Step 43)", () => {
+    // lib/access.ts trims the code at both ends, so the scan must look for the trimmed code.
+    writeEnvLocal(`DEMO_ACCESS_CODE=" ${INVENTED_CODE}\t "\n`);
+    commit({ "docs/notes.md": `The code is ${INVENTED_CODE} for now.\n` });
+    const { code, out } = scan();
+    expect(code).toBe(1);
+    expect(out).toContain("access code: found in: docs/notes.md");
+    expect(out).not.toContain(INVENTED_CODE);
+  });
+
+  it("scan: an access code of only spaces in .env.local means the check is skipped", () => {
+    writeEnvLocal(`DEMO_ACCESS_CODE="    "\n`);
+    const { code, out } = scan();
+    expect(code).toBe(0);
+    expect(out).toContain("access code: not in .env.local: skipped");
+  });
+
   it("scan: the access code in no tracked file and no unpushed commit passes", () => {
     writeEnvLocal(`DEMO_ACCESS_CODE=${INVENTED_CODE}\n`);
     const { code, out } = scan();

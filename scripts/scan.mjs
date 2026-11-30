@@ -143,7 +143,8 @@ const accessCode = (() => {
   for (const line of readFileSync(envPath, "utf8").split(/\r?\n/)) {
     const m = /^\s*(?:export\s+)?DEMO_ACCESS_CODE\s*=\s*(.*?)\s*$/.exec(line);
     if (!m) continue;
-    const value = m[1].replace(/^(["'])(.*)\1$/, "$2");
+    // Trimmed at both ends, the same way lib/access.ts trims it (Step 43).
+    const value = m[1].replace(/^(["'])(.*)\1$/, "$2").trim();
     return value === "" ? null : value;
   }
   return null;

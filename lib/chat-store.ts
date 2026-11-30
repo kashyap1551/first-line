@@ -4,6 +4,12 @@ import type { AnswerResult, HandoverReason } from "./answer";
 // The browser's record of questions asked in the demo. Plain functions only:
 // the widget keeps one store, and the inbox and billing pages will read it later.
 
+// No `new Function` in the browser (Step 43): zod otherwise probes whether it may
+// compile its checks with `new Function`, and the Content Security Policy blocks
+// that probe and reports a violation. Checking still works the same, just without
+// that speed-up.
+z.config({ jitless: true });
+
 export const STORAGE_KEY = "firstline:v1:events";
 export const DAILY_CAP = 20;
 

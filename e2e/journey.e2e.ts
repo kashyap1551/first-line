@@ -35,11 +35,11 @@ test.describe.configure({ mode: "serial" });
 
 let context: BrowserContext;
 let page: Page;
-let errors: ReturnType<typeof watchErrors>;
+let errors: Awaited<ReturnType<typeof watchErrors>>;
 
 test.beforeAll(async ({ browser }) => {
   context = await browser.newContext();
-  errors = watchErrors(context);
+  errors = await watchErrors(context);
   page = await context.newPage();
   await enterCode(page, "/demo");
   await settled(page);

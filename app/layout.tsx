@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Geist, Geist_Mono } from "next/font/google";
 import { SITE_METADATA } from "@/lib/site-metadata";
 import "./globals.css";
@@ -15,7 +16,15 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = SITE_METADATA;
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+// Every page renders per request (Step 43), so Next.js can stamp the request's
+// Content Security Policy nonce on its scripts: a page built ahead of time has no
+// request, so its scripts would carry no nonce and the policy would block them
+// (Next.js CSP guide). `instant = false` allows the root layout to wait for the
+// request (Cache Components); `connection()` makes it wait.
+export const instant = false;
+
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  await connection();
   return (
     <html
       lang="en"
