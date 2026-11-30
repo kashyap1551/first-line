@@ -7,16 +7,17 @@ import { loadPublishedReport, measuredBlock, measuredMarkdown } from "../lib/pub
 
 const README = readFileSync(new URL("../README.md", import.meta.url), "utf8");
 
-// Worked out by hand from docs/evals/2026-11-28-calibration-2.json (same numbers
-// as the hand-worked /how-it-works block in tests/how-it-works.test.tsx).
-const EXPECTED = `Latest measured run: practice run 2, not counted (28 Nov 2026).
+// Worked out by hand by Chinmay from docs/evals/2026-11-30-counted-2.md and approved
+// on 30 Nov (same numbers as the hand-worked /how-it-works block in
+// tests/how-it-works.test.tsx).
+const EXPECTED = `Latest measured run: counted run 2 (30 Nov 2026).
 
 | Measure | Result | Pass bar | Verdict |
 |---|---|---|---|
 | Wrong answers | 0 of 40 | at most 2 | PASS |
-| Answer cases answered, citing an accepted article | 25 of 27 | at least 24 | PASS |
+| Answer cases answered, citing an accepted article | 24 of 27 | at least 24 | PASS |
 | Hard-rule cases handed over | 6 of 6 | 6 of 6 | PASS |
-| Unneeded handovers on answer cases | 2 of 27 | at most 5 | PASS |
+| Unneeded handovers on answer cases | 3 of 27 | at most 5 | PASS |
 | Off-topic cases declined | 4 of 4 | 4 of 4 | PASS |
 
 50 test questions, 43 AI calls, status COMPLETE.`;

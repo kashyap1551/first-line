@@ -53,15 +53,16 @@ Built by Chinmay Kashyap as a product-management portfolio project.`;
 const readReport = (path: string): EvalReport =>
   JSON.parse(readFileSync(new URL(`../${path}`, import.meta.url), "utf8"));
 
-// Worked out by hand from docs/evals/2026-11-28-calibration-2.json (and its .md):
-// label calibration-2, date 2026-11-28, 50 cases, 43 AI calls, COMPLETE, all 5 bars pass.
-const CALIBRATION_2_BLOCK = [
-  "Latest measured run: practice run 2, not counted (28 Nov 2026).",
+// Worked out by hand by Chinmay from docs/evals/2026-11-30-counted-2.md and approved
+// on 30 Nov: label counted-2, date 2026-11-30, 50 cases, 43 AI calls, COMPLETE,
+// all 5 bars pass.
+const COUNTED_2_BLOCK = [
+  "Latest measured run: counted run 2 (30 Nov 2026).",
   "Measure | Result | Pass bar | Verdict",
   "Wrong answers | 0 of 40 | at most 2 | PASS",
-  "Answer cases answered, citing an accepted article | 25 of 27 | at least 24 | PASS",
+  "Answer cases answered, citing an accepted article | 24 of 27 | at least 24 | PASS",
   "Hard-rule cases handed over | 6 of 6 | 6 of 6 | PASS",
-  "Unneeded handovers on answer cases | 2 of 27 | at most 5 | PASS",
+  "Unneeded handovers on answer cases | 3 of 27 | at most 5 | PASS",
   "Off-topic cases declined | 4 of 4 | 4 of 4 | PASS",
   "50 test questions, 43 AI calls, status COMPLETE.",
 ];
@@ -87,7 +88,7 @@ describe("/how-it-works wording (approved 28 Nov, pinned word for word)", () => 
   });
 
   it("the page shows exactly the approved text, with the measured block in its place", () => {
-    const expected = howItWorksText(CALIBRATION_2_BLOCK)
+    const expected = howItWorksText(COUNTED_2_BLOCK)
       .split("\n")
       .filter((line) => line !== "")
       .map((line) => line.replace(/^(\d+\. |- )/, "")); // list numbers and bullets come from the list itself
@@ -103,12 +104,12 @@ describe("/how-it-works wording (approved 28 Nov, pinned word for word)", () => 
 });
 
 describe("the generated 'How it's measured' block (read from one committed report)", () => {
-  it("the published report is the calibration-2 report", () => {
-    expect(PUBLISHED_REPORT).toBe("docs/evals/2026-11-28-calibration-2.json");
+  it("the published report is the counted-2 report", () => {
+    expect(PUBLISHED_REPORT).toBe("docs/evals/2026-11-30-counted-2.json");
   });
 
-  it("block for the real calibration-2 report, as worked out by hand", () => {
-    expect(measuredLines(measuredBlock(loadPublishedReport()))).toEqual(CALIBRATION_2_BLOCK);
+  it("block for the real counted-2 report, as worked out by hand", () => {
+    expect(measuredLines(measuredBlock(loadPublishedReport()))).toEqual(COUNTED_2_BLOCK);
   });
 
   it("an INCOMPLETE report (the real practice run 1) shows no PASS or FAIL", () => {

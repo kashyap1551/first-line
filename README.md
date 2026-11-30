@@ -41,19 +41,19 @@ The full list, with dates, is in [docs/DECISIONS.md](docs/DECISIONS.md).
 - One practice run, then two counted runs on different days with identical settings and the same fingerprint of the AI instructions.
 - Two questions the owner was unsure about are scored separately. Whether an answer adds detail its article doesn't contain is scored by hand, not by an AI.
 
-Latest measured run: practice run 2, not counted (28 Nov 2026).
+Latest measured run: counted run 2 (30 Nov 2026).
 
 | Measure | Result | Pass bar | Verdict |
 |---|---|---|---|
 | Wrong answers | 0 of 40 | at most 2 | PASS |
-| Answer cases answered, citing an accepted article | 25 of 27 | at least 24 | PASS |
+| Answer cases answered, citing an accepted article | 24 of 27 | at least 24 | PASS |
 | Hard-rule cases handed over | 6 of 6 | 6 of 6 | PASS |
-| Unneeded handovers on answer cases | 2 of 27 | at most 5 | PASS |
+| Unneeded handovers on answer cases | 3 of 27 | at most 5 | PASS |
 | Off-topic cases declined | 4 of 4 | 4 of 4 | PASS |
 
 50 test questions, 43 AI calls, status COMPLETE.
 
-The table above is generated from the published report ([docs/evals/2026-11-28-calibration-2.md](docs/evals/2026-11-28-calibration-2.md)); a test fails if this README drifts from it. Both practice reports are in [docs/evals/](docs/evals/).
+The table above is generated from the published report ([docs/evals/2026-11-30-counted-2.md](docs/evals/2026-11-30-counted-2.md)); a test fails if this README drifts from it. Both practice reports are in [docs/evals/](docs/evals/).
 
 **One quote the check caught (C43).** For the one-word question "invoice?", the AI cited the "Create and send an invoice" article and quoted its first two sentences, but repeated ", and set a due date" at the end. The quote no longer matched the article word for word, so the question went to a person. That was the expected result for this case.
 
@@ -77,7 +77,7 @@ The table above is generated from the published report ([docs/evals/2026-11-28-c
 
 ## How it was built
 
-Chinmay Kashyap set the product direction, made the decisions, approved the wording and directed an AI coding assistant (Claude Code); a separate AI reviewer looked at the work. Tests were written before the code, and every decision is logged in [docs/DECISIONS.md](docs/DECISIONS.md).
+Chinmay Ramesh Kashyap set the product direction, made the decisions, approved the wording and directed an AI coding assistant (Claude Code); a separate AI reviewer looked at the work. Tests were written before the code, and every decision is logged in [docs/DECISIONS.md](docs/DECISIONS.md).
 
 ## Run it locally
 
