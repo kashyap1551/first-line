@@ -2,6 +2,21 @@
 
 Not for the public site. Follow the steps in order. Anything marked **check in the Vercel dashboard** can't be verified from this repo.
 
+## Before going live
+
+Tick every box before the site goes public.
+
+- [ ] Q7 decided (see DECISIONS 2026-11-30); Impressum and privacy page filled in and approved by Chinmay. Wording draft: [docs/legal/privacy-draft.md](legal/privacy-draft.md).
+- [ ] Footer label on every page: "FirstLine is a portfolio project by Chinmay Ramesh Kashyap. Tallyfox is an invented company. Nothing on this site is for sale." (copy change after the code freeze; needs Chinmay's OK.)
+- [ ] Vercel logs: what Vercel logs on its own for each request (for example IP address, browser details, page address, time) and how long it keeps them, including the `ai_call_failed` line. Check in the Vercel dashboard.
+- [ ] Server region: which country or region the server code runs in. Check in the Vercel dashboard.
+- [ ] Web Analytics, Speed Insights and the toolbar are off for production, and Vercel adds no cookies of its own. Check in the Vercel dashboard.
+- [ ] Fonts not loaded from Google: on the live site, the browser's developer tools (Network tab) show no request to `fonts.googleapis.com` or `fonts.gstatic.com`.
+- [ ] What Groq keeps with Zero Data Retention on (usage counts, request details, abuse-monitoring records) and for how long, and where Groq processes requests. Check in the Groq console and Groq's data policy.
+- [ ] Data processing agreements: whether Vercel and Groq act as processors under one on our plans.
+
+## Steps
+
 1. **Launch check first.** Run `npm run check:launch`. It must pass. It fails while /impressum or /privacy is still a placeholder (PRD Q7) or README.md still starts with "DRAFT:". Don't go on until it passes.
 2. **Main must hold the code.** Vercel deploys the production branch, `main`. Right now `main` is at `64dde8b`, without the demo, team pages, eval or /how-it-works. The `demo-widget` pull request has to be merged into `main` first, only after your "go".
 3. **Run the checks on `main`:** `npm test`, `npm run lint`, `npx tsc --noEmit` and `npm run build` must pass.
