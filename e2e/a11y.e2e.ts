@@ -157,14 +157,6 @@ test.describe("screens with data", () => {
 });
 
 test("a customer reaches the daily limit, and axe finds no serious or critical problem on /demo", async ({ page }) => {
-  // EXPECTED FAILURE, waiting for Chinmay's decision (found 30 Nov, Step 42):
-  // "/demo at the daily limit · scrollable-region-focusable (serious) · .min-h-48".
-  // The long conversation scrolls but holds nothing a keyboard can reach, so a keyboard
-  // user can't scroll it. The usual fix (letting the conversation take keyboard focus)
-  // adds a focus outline, a change to the look, so it is not built without his decision.
-  // test.fail() reports this test as passing while it fails, and as failing once fixed:
-  // then remove this line.
-  test.fail();
   await enterCode(page, "/demo");
   await settled(page);
   // "I want a refund" is a hard rule: the real server answers at once, without the AI.

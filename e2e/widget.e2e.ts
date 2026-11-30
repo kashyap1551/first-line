@@ -180,3 +180,36 @@ test("a customer asks in one tab, and a second tab shows it too", async ({ page,
   await expect(chatLog(tab2).getByText("Can I pay with PayPal?", { exact: true })).toBeVisible();
   await expect(questionsLeft(tab2, 19)).toBeVisible();
 });
+
+test("a keyboard user reaches a long conversation and scrolls it with the keyboard", async ({ page }) => {
+  // "I want a refund" is a hard rule: the real server answers at once, without the AI.
+  for (let left = 19; left >= 12; left--) await askAndWait(page, "I want a refund", left);
+  const conversation = chatLog(page);
+  const size = () =>
+    conversation.evaluate((el) => ({ top: el.scrollTop, height: el.scrollHeight, visible: el.clientHeight }));
+  const before = await size();
+  expect(before.height, "the conversation really scrolls").toBeGreaterThan(before.visible);
+
+  // From the text box, Shift+Tab goes back to the conversation, with a visible outline.
+  await page.getByLabel("Your question").click();
+  await page.keyboard.press("Shift+Tab");
+  await expect(conversation).toBeFocused();
+  expect(await conversation.evaluate((el) => getComputedStyle(el).outlineStyle)).not.toBe("none");
+
+  // Home goes to the top, End back to the bottom.
+  await page.keyboard.press("Home");
+  await expect.poll(async () => (await size()).top).toBe(0);
+  await page.keyboard.press("End");
+  await expect
+    .poll(async () => {
+      const now = await size();
+      return now.height - now.visible - now.top;
+    }, { message: "the conversation is scrolled to the bottom" })
+    .toBeLessThanOrEqual(1);
+
+  // A mouse click focuses it without the outline.
+  await page.getByLabel("Your question").click();
+  await conversation.click();
+  await expect(conversation).toBeFocused();
+  expect(await conversation.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe("none");
+});
