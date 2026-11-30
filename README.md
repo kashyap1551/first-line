@@ -1,5 +1,3 @@
-DRAFT: wording not yet approved by Chinmay
-
 # FirstLine
 
 FirstLine is a demo of an AI support agent. It answers customers' questions from a company's help articles, hands the question to a person when it isn't sure, and charges the company only for questions the customer confirms were solved. The company in the demo, Tallyfox (an invoicing app for freelancers), is invented, and so are its 25 help articles and every test question. Live demo: coming soon.
