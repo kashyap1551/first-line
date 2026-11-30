@@ -7,7 +7,8 @@ Not for the public site. Follow the steps in order. Anything marked **check in t
 Tick every box before the site goes public.
 
 - [x] Q7 decided: B, an access code in front of the whole site (DECISIONS 2026-11-30, Step 37; built in `2ab0742`).
-- [ ] Impressum and privacy page filled in and approved by Chinmay. Wording draft: [docs/legal/privacy-draft.md](legal/privacy-draft.md).
+- [x] Impressum: final wording approved by Chinmay on 30 Nov (Step 38), in `lib/site-copy.ts` (`IMPRESSUM`). No contact details (owner decision d).
+- [ ] Privacy page: wording approved as a draft on 30 Nov (Step 38), in `lib/site-copy.ts` (`PRIVACY`). Still to do (Step 40): fill in the five [bracketed] Vercel and Groq facts, Chinmay's final read, then remove the LEGAL_PLACEHOLDER marker from `app/privacy/page.tsx`.
 - [x] Footer label on every page: "FirstLine is a portfolio project by Chinmay Ramesh Kashyap. Tallyfox is an invented company. Nothing on this site is for sale." (approved by Chinmay on 30 Nov; built in fix c, pinned in tests/site-pages.test.tsx.)
 - [ ] Vercel logs: what Vercel logs on its own for each request (for example IP address, browser details, page address, time) and how long it keeps them, including the `ai_call_failed` line. Check in the Vercel dashboard.
 - [ ] Server region: which country or region the server code runs in. Check in the Vercel dashboard.
@@ -19,14 +20,14 @@ Tick every box before the site goes public.
 
 ## Steps
 
-1. **Launch check first.** Run `npm run check:launch`. It must pass. It fails while /impressum or /privacy is still a placeholder (PRD Q7) or README.md still starts with "DRAFT:". Don't go on until it passes.
+1. **Launch check first.** Run `npm run check:launch`. It must pass. It fails while /impressum or /privacy still has its LEGAL_PLACEHOLDER marker, while the privacy text in `lib/site-copy.ts` still has any "[" placeholder (it lists them), or while README.md still starts with "DRAFT:". Don't go on until it passes.
 2. **Main must hold the code.** Vercel deploys the production branch, `main`. Since 30 Nov `main` holds everything up to `87dd211` (PR #4, `eval-counted`). The access gate, the legal pages and the deploy work are on `launch` (`git log --oneline main..launch` shows the list). Merge `launch` into `main` with a pull request, only after your "go", before deploying.
 3. **Run the checks on `main`:** `npm run check` must pass (tests, lint, type check, build).
 4. **Create the Vercel project** from the GitHub repo `first-line`, framework Next.js, production branch `main`. Check in the Vercel dashboard: the detected framework, the build command (`npm run build`) and the Node.js version.
 5. **Environment variables** (Vercel project settings → Environment Variables):
    - `GROQ_API_KEY`: type it into Vercel yourself. Never paste it into a chat, a file or a commit. Use a key from the Groq "first-line" project.
    - `AI_ENABLED` = `true`. Only the exact text `true` switches the AI on; anything else pauses the demo.
-   - `DEMO_ACCESS_CODE`: the access code for invited visitors (Step 37). Type it into Vercel yourself: at least 16 characters (for example four or five random words), never in a chat, a file or a commit. Give it to visitors yourself. If it is missing or shorter than 16 characters, the whole site is closed to everyone ("The demo is closed right now."); /impressum and /privacy still open.
+   - `DEMO_ACCESS_CODE`: the access code for invited visitors (Step 37). Type it into Vercel yourself: at least 16 characters (for example four or five random words), never in a chat, a file or a commit. Spaces, tabs and line breaks at the start and end are ignored (Step 38), both in Vercel and when visitors type it; the 16 characters are counted after that. Give it to visitors yourself. If it is missing or shorter than 16 characters, the whole site is closed to everyone ("The demo is closed right now."); /impressum and /privacy still open.
    - If you keep a copy in `.env.local` for testing, `npm run scan` checks that the value is in no tracked file and no unpushed commit (it prints file names only).
    - Check in the Vercel dashboard which environments get them (Production, Preview). Preview deployments with the key set would also make real AI calls.
    - Redeploy after adding or changing a variable; a running deployment doesn't pick up changes.
