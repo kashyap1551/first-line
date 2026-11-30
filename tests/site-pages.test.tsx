@@ -69,14 +69,95 @@ describe("navigation", () => {
   });
 });
 
-describe("placeholder legal pages (PRD Q7 still open)", () => {
+/** The visible text of <main>, one line per heading, paragraph or list item. */
+const mainLines = (html: string) =>
+  (/<main[\s\S]*?<\/main>/.exec(html)?.[0] ?? "")
+    .replace(/<(h1|h2|p|li)(?=[\s>])/g, "\n<$1")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&#x27;/g, "'")
+    .replace(/&quot;/g, '"')
+    .replace(/&amp;/g, "&")
+    .split("\n")
+    .map((line) => line.replace(/\s+/g, " ").trim())
+    .filter((line) => line !== "");
+
+const source = (file: string) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
+
+describe("/impressum (final wording approved by Chinmay on 30 Nov, Step 38)", () => {
+  it("/impressum shows exactly the approved title and text", () => {
+    expect(mainLines(renderToStaticMarkup(<ImpressumPage />))).toEqual([
+      "Impressum",
+      "FirstLine is a private portfolio project by Chinmay Ramesh Kashyap, shared by invitation. It is not a business, and nothing on this site is for sale. Tallyfox, the company in the demo, is invented. Not affiliated with FIRST LINE (firstline.cc).",
+    ]);
+  });
+
+  it("/impressum is no longer a placeholder: no LEGAL_PLACEHOLDER marker, text comes from lib/site-copy.ts", () => {
+    expect(source("app/impressum/page.tsx")).not.toContain("LEGAL_PLACEHOLDER");
+    expect(source("app/impressum/page.tsx")).toContain('from "@/lib/site-copy"');
+  });
+});
+
+describe("/privacy (draft wording approved by Chinmay on 30 Nov, Step 38; final read in Step 40)", () => {
+  // Word for word, written by hand from docs/legal/privacy-draft.md and Chinmay's changes of 30 Nov.
+  const PRIVACY = [
+    "Privacy",
+    "FirstLine is a private portfolio demo. Tallyfox, the company in it, is invented.",
+    "Who is responsible",
+    "Chinmay Ramesh Kashyap, for this private portfolio project. It is not a business.",
+    "What this demo collects",
+    "Only the question you type into the chat. It can be up to 500 characters long. We don't ask for your name, your email address or anything else.",
+    "When you enter the access code, the site checks it and then forgets it. It is never stored.",
+    "Please don't type personal information into the chat.",
+    "Where it goes",
+    "Our server on Vercel. Your question goes to our server so it can be answered. The server uses it for that one request only and doesn't keep it afterwards: it isn't saved in a database or a file.",
+    "Groq, for the AI answer. To write the answer, our server sends your question to Groq, together with a few of the demo's help articles and fixed instructions. We don't send your IP address, your browser details or any ID. Zero Data Retention is turned on for this project at Groq. Groq may process requests outside the EU, and any data it keeps is stored in the US. [What Groq keeps even with Zero Data Retention on: from Groq settings]",
+    'Some questions skip the AI and go straight to the (invented) support team: for example, ones that mention a refund, hacking, GDPR or a lawyer, or that ask for a human. The same question in other words still goes to the AI. A question that is empty or longer than 500 characters is turned away without the AI, and no question goes to Groq while the demo is paused.',
+    "What stays in your browser",
+    'The demo keeps a record in your browser\'s local storage (localStorage), so it can show your chat history, fill the "Team inbox" and "Billing" pages, and count the 20 demo questions per day. For each question it holds:',
+    "the question and the time of the reply",
+    "the answer, the help article it cites and the quoted sentence, or the reason it was passed to the team",
+    "whether you clicked Yes or No",
+    'whether the "Team inbox" marked it as done',
+    "a random ID made in your browser",
+    'The record stays until you click "Clear demo data" or clear your browser data. The record itself is never sent to us.',
+    "What we don't do",
+    "No accounts. One shared access code for invited visitors; no user names or passwords.",
+    "One cookie only: after you enter the access code, the site sets the cookie firstline_access for 30 days, so you don't have to type the code again; it holds a check value made from the code, not the code itself, and nothing about you. [Confirm in Vercel settings that the host adds no cookies of its own]",
+    "No analytics or tracking. The pages load no outside scripts. [Confirm in Vercel settings that Web Analytics and Speed Insights are off]",
+    "Our code never logs your question. When the AI can't be reached, our server logs only the type of error and its status code, never your question or the answer.",
+    "Logs kept by the host",
+    "[from Vercel settings]",
+    "Legal basis",
+    "We handle your question, the access cookie and the host's technical logs because we have a legitimate interest in showing this portfolio demo to invited visitors and keeping it working and safe (Art. 6(1)(f) GDPR). The access cookie is strictly needed for the access you asked for, so it doesn't need your consent (§ 25(2) no. 2 TDDDG).",
+    "Sending data outside the EU",
+    "[legal basis for transfers to the US by Vercel and Groq: from their terms, Step 39]",
+    "Your rights",
+    'Under the GDPR you have the right to access your data, to have it corrected or deleted, to restrict its use, to receive a copy of it and to object to its use (Articles 15 to 18, 20 and 21). Our server stores nothing about you and can\'t tell visitors apart, so there is usually nothing it could find about you. Your browser\'s demo record is yours: "Clear demo data" deletes it, and you can delete the cookie in your browser settings. You can also complain to a data protection supervisory authority, for example Der Landesbeauftragte für den Datenschutz und die Informationsfreiheit Rheinland-Pfalz (www.datenschutz.rlp.de).',
+  ];
+
+  it("/privacy shows exactly the approved draft, headings, paragraphs and list items in order", () => {
+    expect(mainLines(renderToStaticMarkup(<PrivacyPage />))).toEqual(PRIVACY);
+  });
+
+  it("/privacy keeps its LEGAL_PLACEHOLDER marker until Step 40; text comes from lib/site-copy.ts", () => {
+    expect(source("app/privacy/page.tsx")).toContain("LEGAL_PLACEHOLDER");
+    expect(source("app/privacy/page.tsx")).toContain('from "@/lib/site-copy"');
+  });
+
+  it("docs/legal/privacy-draft.md is marked as superseded by lib/site-copy.ts", () => {
+    expect(source("docs/legal/privacy-draft.md").split("\n")[0]).toContain("SUPERSEDED");
+    expect(source("docs/legal/privacy-draft.md").split("\n")[0]).toContain("lib/site-copy.ts");
+  });
+});
+
+describe("no contact details on the legal pages (owner decision d, 30 Nov)", () => {
   it.each([
-    ["/impressum", () => <ImpressumPage />, "app/impressum/page.tsx"],
-    ["/privacy", () => <PrivacyPage />, "app/privacy/page.tsx"],
-  ] as const)("%s says exactly 'This page is being prepared.' and its source has the LEGAL_PLACEHOLDER marker", (_, page, file) => {
-    const main = /<main[\s\S]*?<\/main>/.exec(renderToStaticMarkup(page()))![0];
-    expect(text(main)).toBe("This page is being prepared.");
-    expect(readFileSync(new URL(`../${file}`, import.meta.url), "utf8")).toContain("LEGAL_PLACEHOLDER");
+    ["/impressum", () => <ImpressumPage />],
+    ["/privacy", () => <PrivacyPage />],
+  ] as const)("%s shows no email address and no mailto link", (_, page) => {
+    const html = /<main[\s\S]*?<\/main>/.exec(renderToStaticMarkup(page()))![0];
+    expect(html).not.toContain("@");
+    expect(html).not.toContain("mailto:");
   });
 });
 
@@ -132,9 +213,50 @@ describe("npm run check:launch (not part of the launch itself; tested here on te
     }
   });
 
-  it("checks /impressum, /privacy and README.md by default", () => {
+  it("privacy text with a [placeholder] fails (exit 1) and names app/privacy/page.tsx and the placeholders; without one, passes", () => {
+    const dir = mkdtempSync(join(tmpdir(), "firstline-launch-"));
+    try {
+      const page = join(dir, "page.tsx");
+      const todo = join(dir, "todo-copy.mjs");
+      const done = join(dir, "done-copy.mjs");
+      writeFileSync(page, "export default function Page() { return <p>Real page</p>; }\n");
+      writeFileSync(
+        todo,
+        'export function privacyText() { return "Privacy\\nLogs kept by the host\\n[from Vercel settings]\\nCookies [Confirm in Vercel]"; }\n',
+      );
+      writeFileSync(done, 'export function privacyText() { return "Privacy\\nLogs kept by the host\\nVercel keeps logs (Art. 6(1)(f) GDPR)."; }\n');
+
+      const failing = run(["--privacy-copy", todo, page]);
+      expect(failing.code).toBe(1);
+      expect(failing.out).toContain("app/privacy/page.tsx");
+      expect(failing.out).toContain(todo);
+      expect(failing.out).toContain("[from Vercel settings]");
+      expect(failing.out).toContain("[Confirm in Vercel]");
+      expect(failing.out).not.toContain(page);
+
+      expect(run(["--privacy-copy", done, page]).code).toBe(0);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("a lone [ with no closing ] still counts as a placeholder", () => {
+    const dir = mkdtempSync(join(tmpdir(), "firstline-launch-"));
+    try {
+      const copy = join(dir, "copy.mjs");
+      writeFileSync(copy, 'export function privacyText() { return "Privacy\\nLogs kept by the host [from Vercel"; }\n');
+      const failing = run(["--privacy-copy", copy]);
+      expect(failing.code).toBe(1);
+      expect(failing.out).toContain("app/privacy/page.tsx");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("checks /impressum, /privacy, the privacy text in lib/site-copy.ts and README.md by default", () => {
     const source = readFileSync(script, "utf8");
     expect(source).toContain('["app/impressum/page.tsx", "app/privacy/page.tsx"]');
+    expect(source).toContain('"lib/site-copy.ts"');
     expect(source).toContain('"README.md"');
     expect(source).toContain('"DRAFT:"');
   });

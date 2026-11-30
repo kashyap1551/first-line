@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 import { POST } from "../app/api/answer/route";
+import { cookieValue } from "../lib/access";
 import { callGroq } from "../lib/groq";
 
 // The real /api/answer route with a fake AI (lib/groq is replaced), no network.
@@ -30,11 +31,15 @@ const aiReply = (fields: object) =>
     ...fields,
   });
 
+// These requests pass the access gate (Step 37) with an invented code; the gate
+// itself is tested in tests/access-gate.test.tsx.
+const INVENTED_CODE = "invented-gate-code-for-api-tests";
+
 async function post(question: string) {
   const response = await POST(
     new Request("http://localhost/api/answer", {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", cookie: `firstline_access=${cookieValue(INVENTED_CODE)}` },
       body: JSON.stringify({ question }),
     }),
   );
@@ -45,6 +50,7 @@ let errorLog: MockInstance<typeof console.error>;
 let infoLogs: MockInstance[];
 beforeEach(() => {
   vi.stubEnv("AI_ENABLED", "true");
+  vi.stubEnv("DEMO_ACCESS_CODE", INVENTED_CODE);
   errorLog = vi.spyOn(console, "error").mockImplementation(() => {});
   infoLogs = (["log", "info", "warn", "debug"] as const).map((m) =>
     vi.spyOn(console, m).mockImplementation(() => {}),

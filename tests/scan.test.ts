@@ -14,6 +14,14 @@ const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), "..", "scripts", "s
 const FAKE_KEY = ["gsk", "_"].join("") + "Ab3".repeat(8);
 // An invented held-out question, never one from the real held-out file.
 const INVENTED_QUESTION = "Can my pet llama sign Tallyfox invoices on my behalf?";
+// An invented access code, never a real one (Step 37).
+const INVENTED_CODE = "invented-scan-access-code-0001";
+
+/** A .env.local in the test repo, kept out of git by .gitignore (like the real one). */
+function writeEnvLocal(content: string) {
+  commit({ ".gitignore": ".env.local\n" }, "ignore .env.local");
+  writeFileSync(join(repo, ".env.local"), content);
+}
 
 let root: string;
 let repo: string;
@@ -113,5 +121,58 @@ describe("npm run scan", () => {
     expect(out).toContain("1 commit not yet on origin/main");
     expect(out).toContain("key-shaped text: none");
     expect(code).toBe(0);
+  });
+});
+
+describe("npm run scan: the access code (Step 37)", () => {
+  it("scan: the access code from .env.local in a tracked file is found (file name only, never the code)", () => {
+    writeEnvLocal(`GROQ_API_KEY=not-a-real-key\nDEMO_ACCESS_CODE=${INVENTED_CODE}\nAI_ENABLED=true\n`);
+    commit({ "docs/notes.md": `The code is ${INVENTED_CODE} for now.\n` });
+    const { code, out } = scan();
+    expect(code).toBe(1);
+    expect(out).toContain("access code: found in: docs/notes.md");
+    expect(out).toContain("Scan FAILED.");
+    expect(out).not.toContain(INVENTED_CODE);
+  });
+
+  it("scan: the access code in an unpushed commit is found even after a later commit removed it", () => {
+    writeEnvLocal(`DEMO_ACCESS_CODE=${INVENTED_CODE}\n`);
+    commit({ "lib/c.ts": `export const c = "${INVENTED_CODE}";\n` }, "add");
+    commit({ "lib/c.ts": "export const c = \"\";\n" }, "remove again");
+    const { code, out } = scan();
+    expect(code).toBe(1);
+    expect(out).toContain("access code: found in: lib/c.ts");
+    expect(out).not.toContain(INVENTED_CODE);
+  });
+
+  it("scan: a quoted access code in .env.local is found too", () => {
+    writeEnvLocal(`export DEMO_ACCESS_CODE="${INVENTED_CODE}"\n`);
+    commit({ "README.md": `# Test repo\n${INVENTED_CODE}\n` });
+    const { code, out } = scan();
+    expect(code).toBe(1);
+    expect(out).toContain("access code: found in: README.md");
+    expect(out).not.toContain(INVENTED_CODE);
+  });
+
+  it("scan: the access code in no tracked file and no unpushed commit passes", () => {
+    writeEnvLocal(`DEMO_ACCESS_CODE=${INVENTED_CODE}\n`);
+    const { code, out } = scan();
+    expect(code).toBe(0);
+    expect(out).toMatch(/access code: none \(checked in \d+ tracked files and \d+ commits\)/);
+    expect(out).toContain("Scan passed.");
+    expect(out).not.toContain(INVENTED_CODE);
+  });
+
+  it("scan: no DEMO_ACCESS_CODE in .env.local means the access-code check is skipped", () => {
+    writeEnvLocal("GROQ_API_KEY=not-a-real-key\n");
+    const { code, out } = scan();
+    expect(code).toBe(0);
+    expect(out).toContain("access code: not in .env.local: skipped");
+  });
+
+  it("scan: no .env.local at all means the access-code check is skipped", () => {
+    const { code, out } = scan();
+    expect(code).toBe(0);
+    expect(out).toContain("access code: not in .env.local: skipped");
   });
 });
