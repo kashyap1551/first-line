@@ -21,7 +21,7 @@ Tick every box before the site goes public.
 ## Steps
 
 1. **Launch check first.** Run `npm run check:launch`. It must pass. It fails while /impressum or /privacy still has its LEGAL_PLACEHOLDER marker, while the privacy text in `lib/site-copy.ts` still has any "[" placeholder (it lists them), or while README.md still starts with "DRAFT:". Don't go on until it passes.
-2. **Main must hold the code.** Vercel deploys the production branch, `main`. Since 30 Nov `main` holds everything up to `87dd211` (PR #4, `eval-counted`). The access gate, the legal pages and the deploy work are on `launch` (`git log --oneline main..launch` shows the list). Merge `launch` into `main` with a pull request, only after your "go", before deploying.
+2. **Main must hold the code.** Vercel deploys the production branch, `main`. Since 1 Dec `main` holds everything up to Steps 41–44 (PR #6, merge `a20190e`) and can be deployed as it is. The rest of the launch work is on `go-live` (Step 45 done, Step 40 next; `git log --oneline main..go-live` shows the list). It goes into `main` with a pull request, only after your "go", before step 6 (Deployment Protection off).
 3. **Run the checks on `main`:** `npm run check` must pass (tests, lint, type check, build).
 4. **Create the Vercel project** from the GitHub repo `first-line`, framework Next.js, production branch `main`. Check in the Vercel dashboard: the detected framework, the build command (`npm run build`) and the Node.js version.
 5. **Environment variables** (Vercel project settings → Environment Variables):
