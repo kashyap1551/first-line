@@ -16,15 +16,17 @@ const PRODUCTION =
 // and style-src 'self' 'unsafe-inline' without a nonce, because Next.js's own development tools
 // insert inline styles without one (a nonce would make browsers ignore 'unsafe-inline';
 // Chinmay's rule for this case, Step 43). Production keeps the nonce.
+// No upgrade-insecure-requests in development (Chinmay's decision, 1 Dec, Step 45): Safari's
+// engine doesn't exempt http://localhost from it, so the dev site wouldn't load in Safari.
 const DEVELOPMENT =
-  "default-src 'self'; script-src 'self' 'nonce-AbC123+/xyz=' 'strict-dynamic' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests";
+  "default-src 'self'; script-src 'self' 'nonce-AbC123+/xyz=' 'strict-dynamic' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
 
 describe("the Content Security Policy text", () => {
   it("production: exactly the agreed policy with the nonce in script-src and style-src", () => {
     expect(contentSecurityPolicy(N, false)).toBe(PRODUCTION);
   });
 
-  it("development: 'unsafe-eval' in script-src, and inline styles allowed without a nonce", () => {
+  it("development: 'unsafe-eval' in script-src, inline styles allowed without a nonce, and no upgrade-insecure-requests", () => {
     expect(contentSecurityPolicy(N, true)).toBe(DEVELOPMENT);
   });
 
@@ -84,10 +86,11 @@ describe("proxy.ts sets the policy on every page response", () => {
     expect(nonceOf(through("/team"))).not.toBe(nonceOf(through("/team")));
   });
 
-  it("in development the policy also has 'unsafe-eval'", () => {
+  it("in development the policy also has 'unsafe-eval', and no upgrade-insecure-requests (Step 45)", () => {
     vi.stubEnv("NODE_ENV", "development");
     const policy = through("/impressum").headers.get("content-security-policy") ?? "";
     expect(policy).toMatch(/^default-src 'self'; script-src 'self' 'nonce-[A-Za-z0-9+/=]+' 'strict-dynamic' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; /);
+    expect(policy).toMatch(/; frame-ancestors 'none'$/);
   });
 });
 
