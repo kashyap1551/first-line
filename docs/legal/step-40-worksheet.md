@@ -1,6 +1,8 @@
 # Step 40 worksheet: the 5 privacy placeholders
 
-For Chinmay (1 Dec 2026, Step 48). Not legal advice. Nothing here is on the site yet: `PRIVACY` in `lib/site-copy.ts` and the privacy page are unchanged until Step 40.
+For Chinmay (1 Dec 2026, Step 48). Not legal advice.
+
+**Step 40 is done (1 Dec).** The final text of each placeholder, in Chinmay's wording, is in the "Done 1 Dec:" line under it, and is on the page (`PRIVACY` in `lib/site-copy.ts`, pinned in `tests/site-pages.test.tsx`). The ready sentences below are kept as a record of the draft options; their "(to confirm: …)" blanks were never filled, because Chinmay wrote the final wording himself.
 
 How to use it: for each placeholder, check the facts where it says, then pick (or adapt) one of the ready sentences, delete every "(to confirm)" once the fact is checked, and give the final wording to Claude in Step 40. The ready sentences use only what [privacy-facts.md](privacy-facts.md) and [../deploy-checklist.md](../deploy-checklist.md) already say. They must not contain "[" or "]", or `npm run check:launch` keeps failing.
 
@@ -13,7 +15,9 @@ The dashboards change over time, so where the exact clicks aren't known for sure
 **Placeholder now** (end of the "Groq, for the AI answer" bullet under "Where it goes"):
 > [What Groq keeps even with Zero Data Retention on: from Groq settings]
 
-Found 1 Dec: pending (live check 18: Groq console, Zero Data Retention still on, and what Groq keeps anyway).
+Found 1 Dec (live check 18, checked by Claude in Chrome, read-only): Groq console, Settings → Data Controls (an organisation setting, so it covers every project): "Inference APIs ZDR" Enabled; "Global ZDR" Disabled; Batch and Fine-tuning storage On (FirstLine uses neither). Groq's page "Your Data in GroqCloud" (https://console.groq.com/docs/your-data): usage metadata is always kept and never contains inputs or outputs; with ZDR on, inputs and outputs are not kept for reliability and abuse monitoring (otherwise up to 30 days); any kept data is in Google Cloud in the US.
+
+**Done 1 Dec:** the old sentence "Zero Data Retention is turned on for this project at Groq." and the placeholder are replaced by: "Zero Data Retention is switched on for our AI requests, so Groq doesn't keep your question or the answer. Groq still keeps usage records (how much the service was used), which never contain your question or the answer." The bullet still ends with "Groq may process requests outside the EU, and any data it keeps is stored in the US."
 
 **Where to find the answer:**
 1. Check in the Groq console: the `first-line` project's settings, the data controls / Zero Data Retention setting. Confirm it is still on (Chinmay's record: turned on 27 Nov 2026).
@@ -33,6 +37,8 @@ Found 1 Dec: pending (live check 18: Groq console, Zero Data Retention still on,
 > [Confirm in Vercel settings that the host adds no cookies of its own]
 
 Found 1 Dec: confirmed by Chinmay. The only cookie on the live site is `firstline_access`, the site's own. Vercel adds none.
+
+**Done 1 Dec:** placeholder deleted. The bullet already says "One cookie only".
 
 **Where to find the answer:**
 1. Check in the Vercel dashboard that the toolbar, Web Analytics and Speed Insights are off for production (the checklist box "Web Analytics, Speed Insights and the toolbar are off for production, and Vercel adds no cookies of its own").
@@ -54,6 +60,8 @@ Found 1 Dec: confirmed by Chinmay. The only cookie on the live site is `firstlin
 
 Found 1 Dec: "Not Enabled" in the Vercel dashboard (confirmed by Chinmay). Network check confirmed by Chinmay on 1 Dec: no requests to other sites, and none to /_vercel/ (where Vercel's analytics scripts would load).
 
+**Done 1 Dec:** placeholder deleted. The bullet already says "No analytics or tracking. The pages load no outside scripts."
+
 **Where to find the answer:**
 1. Check in the Vercel dashboard: the project's Analytics and Speed Insights pages. Both must be off for production (deploy checklist, "Before going live").
 2. Then on the live site: Developer Tools → Network tab, reload a page. No request should go to another site (the policy blocks outside scripts anyway), and none should look like an analytics or speed report (to confirm what Vercel's requests look like, if they appear).
@@ -69,11 +77,13 @@ Found 1 Dec: "Not Enabled" in the Vercel dashboard (confirmed by Chinmay). Netwo
 **Placeholder now** (the whole text of the section "Logs kept by the host"):
 > [from Vercel settings]
 
-Found 1 Dec: Vercel Hobby keeps runtime logs for 1 hour and Observability data for 12 hours (from Vercel's docs, to confirm). Retention stays "1 hour (from Vercel's docs, to confirm)", pending live check 17b (the longest log time range on Hobby).
+Found 1 Dec: Vercel Hobby keeps runtime logs for 1 hour (from Vercel's docs; confirmed by live check 17b: in Vercel Logs on Hobby the longest time range is "Last hour"; 12 hours and 1 day need Pro, longer needs Observability Plus; the log list shows page addresses and a Vercel system line, no visitor text). Observability data for 12 hours is from Vercel's docs only, not checked, and not on the page.
 
 Fields (live check 17, confirmed by Chinmay on 1 Dec): a Vercel log entry for `POST /api/answer` shows host, request ID, status, duration, user agent, function, time to first byte, start type, peak memory, and region (Frankfurt, fra1). It does not show the question, the answer or an IP address. The question text is not in the host's log, and our code keeps that true: `tests/no-visitor-logging.test.ts` fails if any path logs what a visitor types (Step 51).
 
 **Note for the wording:** the host necessarily processes the visitor's IP address to deliver the page, so the privacy page must not claim the IP is never recorded. The panel not showing an IP doesn't prove Vercel never records one.
+
+**Done 1 Dec:** "Vercel, our host, logs each request: the time, the page address, the result, and browser details (which browser and operating system). On our plan, these logs are kept for 1 hour. Your question and the answer are not in them. Like any web host, Vercel uses your IP address to send you the pages. When the AI can't be reached, our server adds one line to the same logs with only the type of error and its status code, never your question or the answer." The "What we don't do" bullet is shortened to "Our code never logs your question.", so the error-log sentence isn't said twice (Chinmay's decision).
 
 **Where to find the answer:**
 1. Check in the Vercel dashboard: the project's logs (runtime logs), and what each request's log entry shows (for example IP address, browser details, page address, time).
@@ -92,7 +102,9 @@ Fields (live check 17, confirmed by Chinmay on 1 Dec): a Vercel log entry for `P
 **Placeholder now** (the whole text of the section "Sending data outside the EU"):
 > [legal basis for transfers to the US by Vercel and Groq: from their terms, Step 39]
 
-Found 1 Dec: Vercel is certified under the EU-US Data Privacy Framework, and its DPA includes Standard Contractual Clauses (to confirm). Groq's DPA, part of its Services Agreement since 15 Oct 2025, includes the EU Standard Contractual Clauses (to confirm).
+Found 1 Dec: Vercel says it is certified under the EU-US Data Privacy Framework and relies on the EU standard contractual clauses and the UK Addendum (https://vercel.com/kb/guide/is-vercel-certified-under-dpf). Groq's DPA, part of its Services Agreement since 15 Oct 2025, includes the EU standard contractual clauses; Groq's page "Your Data in GroqCloud" (https://console.groq.com/docs/your-data) says customers can rely on standard contractual clauses for transfers. The server code runs in `fra1` (Frankfurt), set in the Vercel dashboard.
+
+**Done 1 Dec:** "The server code that answers your question runs in Frankfurt, Germany. Vercel is a US company and may still handle data in the US; for this it relies on the EU-US Data Privacy Framework and the EU's standard contractual clauses. Groq may handle your question outside the EU, including in the US; for this it relies on the EU's standard contractual clauses." Whether these mechanisms are enough is a legal judgement the page doesn't make; it only states what Vercel and Groq name.
 
 **Where to find the answer:**
 1. Vercel's and Groq's terms, privacy policies and data processing agreements (DPA): which transfer mechanism each one names for data going to the US, for example the EU-US Data Privacy Framework or standard contractual clauses (deploy checklist, "Before going live").
@@ -111,3 +123,4 @@ Found 1 Dec: Vercel is certified under the EU-US Data Privacy Framework, and its
 
 - `npm run check:launch` must then find no "[" in the privacy text, and Step 40 also removes the LEGAL_PLACEHOLDER marker from `app/privacy/page.tsx`.
 - Step 40 also updates the pinned text in `tests/site-pages.test.tsx` and needs Chinmay's final read of the whole page.
+- Done 1 Dec (Step 40): no "[" left, the marker removed, `npm run check:launch` passes, the pinned text updated (plus a test that no "[" is left and one that runs the real `npm run check:launch`). Still to come: Chinmay's final read of the whole page, before the `go-live` → `main` pull request.
