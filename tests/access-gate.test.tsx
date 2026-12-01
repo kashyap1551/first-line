@@ -398,9 +398,12 @@ describe("9. every page has noindex", () => {
   );
 
   it("9. every response also carries X-Robots-Tag: noindex, nofollow", async () => {
-    expect(await nextConfig.headers?.()).toEqual([
-      { source: "/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
-    ]);
+    // Since Step 43 the same rule also carries the security headers (pinned in full in
+    // tests/security-headers.test.ts); here only the noindex header is checked.
+    const rules = (await nextConfig.headers?.()) ?? [];
+    expect(rules).toHaveLength(1);
+    expect(rules[0].source).toBe("/:path*");
+    expect(rules[0].headers).toContainEqual({ key: "X-Robots-Tag", value: "noindex, nofollow" });
   });
 });
 

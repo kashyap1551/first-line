@@ -202,7 +202,9 @@ export function ChatWidget({ titles }: { titles: Record<string, string> }) {
           role="log"
           aria-label="Conversation"
           aria-live="polite"
-          className="flex min-h-48 flex-1 flex-col gap-3 overflow-y-auto p-4 max-lg:max-h-[60vh]"
+          // Reachable with Tab, so a keyboard user can scroll a long conversation (Step 42b).
+          tabIndex={0}
+          className="flex min-h-48 flex-1 flex-col gap-3 overflow-y-auto p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 max-lg:max-h-[60vh]"
         >
           {!loaded && <p className="text-sm text-zinc-500">{UI.loading}</p>}
           {loaded && list.length === 0 && !waiting && (

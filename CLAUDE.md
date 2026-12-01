@@ -10,6 +10,7 @@ Read `docs/SPEC.md` and `docs/PRD.md` before doing anything.
 - Before every push: npm run scan (it also runs automatically through .githooks/pre-push). Stop if anything is found.
 - Before every commit: npm run check must pass.
 - Commit only when all tests pass. Never push or merge without my explicit "go".
+- Before every merge to main: npm run e2e must pass.
 - Report in plain words; I'm a business student, not a coder.
 - Mac: sed -i needs a backup suffix; no timeout command; zsh doesn't split unquoted lists; gh is not installed.
 - AI only reads text and writes wording; plain code decides and counts.
@@ -18,3 +19,4 @@ Read `docs/SPEC.md` and `docs/PRD.md` before doing anything.
 ## Commands
 - `npm test` runs the tests.
 - `npm run lint` checks code style.
+- `npm run e2e` builds the site and runs the browser tests (Playwright, Chromium, no real AI calls). Not part of `npm run check`.
