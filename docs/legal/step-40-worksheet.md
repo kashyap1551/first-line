@@ -13,6 +13,8 @@ The dashboards change over time, so where the exact clicks aren't known for sure
 **Placeholder now** (end of the "Groq, for the AI answer" bullet under "Where it goes"):
 > [What Groq keeps even with Zero Data Retention on: from Groq settings]
 
+Found 1 Dec: pending (live check 18: Groq console, Zero Data Retention still on, and what Groq keeps anyway).
+
 **Where to find the answer:**
 1. Check in the Groq console: the `first-line` project's settings, the data controls / Zero Data Retention setting. Confirm it is still on (Chinmay's record: turned on 27 Nov 2026).
 2. Groq's own documents: its privacy policy and its page about data retention for GroqCloud. Look for what is kept even with Zero Data Retention on (usage counts, request details, abuse-monitoring records) and for how long.
@@ -29,6 +31,8 @@ The dashboards change over time, so where the exact clicks aren't known for sure
 
 **Placeholder now** (end of the "One cookie only" bullet under "What we don't do"):
 > [Confirm in Vercel settings that the host adds no cookies of its own]
+
+Found 1 Dec: confirmed by Chinmay. The only cookie on the live site is `firstline_access`, the site's own. Vercel adds none.
 
 **Where to find the answer:**
 1. Check in the Vercel dashboard that the toolbar, Web Analytics and Speed Insights are off for production (the checklist box "Web Analytics, Speed Insights and the toolbar are off for production, and Vercel adds no cookies of its own").
@@ -48,6 +52,8 @@ The dashboards change over time, so where the exact clicks aren't known for sure
 **Placeholder now** (end of the "No analytics or tracking" bullet under "What we don't do"):
 > [Confirm in Vercel settings that Web Analytics and Speed Insights are off]
 
+Found 1 Dec: "Not Enabled" in the Vercel dashboard (confirmed by Chinmay). The network check is pending (live check 15).
+
 **Where to find the answer:**
 1. Check in the Vercel dashboard: the project's Analytics and Speed Insights pages. Both must be off for production (deploy checklist, "Before going live").
 2. Then on the live site: Developer Tools → Network tab, reload a page. No request should go to another site (the policy blocks outside scripts anyway), and none should look like an analytics or speed report (to confirm what Vercel's requests look like, if they appear).
@@ -62,6 +68,8 @@ The dashboards change over time, so where the exact clicks aren't known for sure
 
 **Placeholder now** (the whole text of the section "Logs kept by the host"):
 > [from Vercel settings]
+
+Found 1 Dec: Vercel Hobby keeps runtime logs for 1 hour and Observability data for 12 hours (from Vercel's docs, to confirm). The list of fields is pending (live check 17).
 
 **Where to find the answer:**
 1. Check in the Vercel dashboard: the project's logs (runtime logs), and what each request's log entry shows (for example IP address, browser details, page address, time).
@@ -79,6 +87,8 @@ The dashboards change over time, so where the exact clicks aren't known for sure
 
 **Placeholder now** (the whole text of the section "Sending data outside the EU"):
 > [legal basis for transfers to the US by Vercel and Groq: from their terms, Step 39]
+
+Found 1 Dec: Vercel is certified under the EU-US Data Privacy Framework, and its DPA includes Standard Contractual Clauses (to confirm). Groq's DPA, part of its Services Agreement since 15 Oct 2025, includes the EU Standard Contractual Clauses (to confirm).
 
 **Where to find the answer:**
 1. Vercel's and Groq's terms, privacy policies and data processing agreements (DPA): which transfer mechanism each one names for data going to the US, for example the EU-US Data Privacy Framework or standard contractual clauses (deploy checklist, "Before going live").

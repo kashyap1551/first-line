@@ -14,14 +14,34 @@
 9. **Step 45 is done** on `go-live` (1 Dec), not merged. Chinmay's decision (1 Dec): in development only (`npm run dev`), the Content Security Policy leaves out `upgrade-insecure-requests`, so the site works in Safari on `http://localhost`; production is unchanged (`2fc3dae`). Checked by hand with Playwright's WebKit against `npm run dev` (invented code, fake key; desktop and iPhone 13): gate, code, /demo "I want a refund", /team, /team/billing, no console errors and no policy blocks. The deploy checklist has a Safari check after the deploy.
 10. **Step 47 is done** on `go-live` (1 Dec), not merged. The deploy checklist now has the real order at the top of "Steps", and step 1 (`npm run check:launch`) must pass before step 6 (Deployment Protection off) and before anyone gets the code; steps 4 and 5 may be done earlier (DECISIONS 2026-12-01, Step 47). Fresh-clone check passed (a new clone of `go-live` at `623779b` outside the repo, no `.env.local`): `npm ci`, `npm run check`, `npx playwright install chromium` and `npm run e2e` all pass; `next start` with no environment variables shows the gate with "The demo is closed right now.", /impressum and /privacy open, and `POST /api/answer` gives 401. So the repo doesn't depend on anything only on Chinmay's Mac. **Waiting for Chinmay:** the browser tests on GitHub. The proposed workflow is [docs/ci/check.yml.proposed](ci/check.yml.proposed), with paste steps in [docs/ci/README.md](ci/README.md) (Chinmay pastes it into `.github/workflows/check.yml` on github.com). The README "How it's tested" draft was approved and added in Step 48.
 11. **Step 48 is done** on `go-live` (1 Dec), not merged. The README section "How it's tested" (approved by Chinmay on 1 Dec) is added right after "How it's measured"; no other README wording changed and no test needed changing. The Step 40 worksheet [docs/legal/step-40-worksheet.md](legal/step-40-worksheet.md) exists (the 5 placeholders, where to find each answer, ready sentences with "(to confirm)") and **waits for Chinmay's dashboard checks**.
-12. **Next steps:**
-   - **Step 39 (next):** Chinmay's Vercel setup, in [docs/deploy-checklist.md](deploy-checklist.md): step 4 (create the Vercel project from `main`, with Vercel's Deployment Protection left ON), step 5 (the environment variables `GROQ_API_KEY`, `AI_ENABLED` and `DEMO_ACCESS_CODE`, which Chinmay types himself, never in a chat, file or commit), and the open boxes under "Before going live" (the Vercel and Groq facts, including the legal basis for sending data to the US). Steps 2 and 3 are already met (`main` at `a20190e` passed its checks); step 1 and step 6 (Deployment Protection off) wait for Step 40 and the `go-live` pull request.
-   - **Step 40 (on `go-live`):** with the answers from the worksheet ([docs/legal/step-40-worksheet.md](legal/step-40-worksheet.md)), fill the 5 placeholders in `PRIVACY` (`lib/site-copy.ts`) and update the pinned text in `tests/site-pages.test.tsx`; Chinmay's final read of the privacy page; remove the LEGAL_PLACEHOLDER marker from `app/privacy/page.tsx` so `npm run check:launch` passes; merge `go-live` into `main` with a pull request (Chinmay's go; `npm run e2e` must pass first); Deployment Protection off; the after-deploy checks in the checklist.
-   - **E2E follow-ups:** adding `npm run e2e` to GitHub's checks (proposed file ready, Step 47; Chinmay pastes it on github.com); optionally, an https E2E server so WebKit (Safari) can run in the suite.
+12. **Next steps, in this order** (Chinmay, 1 Dec; see "Live deploy (1 Dec 2026)" below):
+   1. Live checks 15–18 (listed under "Still to check live" below).
+   2. Chinmay pastes [docs/ci/check.yml.proposed](ci/check.yml.proposed) into `.github/workflows/check.yml` on github.com (steps in [docs/ci/README.md](ci/README.md)).
+   3. **Step 40** (on `go-live`): with the answers from the worksheet ([docs/legal/step-40-worksheet.md](legal/step-40-worksheet.md)), fill the 5 placeholders in `PRIVACY` (`lib/site-copy.ts`) and update the pinned text in `tests/site-pages.test.tsx`; Chinmay's final read of the privacy page; remove the LEGAL_PLACEHOLDER marker from `app/privacy/page.tsx` so `npm run check:launch` passes.
+   4. The `go-live` → `main` pull request (Chinmay's go; `npm run e2e` must pass first).
+   5. Safari on the Mac and on an iPhone (deploy checklist, step 8, "Safari check").
+   6. Share the link.
+   - Also open: optionally, an https E2E server so WebKit (Safari) can run in the suite.
    - Still open, not blocking: Chinmay's hand scoring of both counted runs, with `npm run handscore -- --report <json> [--summary]`. Worksheets: `docs/evals/2026-11-29-counted-1-handscore.md` (27 answered cases) and `docs/evals/2026-11-30-counted-2-handscore.md` (26 answered cases). Scores go in `evals/hand-scores/` (Chinmay's only).
 
+## Live deploy (1 Dec 2026)
+Done by Chinmay in the Vercel dashboard, not in code. Variable names only here, never values.
+- **Project:** Vercel project "first-line", Hobby plan. Production URL: https://first-line-sand.vercel.app. It deploys from `main` (`a20190e`). `go-live` is not live.
+- **Production environment variables:** `AI_ENABLED` (= `true`), `DEMO_ACCESS_CODE` (Secret), `GROQ_API_KEY` (Secret; the Groq key is named "firstline-vercel" in the Groq project "first-line"). The access code is kept only in Chinmay's Passwords app.
+- **Function region:** `fra1` (Frankfurt). Set in the dashboard only, not in the repo. Chinmay redeployed after changing it.
+- **Fluid Compute:** enabled.
+- **Web Analytics and Speed Insights:** "Not Enabled" in the dashboard.
+- **Build log:** 2 warnings, not looked at yet.
+- **Live checks passed on 1 Dec** (Chrome, private window): the production URL opens without a Vercel login and shows the gate; the access code lets Chinmay in; a refund question is handed to the team; the PayPal question gets an AI answer with a quote; the only cookie is `firstline_access`.
+- **Still to check live:**
+  - (15) No requests to other sites.
+  - (16) Security headers on the page response, and no red Console errors.
+  - (17) Which kinds of fields the Vercel Logs tab shows for `/api/answer`.
+  - (18) Groq console: Zero Data Retention still on, and what Groq keeps anyway.
+- **Open question for Chinmay, no action now:** should the `fra1` region also be pinned in the repo (`vercel.json`) so it can't change without anyone noticing?
+
 ## Where we stopped
-- **Date:** 2026-12-01 (after Step 48: README "How it's tested", Step 40 worksheet; branch `go-live`)
+- **Date:** 2026-12-01, session closed (Step 49: the live deploy state recorded; branch `go-live`, not merged; production runs `main` at `a20190e`)
 - **On `go-live` after Step 45:** `npm run check` passes (761 tests + 2 expected failures, C16 and C22); `npm run e2e` passes (61 tests, about 13 s). On `main` at `a20190e` before branching: both passed, the same numbers.
 - **Earlier branch `launch`** (merged into `main` by PR #5 as `1f7276d`), made from `main` at `6569dbd` (the merge of PR #4, which brought in everything up to `87dd211`). On `main` after the merge: `npm run check` passed (632 tests + 2 expected failures, C16 and C22). `main` matches `origin/main`. On `launch` after Step 37 (`2ab0742` gate, `ad40600` scan, then docs): `npm run check` passes (727 tests + 2 expected failures, C16 and C22). After Step 38 (`6dc711f` trimming, `dd9be04` README, `2e9f07f` legal pages, then docs): `npm run check` passes (749 tests + 2 expected failures, C16 and C22); `npm run check:launch` fails only on `app/privacy/page.tsx`.
 - **On `quality` after Step 44** (merged into `main` by PR #6 as `a20190e`): `npm run check` passes (761 tests + 2 expected failures, C16 and C22); `npm run e2e` passes (61 tests, Chromium, no expected failures; about 14 s). Step 41: 29 E2E tests; Step 42: 48; Step 42b: 49; Step 43: 58. On `main` at `1f7276d` before branching: `npm run check` passed.
