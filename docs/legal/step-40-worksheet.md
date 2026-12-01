@@ -52,7 +52,7 @@ Found 1 Dec: confirmed by Chinmay. The only cookie on the live site is `firstlin
 **Placeholder now** (end of the "No analytics or tracking" bullet under "What we don't do"):
 > [Confirm in Vercel settings that Web Analytics and Speed Insights are off]
 
-Found 1 Dec: "Not Enabled" in the Vercel dashboard (confirmed by Chinmay). The network check is pending (live check 15).
+Found 1 Dec: "Not Enabled" in the Vercel dashboard (confirmed by Chinmay). Network check confirmed by Chinmay on 1 Dec: no requests to other sites, and none to /_vercel/ (where Vercel's analytics scripts would load).
 
 **Where to find the answer:**
 1. Check in the Vercel dashboard: the project's Analytics and Speed Insights pages. Both must be off for production (deploy checklist, "Before going live").
@@ -69,7 +69,11 @@ Found 1 Dec: "Not Enabled" in the Vercel dashboard (confirmed by Chinmay). The n
 **Placeholder now** (the whole text of the section "Logs kept by the host"):
 > [from Vercel settings]
 
-Found 1 Dec: Vercel Hobby keeps runtime logs for 1 hour and Observability data for 12 hours (from Vercel's docs, to confirm). The list of fields is pending (live check 17).
+Found 1 Dec: Vercel Hobby keeps runtime logs for 1 hour and Observability data for 12 hours (from Vercel's docs, to confirm). Retention stays "1 hour (from Vercel's docs, to confirm)", pending live check 17b (the longest log time range on Hobby).
+
+Fields (live check 17, confirmed by Chinmay on 1 Dec): a Vercel log entry for `POST /api/answer` shows host, request ID, status, duration, user agent, function, time to first byte, start type, peak memory, and region (Frankfurt, fra1). It does not show the question, the answer or an IP address. The question text is not in the host's log, and our code keeps that true: `tests/no-visitor-logging.test.ts` fails if any path logs what a visitor types (Step 51).
+
+**Note for the wording:** the host necessarily processes the visitor's IP address to deliver the page, so the privacy page must not claim the IP is never recorded. The panel not showing an IP doesn't prove Vercel never records one.
 
 **Where to find the answer:**
 1. Check in the Vercel dashboard: the project's logs (runtime logs), and what each request's log entry shows (for example IP address, browser details, page address, time).

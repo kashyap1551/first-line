@@ -4,7 +4,7 @@ A read-only review of the `quality` branch after the security headers (commit `c
 
 ## Summary
 
-No high-severity findings. One medium finding (cost and availability abuse by someone who has the code) and four low ones. Everything else checked out.
+No high-severity findings. One medium finding (cost and availability abuse by someone who has the code) and four low ones. Everything else checked out. A fifth low one was added on 1 Dec (Step 51: the scan can't check for the live access code).
 
 | Severity | What could happen | How likely for this invite-only demo | Fix options | Needs Chinmay's decision? |
 |---|---|---|---|---|
@@ -13,6 +13,7 @@ No high-severity findings. One medium finding (cost and availability abuse by so
 | Low | **No limit on wrong codes** at `/access/enter`. With a truly random code, guessing is hopeless; with a made-up phrase it is much easier. | Very low with a random code. | (1) Use a random code: 20+ random characters, or 5 random words from a word list (no code change). (2) A Vercel firewall rate-limit rule on `/access/enter` (low effort). | Decided 30 Nov: the real code is the strong password the Passwords app suggests (random, about 20 characters); never a made-up phrase, never the E2E code in `e2e/env.ts`. |
 | Low | **A customer steers the AI** (prompt injection) into writing a misleading answer, as long as it cites one of the 3 given articles and copies a real sentence from it. Only the person asking sees it, in their own browser (it could still be screenshotted). | Low: only harms the asker's own view. | (1) Accept: the code already stops the worst cases (see the notes for g). (2) More checks on the answer text, e.g. a length cap or rejecting web addresses and numbers that aren't in the article (medium effort). | Decided 30 Nov: accepted (a second code check after the AI is already in the README's next steps). |
 | Low | **Same-site subdomains** (only if the site moves to a subdomain of chinmaykashyap.com): any other subdomain counts as the "same site", so a page there could make a visitor's browser call `/api/answer` with their cookie (it still couldn't read the reply). On `*.vercel.app` this can't happen. | Very low: Chinmay controls his own subdomains. | (1) Keep no untrusted pages on other subdomains. (2) Cookie `SameSite=Strict` (low effort, but a visitor arriving from a link in an email would see the gate once more). | Decided 30 Nov: accepted (only Chinmay's own subdomains of chinmaykashyap.com). |
+| Low (added 1 Dec) | **The scan can't check for the live access code.** By rule the live code is only in Vercel and the Passwords app, not in `.env.local`, so `npm run scan` has nothing to compare against and can't catch the real code being pasted into a file or commit. | Very low: the code is a long random password that is never pasted anywhere. | (1) Accept. If the code ever leaks: change it in Vercel and redeploy (checklist step 9). | Decided 1 Dec, accepted. |
 | Info | Public build files (`/_next/static`, downloadable without the code) contain only the browser code and the approved on-screen wording. No key, no variable names, no AI instructions, no help-centre text, no eval or held-out questions. | – | – | No |
 | Info | Git history (74 commits, every branch): no key-shaped text, no `.env` file ever committed. | – | – | No |
 | Info | The gate: only the legal pages, the gate itself, Next.js's own files, the favicon and the five leftover `.svg` files in `public/` open without the code. Redirects after the code always stay on this site. | – | Optional tidy-up: delete the five unused `.svg` files. | Decided 30 Nov: the five files deleted (Step 44); the gate's path rule unchanged. |
@@ -111,7 +112,7 @@ The site's code has exactly one log line: `console.error("ai_call_failed", facts
 
 ### Other things noticed
 - **The invented E2E code** in `e2e/env.ts` is public in the repo on purpose. Never use it as the real code.
-- **The real code is probably only in Vercel:** `npm run scan` can only check for the access code if it is also in `.env.local`, which it isn't on this Mac. So the scan can't catch the real code being pasted into a file.
+- **The real code is probably only in Vercel:** `npm run scan` can only check for the access code if it is also in `.env.local`, which it isn't on this Mac. So the scan can't catch the real code being pasted into a file. (Now a low finding in the table, decided 1 Dec: accepted.)
 - **GitHub visibility not checked:** whether the GitHub repository is public wasn't checked (no GitHub tool on this Mac, and no outside requests were made). If it is public, the AI instructions, the help centre and the eval questions are public there anyway; the held-out questions are not in the repo.
 - **A proxy-bypass bug class:** older Next.js versions had a bug that let a crafted request skip the proxy (middleware). This project's version, 16.4.6, is newer than that fix, and `/api/answer` checks the cookie itself anyway.
 - **Shared browsers:** the conversation is kept in the visitor's own browser (localStorage). Anyone using the same browser profile can see it. The privacy page already says this, and "Clear demo data" deletes it.
