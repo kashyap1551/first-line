@@ -107,7 +107,7 @@ describe("/privacy (draft wording approved by Chinmay on 30 Nov, Step 38; the 5 
     "Who is responsible",
     "Chinmay Ramesh Kashyap, for this private portfolio project. It is not a business.",
     "What this demo collects",
-    "Only the question you type into the chat. It can be up to 500 characters long. We don't ask for your name, your email address or anything else.",
+    'Only the question you type into the chat. It can be up to 500 characters long. We don\'t ask for your name, your email address or anything else. Like any website, the host also receives some technical details when you visit (see "Logs kept by the host" below).',
     "When you enter the access code, the site checks it and then forgets it. It is never stored.",
     "Please don't type personal information into the chat.",
     "Where it goes",
