@@ -1,6 +1,6 @@
 # Deploy checklist (internal, for Chinmay)
 
-Not for the public site. Follow the steps in order. Anything marked **check in the Vercel dashboard** can't be verified from this repo.
+Not for the public site. Follow the order at the top of "Steps" (the step numbers are names, not the order). Anything marked **check in the Vercel dashboard** can't be verified from this repo.
 
 ## Before going live
 
@@ -20,7 +20,19 @@ Tick every box before the site goes public.
 
 ## Steps
 
-1. **Launch check first.** Run `npm run check:launch`. It must pass. It fails while /impressum or /privacy still has its LEGAL_PLACEHOLDER marker, while the privacy text in `lib/site-copy.ts` still has any "[" placeholder (it lists them), or while README.md still starts with "DRAFT:". Don't go on until it passes.
+The real order (owner decision 1 Dec, Step 47):
+- create the project (4)
+- → check the Vercel and Groq facts ("Before going live")
+- → Step 40 (fill in the privacy page)
+- → the `go-live` pull request
+- → step 1 passes
+- → step 5 if not done yet
+- → step 6
+- → step 8
+
+Steps 2 and 3 are already met for `main` (1 Dec); run step 3 again after the `go-live` pull request. Step 7 is optional, any time after step 4.
+
+1. **Launch check.** Run `npm run check:launch` on `main`. It must pass before step 6 (Deployment Protection off) and before anyone gets the code. Steps 4 and 5 may be done earlier, while the site is still closed. It fails while /impressum or /privacy still has its LEGAL_PLACEHOLDER marker, while the privacy text in `lib/site-copy.ts` still has any "[" placeholder (it lists them), or while README.md still starts with "DRAFT:". It can only pass after Step 40, which needs facts from the Vercel dashboard (step 4).
 2. **Main must hold the code.** Vercel deploys the production branch, `main`. Since 1 Dec `main` holds everything up to Steps 41–44 (PR #6, merge `a20190e`) and can be deployed as it is. The rest of the launch work is on `go-live` (Step 45 done, Step 40 next; `git log --oneline main..go-live` shows the list). It goes into `main` with a pull request, only after your "go", before step 6 (Deployment Protection off).
 3. **Run the checks on `main`:** `npm run check` must pass (tests, lint, type check, build).
 4. **Create the Vercel project** from the GitHub repo `first-line`, framework Next.js, production branch `main`. Check in the Vercel dashboard: the detected framework, the build command (`npm run build`) and the Node.js version.
