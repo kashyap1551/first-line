@@ -1,6 +1,6 @@
 # Deploy checklist (internal, for Chinmay)
 
-Not for the public site. Follow the steps in order. Anything marked **check in the Vercel dashboard** can't be verified from this repo.
+Not for the public site. Follow the order at the top of "Steps" (the step numbers are names, not the order). Anything marked **check in the Vercel dashboard** can't be verified from this repo.
 
 ## Before going live
 
@@ -20,8 +20,20 @@ Tick every box before the site goes public.
 
 ## Steps
 
-1. **Launch check first.** Run `npm run check:launch`. It must pass. It fails while /impressum or /privacy still has its LEGAL_PLACEHOLDER marker, while the privacy text in `lib/site-copy.ts` still has any "[" placeholder (it lists them), or while README.md still starts with "DRAFT:". Don't go on until it passes.
-2. **Main must hold the code.** Vercel deploys the production branch, `main`. Since 30 Nov `main` holds everything up to `87dd211` (PR #4, `eval-counted`). The access gate, the legal pages and the deploy work are on `launch` (`git log --oneline main..launch` shows the list). Merge `launch` into `main` with a pull request, only after your "go", before deploying.
+The real order (owner decision 1 Dec, Step 47):
+- create the project (4)
+- → check the Vercel and Groq facts ("Before going live")
+- → Step 40 (fill in the privacy page)
+- → the `go-live` pull request
+- → step 1 passes
+- → step 5 if not done yet
+- → step 6
+- → step 8
+
+Steps 2 and 3 are already met for `main` (1 Dec); run step 3 again after the `go-live` pull request. Step 7 is optional, any time after step 4.
+
+1. **Launch check.** Run `npm run check:launch` on `main`. It must pass before step 6 (Deployment Protection off) and before anyone gets the code. Steps 4 and 5 may be done earlier, while the site is still closed. It fails while /impressum or /privacy still has its LEGAL_PLACEHOLDER marker, while the privacy text in `lib/site-copy.ts` still has any "[" placeholder (it lists them), or while README.md still starts with "DRAFT:". It can only pass after Step 40, which needs facts from the Vercel dashboard (step 4).
+2. **Main must hold the code.** Vercel deploys the production branch, `main`. Since 1 Dec `main` holds everything up to Steps 41–44 (PR #6, merge `a20190e`) and can be deployed as it is. The rest of the launch work is on `go-live` (Step 45 done, Step 40 next; `git log --oneline main..go-live` shows the list). It goes into `main` with a pull request, only after your "go", before step 6 (Deployment Protection off).
 3. **Run the checks on `main`:** `npm run check` must pass (tests, lint, type check, build).
 4. **Create the Vercel project** from the GitHub repo `first-line`, framework Next.js, production branch `main`. Check in the Vercel dashboard: the detected framework, the build command (`npm run build`) and the Node.js version.
 5. **Environment variables** (Vercel project settings → Environment Variables):
@@ -44,6 +56,7 @@ Tick every box before the site goes public.
    - Check the footer on a few pages: "FirstLine is a portfolio project by Chinmay Ramesh Kashyap. Tallyfox is an invented company. Nothing on this site is for sale. Not affiliated with FIRST LINE (firstline.cc). Impressum · Privacy", and Impressum and Privacy open the real pages (not "This page is being prepared.").
    - Glance at /team and /team/billing.
    - **Security headers (Step 43):** open the browser's developer tools → Network tab, reload a page and click the page's own request (the first row). Under "Response Headers" check: `Content-Security-Policy` starting with `default-src 'self'; script-src 'self' 'nonce-` (a different nonce on every reload), `X-Frame-Options: DENY`, and `Strict-Transport-Security` (Vercel adds this one itself; it is not in our code). Then the Console tab: no "Refused to…" messages. Expected and fine: Vercel's preview toolbar (vercel.live) is blocked by the policy, so it doesn't show; that's on purpose.
+   - **Safari check (Step 45):** on the Mac in Safari (and on an iPhone if you have one at hand), in a private window: the gate, the code, one hard-rule question in /demo ("I want a refund": the team message, no AI call), /team and /team/billing, and the footer's Impressum and Privacy links. Safari's console shows no "Refused to…" messages. To see the console: Safari → Settings → Advanced → tick "Show features for web developers", then Develop → Show JavaScript Console. Why: the automated tests run in Chrome only, and Safari's engine couldn't be tested past the gate on the local http server (Step 44).
 9. **To change the access code** (for example after sharing it too widely): set a new `DEMO_ACCESS_CODE` in Vercel and redeploy. Again the Passwords app's suggested strong password, typed by you: never a made-up phrase, never the E2E code in `e2e/env.ts`. Every old cookie stops working at once, so everyone must type the new code. To close the site completely, delete the variable and redeploy.
 10. **To pause the demo:** set `AI_ENABLED` to `false` in Vercel and redeploy. The widget then says "The demo is paused right now." and no AI call is made.
 11. **The real usage ceiling is Groq, not the widget.** The 20-questions-per-browser cap is only a soft cap (it lives in the browser; clearing demo data or another browser starts again), and `/api/answer` can be called directly without the widget by anyone who has the access code (since Step 37; without it, `/api/answer` gives 401). What actually limits use are the Groq project limits recorded in DECISIONS (2026-11-28): only `openai/gpt-oss-120b`; project / organisation limits of 10 / 30 requests per minute, 300 / 1,000 requests per day, 4,000 / 8,000 tokens per minute and 100,000 / 200,000 tokens per day; organisation limits shared with Career Co-pilot. At about 700–1,050 tokens per question that is roughly 100 questions a day for the project. When a limit is hit, visitors see "The demo is busy right now. Please try again in a minute." The free tier has no card attached, so it can't produce a bill. Eval runs use the same project limits (a full run is about 43,000 tokens).

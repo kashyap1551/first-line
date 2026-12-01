@@ -57,6 +57,17 @@ The table above is generated from the published report ([docs/evals/2026-11-30-c
 
 **Held-out questions.** 10 of 10 correct on a small held-out set of 10 questions written by the project team, run once on 29 Nov.
 
+## How it's tested
+
+Numbers from 1 Dec 2026.
+
+- **774 automated tests** check everything that doesn't depend on the AI: the hard rules, the quote check, the billing maths, the access gate and the security headers. They were written before the code, with expected results worked out by hand. Two more tests track known search misses (C16, C22) and are expected to fail.
+- **61 browser tests** use the built site the way a visitor would, in Chrome's engine only: the access code, asking questions, the team inbox and billing pages, and clicking every link. They make no real AI calls: answers are faked in the browser, and the server runs with a fake key.
+- **Accessibility:** an automated scan (axe) of 16 screens, including the gate, every page and screens filled with data, found no issues of any level. It's an automated scan only, not a test with a screen reader.
+- **Security:** every page sends a strict Content Security Policy (browser rules that block any script the site didn't send itself) and other security headers, all checked by tests. A security review found nothing high-risk, one medium risk (someone with the access code could use up the day's AI allowance; accepted for now) and five low ones ([docs/security-review.md](docs/security-review.md)).
+- **The AI's answers** are measured separately, by the eval above: two counted runs of the same 50 hand-written questions both passed all five bars.
+- **Safari and iPhone** aren't covered by the automated tests; they're checked by hand on the live site before it's shared.
+
 ## Known limits
 
 - English only. Other languages go to a person.

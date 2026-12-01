@@ -10,6 +10,7 @@ import HowItWorksPage from "../app/how-it-works/page";
 import ImpressumPage from "../app/impressum/page";
 import Home from "../app/page";
 import PrivacyPage from "../app/privacy/page";
+import { privacyText } from "../lib/site-copy";
 import BillingPage from "../app/team/billing/page";
 import TeamPage from "../app/team/page";
 
@@ -97,20 +98,21 @@ describe("/impressum (final wording approved by Chinmay on 30 Nov, Step 38)", ()
   });
 });
 
-describe("/privacy (draft wording approved by Chinmay on 30 Nov, Step 38; final read in Step 40)", () => {
-  // Word for word, written by hand from docs/legal/privacy-draft.md and Chinmay's changes of 30 Nov.
+describe("/privacy (draft wording approved by Chinmay on 30 Nov, Step 38; the 5 placeholders filled in Step 40, 1 Dec)", () => {
+  // Word for word, written by hand from docs/legal/privacy-draft.md and Chinmay's changes of 30 Nov,
+  // then the 5 placeholders and the two clash decisions of 1 Dec (Step 40), as Chinmay wrote them.
   const PRIVACY = [
     "Privacy",
     "FirstLine is a private portfolio demo. Tallyfox, the company in it, is invented.",
     "Who is responsible",
     "Chinmay Ramesh Kashyap, for this private portfolio project. It is not a business.",
     "What this demo collects",
-    "Only the question you type into the chat. It can be up to 500 characters long. We don't ask for your name, your email address or anything else.",
+    'Only the question you type into the chat. It can be up to 500 characters long. We don\'t ask for your name, your email address or anything else. Like any website, the host also receives some technical details when you visit (see "Logs kept by the host" below).',
     "When you enter the access code, the site checks it and then forgets it. It is never stored.",
     "Please don't type personal information into the chat.",
     "Where it goes",
     "Our server on Vercel. Your question goes to our server so it can be answered. The server uses it for that one request only and doesn't keep it afterwards: it isn't saved in a database or a file.",
-    "Groq, for the AI answer. To write the answer, our server sends your question to Groq, together with a few of the demo's help articles and fixed instructions. We don't send your IP address, your browser details or any ID. Zero Data Retention is turned on for this project at Groq. Groq may process requests outside the EU, and any data it keeps is stored in the US. [What Groq keeps even with Zero Data Retention on: from Groq settings]",
+    "Groq, for the AI answer. To write the answer, our server sends your question to Groq, together with a few of the demo's help articles and fixed instructions. We don't send your IP address, your browser details or any ID. Zero Data Retention is switched on for our AI requests, so Groq doesn't keep your question or the answer. Groq still keeps usage records (how much the service was used), which never contain your question or the answer. Groq may process requests outside the EU, and any data it keeps is stored in the US.",
     'Some questions skip the AI and go straight to the (invented) support team: for example, ones that mention a refund, hacking, GDPR or a lawyer, or that ask for a human. The same question in other words still goes to the AI. A question that is empty or longer than 500 characters is turned away without the AI, and no question goes to Groq while the demo is paused.',
     "What stays in your browser",
     'The demo keeps a record in your browser\'s local storage (localStorage), so it can show your chat history, fill the "Team inbox" and "Billing" pages, and count the 20 demo questions per day. For each question it holds:',
@@ -122,26 +124,31 @@ describe("/privacy (draft wording approved by Chinmay on 30 Nov, Step 38; final 
     'The record stays until you click "Clear demo data" or clear your browser data. The record itself is never sent to us.',
     "What we don't do",
     "No accounts. One shared access code for invited visitors; no user names or passwords.",
-    "One cookie only: after you enter the access code, the site sets the cookie firstline_access for 30 days, so you don't have to type the code again; it holds a check value made from the code, not the code itself, and nothing about you. [Confirm in Vercel settings that the host adds no cookies of its own]",
-    "No analytics or tracking. The pages load no outside scripts. [Confirm in Vercel settings that Web Analytics and Speed Insights are off]",
-    "Our code never logs your question. When the AI can't be reached, our server logs only the type of error and its status code, never your question or the answer.",
+    "One cookie only: after you enter the access code, the site sets the cookie firstline_access for 30 days, so you don't have to type the code again; it holds a check value made from the code, not the code itself, and nothing about you.",
+    "No analytics or tracking. The pages load no outside scripts.",
+    "Our code never logs your question.",
     "Logs kept by the host",
-    "[from Vercel settings]",
+    "Vercel, our host, logs each request: the time, the page address, the result, and browser details (which browser and operating system). On our plan, these logs are kept for 1 hour. Your question and the answer are not in them. Like any web host, Vercel uses your IP address to send you the pages. When the AI can't be reached, our server adds one line to the same logs with only the type of error and its status code, never your question or the answer.",
     "Legal basis",
     "We handle your question, the access cookie and the host's technical logs because we have a legitimate interest in showing this portfolio demo to invited visitors and keeping it working and safe (Art. 6(1)(f) GDPR). The access cookie is strictly needed for the access you asked for, so it doesn't need your consent (§ 25(2) no. 2 TDDDG).",
     "Sending data outside the EU",
-    "[legal basis for transfers to the US by Vercel and Groq: from their terms, Step 39]",
+    "The server code that answers your question runs in Frankfurt, Germany. Vercel is a US company and may still handle data in the US; for this it relies on the EU-US Data Privacy Framework and the EU's standard contractual clauses. Groq may handle your question outside the EU, including in the US; for this it relies on the EU's standard contractual clauses.",
     "Your rights",
     'Under the GDPR you have the right to access your data, to have it corrected or deleted, to restrict its use, to receive a copy of it and to object to its use (Articles 15 to 18, 20 and 21). Our server stores nothing about you and can\'t tell visitors apart, so there is usually nothing it could find about you. Your browser\'s demo record is yours: "Clear demo data" deletes it, and you can delete the cookie in your browser settings. You can also complain to a data protection supervisory authority, for example Der Landesbeauftragte für den Datenschutz und die Informationsfreiheit Rheinland-Pfalz (www.datenschutz.rlp.de).',
   ];
 
-  it("/privacy shows exactly the approved draft, headings, paragraphs and list items in order", () => {
+  it("/privacy shows exactly the approved wording, headings, paragraphs and list items in order", () => {
     expect(mainLines(renderToStaticMarkup(<PrivacyPage />))).toEqual(PRIVACY);
   });
 
-  it("/privacy keeps its LEGAL_PLACEHOLDER marker until Step 40; text comes from lib/site-copy.ts", () => {
-    expect(source("app/privacy/page.tsx")).toContain("LEGAL_PLACEHOLDER");
+  it("/privacy is no longer a placeholder: no LEGAL_PLACEHOLDER marker, text comes from lib/site-copy.ts", () => {
+    expect(source("app/privacy/page.tsx")).not.toContain("LEGAL_PLACEHOLDER");
     expect(source("app/privacy/page.tsx")).toContain('from "@/lib/site-copy"');
+  });
+
+  it("the privacy text has no [ placeholder left (Step 40)", () => {
+    expect(privacyText()).not.toContain("[");
+    expect(privacyText()).not.toContain("]");
   });
 
   it("docs/legal/privacy-draft.md is marked as superseded by lib/site-copy.ts", () => {
@@ -259,5 +266,11 @@ describe("npm run check:launch (not part of the launch itself; tested here on te
     expect(source).toContain('"lib/site-copy.ts"');
     expect(source).toContain('"README.md"');
     expect(source).toContain('"DRAFT:"');
+  });
+
+  it("npm run check:launch passes on the real files: both legal pages, the privacy text and README.md (Step 40)", () => {
+    const result = run([]);
+    expect(result.out).toContain("Launch check passed");
+    expect(result.code).toBe(0);
   });
 });

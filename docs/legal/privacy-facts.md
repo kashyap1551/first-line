@@ -41,7 +41,23 @@ Read from the code at commit `b561ba2` (branch `eval-counted`, 30 Nov 2026); the
 - **Groq Zero Data Retention turned on for the first-line project on 27 Nov 2026 (Chinmay's record).**
 - Groq doesn't guarantee a processing country on our plan (global endpoint); any retained data is stored in the US (recorded by Chinmay, `docs/DECISIONS.md`, 2026-11-28, PRD Q6).
 
+## Checked live on 1 Dec 2026 (Steps 51 and 40)
+
+Checked in the dashboards and the providers' pages, not shown by the code. Live checks 15–17 by Chinmay; 17b and 18 by Claude in Chrome, read-only, nothing changed.
+
+- **No outside requests** (live check 15): in the Network tab of a private window, the filters "google", "-domain:first-line-sand.vercel.app" and "_vercel" show no rows. Nothing loads from other sites (so the fonts come from the site itself), and no Vercel analytics scripts load. Web Analytics and Speed Insights are "Not Enabled" in the Vercel dashboard.
+- **Cookies:** the only cookie on the live site is `firstline_access`; Vercel adds none (Chinmay, 1 Dec).
+- **Vercel's request log fields** (live check 17): a log entry for `POST /api/answer` shows host, request ID, status, duration, user agent, function, time to first byte, start type, peak memory and region (Frankfurt, fra1). It does not show the question, the answer or an IP address. The panel not showing an IP doesn't prove Vercel never records one; the host necessarily processes the IP address to deliver the page. Our code never logs what a visitor types (`tests/no-visitor-logging.test.ts`, Step 51).
+- **How long Vercel keeps the logs** (live check 17b): in Vercel Logs on Hobby the longest time range is "Last hour"; 12 hours and 1 day need Pro, longer needs Observability Plus. The log list shows page addresses and a Vercel system line, no visitor text. Vercel's docs: runtime logs are kept for 1 hour on Hobby.
+- **Server region:** `fra1` (Frankfurt), set in the Vercel dashboard only, not in the repo.
+- **Groq Zero Data Retention** (live check 18): Groq console, Settings → Data Controls, an organisation setting, so it covers every project: "Inference APIs ZDR" Enabled; "Global ZDR" Disabled; Batch and Fine-tuning storage On (FirstLine uses neither).
+- **What Groq keeps** (Groq's page "Your Data in GroqCloud", https://console.groq.com/docs/your-data): usage metadata is always kept and never contains inputs or outputs; with ZDR on, inputs and outputs are not kept for reliability and abuse monitoring (otherwise up to 30 days); any kept data is in Google Cloud in the US; customers can rely on standard contractual clauses for transfers.
+- **Vercel transfers** (https://vercel.com/kb/guide/is-vercel-certified-under-dpf): Vercel says it is certified under the EU-US Data Privacy Framework and relies on the EU standard contractual clauses and the UK Addendum.
+- Whether these transfer mechanisms are enough, and whether a data processing agreement must be in place on our plans, are legal judgements; the privacy page doesn't make them.
+
 ## Unknown: check in Vercel or Groq settings
+
+(Written 30 Nov. Most of these were checked on 1 Dec: see "Checked live on 1 Dec 2026" above. Still open: whether Vercel or Groq act as processors under a data processing agreement on our plans.)
 
 - **What Vercel logs on its own** for every request (for example IP address, browser details, the page address, the time), and how long it keeps those logs on our plan.
 - **Where the logged `ai_call_failed` line is stored** and for how long (Vercel's runtime logs).

@@ -12,7 +12,9 @@ export function newNonce(): string {
  * The Content Security Policy for one response. Development adds 'unsafe-eval' (React
  * needs it there only) and allows inline styles without a nonce, because Next.js's own
  * development tools insert inline styles without one (a nonce would make browsers ignore
- * 'unsafe-inline'). Production keeps the nonce for styles too.
+ * 'unsafe-inline'). Production keeps the nonce for styles too. Development also leaves out
+ * upgrade-insecure-requests (Chinmay's decision, 1 Dec, Step 45): Safari's engine doesn't
+ * exempt http://localhost from it, so the dev site wouldn't load in Safari. Production keeps it.
  */
 export function contentSecurityPolicy(nonce: string, dev: boolean): string {
   return [
@@ -26,7 +28,7 @@ export function contentSecurityPolicy(nonce: string, dev: boolean): string {
     "base-uri 'self'",
     "form-action 'self'",
     "frame-ancestors 'none'",
-    "upgrade-insecure-requests",
+    ...(dev ? [] : ["upgrade-insecure-requests"]),
   ].join("; ");
 }
 

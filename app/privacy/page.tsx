@@ -1,6 +1,4 @@
-// LEGAL_PLACEHOLDER: the privacy text (lib/site-copy.ts PRIVACY) is an approved draft that still
-// has [bracketed] placeholders for the Vercel and Groq facts. This marker stays until Step 40.
-// `npm run check:launch` fails while this marker or any "[" placeholder is here. Do not deploy publicly until it passes.
+// The privacy text comes from lib/site-copy.ts (PRIVACY), pinned word for word in tests/site-pages.test.tsx.
 import type { Metadata } from "next";
 import { PRIVACY } from "@/lib/site-copy";
 import { SiteFooter } from "../components/site-footer";

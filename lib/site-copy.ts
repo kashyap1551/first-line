@@ -135,9 +135,9 @@ export const IMPRESSUM = {
 } as const;
 
 /**
- * The /privacy page (approved by Chinmay as a draft on 30 Nov, Step 38; final read in Step 40).
- * Replaces docs/legal/privacy-draft.md. Every [bracketed] text is a placeholder for a Vercel or
- * Groq fact: `npm run check:launch` fails while any "[" is left. No contact details (owner decision d).
+ * The /privacy page (approved by Chinmay as a draft on 30 Nov, Step 38; the 5 placeholders filled
+ * with his wording on 1 Dec, Step 40). Replaces docs/legal/privacy-draft.md. `npm run check:launch`
+ * fails if any "[" comes back. No contact details (owner decision d).
  */
 export const PRIVACY: { title: string; intro: string; sections: CopySection[] } = {
   title: "Privacy",
@@ -152,7 +152,7 @@ export const PRIVACY: { title: string; intro: string; sections: CopySection[] } 
       blocks: [
         {
           kind: "p",
-          text: "Only the question you type into the chat. It can be up to 500 characters long. We don't ask for your name, your email address or anything else.",
+          text: 'Only the question you type into the chat. It can be up to 500 characters long. We don\'t ask for your name, your email address or anything else. Like any website, the host also receives some technical details when you visit (see "Logs kept by the host" below).',
         },
         { kind: "p", text: "When you enter the access code, the site checks it and then forgets it. It is never stored." },
         { kind: "p", text: "Please don't type personal information into the chat." },
@@ -165,7 +165,7 @@ export const PRIVACY: { title: string; intro: string; sections: CopySection[] } 
           kind: "bullets",
           items: [
             "Our server on Vercel. Your question goes to our server so it can be answered. The server uses it for that one request only and doesn't keep it afterwards: it isn't saved in a database or a file.",
-            "Groq, for the AI answer. To write the answer, our server sends your question to Groq, together with a few of the demo's help articles and fixed instructions. We don't send your IP address, your browser details or any ID. Zero Data Retention is turned on for this project at Groq. Groq may process requests outside the EU, and any data it keeps is stored in the US. [What Groq keeps even with Zero Data Retention on: from Groq settings]",
+            "Groq, for the AI answer. To write the answer, our server sends your question to Groq, together with a few of the demo's help articles and fixed instructions. We don't send your IP address, your browser details or any ID. Zero Data Retention is switched on for our AI requests, so Groq doesn't keep your question or the answer. Groq still keeps usage records (how much the service was used), which never contain your question or the answer. Groq may process requests outside the EU, and any data it keeps is stored in the US.",
             "Some questions skip the AI and go straight to the (invented) support team: for example, ones that mention a refund, hacking, GDPR or a lawyer, or that ask for a human. The same question in other words still goes to the AI. A question that is empty or longer than 500 characters is turned away without the AI, and no question goes to Groq while the demo is paused.",
           ],
         },
@@ -201,16 +201,21 @@ export const PRIVACY: { title: string; intro: string; sections: CopySection[] } 
           kind: "bullets",
           items: [
             "No accounts. One shared access code for invited visitors; no user names or passwords.",
-            "One cookie only: after you enter the access code, the site sets the cookie firstline_access for 30 days, so you don't have to type the code again; it holds a check value made from the code, not the code itself, and nothing about you. [Confirm in Vercel settings that the host adds no cookies of its own]",
-            "No analytics or tracking. The pages load no outside scripts. [Confirm in Vercel settings that Web Analytics and Speed Insights are off]",
-            "Our code never logs your question. When the AI can't be reached, our server logs only the type of error and its status code, never your question or the answer.",
+            "One cookie only: after you enter the access code, the site sets the cookie firstline_access for 30 days, so you don't have to type the code again; it holds a check value made from the code, not the code itself, and nothing about you.",
+            "No analytics or tracking. The pages load no outside scripts.",
+            "Our code never logs your question.",
           ],
         },
       ],
     },
     {
       heading: "Logs kept by the host",
-      blocks: [{ kind: "p", text: "[from Vercel settings]" }],
+      blocks: [
+        {
+          kind: "p",
+          text: "Vercel, our host, logs each request: the time, the page address, the result, and browser details (which browser and operating system). On our plan, these logs are kept for 1 hour. Your question and the answer are not in them. Like any web host, Vercel uses your IP address to send you the pages. When the AI can't be reached, our server adds one line to the same logs with only the type of error and its status code, never your question or the answer.",
+        },
+      ],
     },
     {
       heading: "Legal basis",
@@ -223,7 +228,12 @@ export const PRIVACY: { title: string; intro: string; sections: CopySection[] } 
     },
     {
       heading: "Sending data outside the EU",
-      blocks: [{ kind: "p", text: "[legal basis for transfers to the US by Vercel and Groq: from their terms, Step 39]" }],
+      blocks: [
+        {
+          kind: "p",
+          text: "The server code that answers your question runs in Frankfurt, Germany. Vercel is a US company and may still handle data in the US; for this it relies on the EU-US Data Privacy Framework and the EU's standard contractual clauses. Groq may handle your question outside the EU, including in the US; for this it relies on the EU's standard contractual clauses.",
+        },
+      ],
     },
     {
       heading: "Your rights",
