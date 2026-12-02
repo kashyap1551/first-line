@@ -1,6 +1,9 @@
-# Runs npm run check (tests, lint, typecheck, build) on every push and pull request.
+# Runs npm run check (tests, lint, typecheck, build) on every push and pull request,
+# then the browser tests (npm run e2e) in Chromium.
 # The list of checks lives in package.json, so this file rarely needs to change.
-# No secrets and no Groq key: the tests make no AI calls.
+# No secrets and no Groq key: the browser tests use only the invented values in
+# e2e/env.ts. Each e2e run sends one question to Groq with the fake key, which Groq
+# refuses (401, no tokens).
 name: check
 
 on:
@@ -23,3 +26,30 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+
+  e2e:
+    # Starts only after "check" passed, so a failure shows which part broke.
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e -- --reporter=list,html
+        env:
+          PLAYWRIGHT_HTML_OPEN: never
+      - name: Upload the Playwright report (only when the browser tests fail)
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
+          if-no-files-found: ignore
