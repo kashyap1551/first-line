@@ -1,6 +1,8 @@
 # FirstLine
 
-FirstLine is a demo of an AI support agent. It answers customers' questions from a company's help articles, hands the question to a person when it isn't sure, and charges the company only for questions the customer confirms were solved. The company in the demo, Tallyfox (an invoicing app for freelancers), is invented, and so are its 25 help articles and every test question. Live demo: coming soon.
+FirstLine is a demo of an AI support agent. It answers customers' questions from a company's help articles, hands the question to a person when it isn't sure, and charges the company only for questions the customer confirms were solved. The company in the demo, Tallyfox (an invoicing app for freelancers), is invented, and so are its 25 help articles and every test question.
+
+**Live demo:** https://first-line-sand.vercel.app (invite-only; access code on request). The Impressum and Privacy pages open without the code.
 
 ## What you can try
 
@@ -61,7 +63,7 @@ The table above is generated from the published report ([docs/evals/2026-11-30-c
 
 Numbers from 1 Dec 2026.
 
-- **774 automated tests** check everything that doesn't depend on the AI: the hard rules, the quote check, the billing maths, the access gate and the security headers. They were written before the code, with expected results worked out by hand. Two more tests track known search misses (C16, C22) and are expected to fail.
+- **775 automated tests** check everything that doesn't depend on the AI: the hard rules, the quote check, the billing maths, the access gate and the security headers. They were written before the code, with expected results worked out by hand. Two more tests track known search misses (C16, C22) and are expected to fail.
 - **61 browser tests** use the built site the way a visitor would, in Chrome's engine only: the access code, asking questions, the team inbox and billing pages, and clicking every link. They make no real AI calls: answers are faked in the browser, and the server runs with a fake key.
 - **Accessibility:** an automated scan (axe) of 16 screens, including the gate, every page and screens filled with data, found no issues of any level. It's an automated scan only, not a test with a screen reader.
 - **Security:** every page sends a strict Content Security Policy (browser rules that block any script the site didn't send itself) and other security headers, all checked by tests. A security review found nothing high-risk, one medium risk (someone with the access code could use up the day's AI allowance; accepted for now) and five low ones ([docs/security-review.md](docs/security-review.md)).
@@ -85,7 +87,6 @@ Numbers from 1 Dec 2026.
 - Show the two-bill billing page to support leads: do they trust the confirmed-only bill more, and would it change what they buy?
 - Align the AI instructions with the one-or-two-sentence quote rule (needs new runs).
 - Add a second code check after the AI for hard-rule topics, so the hand-over doesn't depend on the AI following its instructions (needs new runs).
-- Share the live demo with invited visitors once the legal pages are done.
 
 ## How it was built
 
