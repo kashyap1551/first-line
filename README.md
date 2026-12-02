@@ -61,7 +61,7 @@ The table above is generated from the published report ([docs/evals/2026-11-30-c
 
 ## How it's tested
 
-Numbers from 1 Dec 2026.
+Numbers from 2 Dec 2026.
 
 - **775 automated tests** check everything that doesn't depend on the AI: the hard rules, the quote check, the billing maths, the access gate and the security headers. They were written before the code, with expected results worked out by hand. Two more tests track known search misses (C16, C22) and are expected to fail.
 - **61 browser tests** use the built site the way a visitor would, in Chrome's engine only: the access code, asking questions, the team inbox and billing pages, and clicking every link. They make no real AI calls: answers are faked in the browser, and the server runs with a fake key.
