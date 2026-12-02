@@ -98,7 +98,7 @@ Chinmay Ramesh Kashyap set the product direction, made the decisions, approved t
 npm install
 ```
 
-Create a file `.env.local` in the project folder with two lines: `GROQ_API_KEY=` followed by your own Groq API key, and `AI_ENABLED=true`. Never commit this file (`.gitignore` already leaves out `.env*` files).
+Create a file `.env.local` in the project folder with three lines: `GROQ_API_KEY=` followed by your own Groq API key, `AI_ENABLED=true`, and `DEMO_ACCESS_CODE=` followed by any code of at least 16 characters that you make up. The site asks for this code; without it, the whole site stays closed. Never commit this file (`.gitignore` already leaves out `.env*` files).
 
 ```bash
 npm run dev            # the site at http://localhost:3000
@@ -107,7 +107,7 @@ npm run lint           # code style
 npm run check          # tests, lint, type check and build: must pass before every commit
 npm run scan           # pre-push checks; runs before every push once git config core.hooksPath .githooks is set
 npm run eval -- --label calibration-2   # a real eval run: about 43 AI calls and 15 minutes
-npm run check:launch   # fails until the legal pages and this README are final
+npm run check:launch   # fails if a legal page or this README is still a draft
 ```
 
 The eval labels are `calibration`, `calibration-2`, `counted-1`, `counted-2` and `heldout`; `--cases` and `--out` let a run use a question file and report folder outside the repo. A `heldout` run is refused unless both `--cases` and `--out` are outside the repo.
