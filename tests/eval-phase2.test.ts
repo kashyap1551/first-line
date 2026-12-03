@@ -427,10 +427,14 @@ describe("the new run labels (decision 10)", () => {
     });
   });
 
-  it("nothing on the site changes: the published report is still counted run 2, and the new labels have no public name yet", () => {
+  // Changed in Step 73 with Chinmay's go: the new labels now have the public names
+  // he approved word for word; v2-heldout still has none (like heldout).
+  it("nothing on the site changes: the published report is still counted run 2; the new labels have their approved public names, and v2-heldout has none", () => {
     expect(PUBLISHED_REPORT).toBe("docs/evals/2026-11-30-counted-2.json");
-    for (const label of ["v1-baseline", "v2-practice", "v2-counted-1", "v2-counted-2", "v2-heldout"]) {
-      expect(() => runName(label), label).toThrow(/No public name/);
-    }
+    expect(runName("v1-baseline")).toBe("baseline run, not counted");
+    expect(runName("v2-practice")).toBe("practice run, version 2, not counted");
+    expect(runName("v2-counted-1")).toBe("counted run 1, version 2");
+    expect(runName("v2-counted-2")).toBe("counted run 2, version 2");
+    expect(() => runName("v2-heldout")).toThrow(/No public name/);
   });
 });
