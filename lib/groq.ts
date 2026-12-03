@@ -6,8 +6,12 @@ import { buildGroqRequest } from "./groq-request";
 
 const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 
-export const callGroq: CallAi = async ({ system, user, signal }) => {
-  const key = process.env.GROQ_API_KEY;
+/**
+ * A Groq call that uses the key `getKey` returns. The request itself (and so the
+ * fingerprint) is the same whoever calls it; only the key differs.
+ */
+export const groqCall = (getKey: () => string | undefined): CallAi => async ({ system, user, signal }) => {
+  const key = getKey();
   if (!key) throw new Error("The AI key is not set");
 
   const response = await fetch(GROQ_URL, {
@@ -34,3 +38,6 @@ export const callGroq: CallAi = async ({ system, user, signal }) => {
   }
   return content;
 };
+
+/** The live site's AI call. It reads only GROQ_API_KEY; the eval passes its own key to groqCall. */
+export const callGroq: CallAi = groqCall(() => process.env.GROQ_API_KEY);

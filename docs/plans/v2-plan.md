@@ -138,6 +138,8 @@ The Groq limits for the "first-line" project are recorded in DECISIONS (2026-11-
 
 Update 3 Dec: phase 2 evals use a separate Groq project and key, `GROQ_EVAL_API_KEY` (decision 16), so they don't share the live demo's daily allowance. Below, "if the live demo is quiet" and the risk of a live visitor causing a 429 no longer apply to eval runs. The new project's limits aren't recorded yet; the "fits twice" column assumes 100,000 tokens a day and must be checked against them. At most one full run a day either way (decision 11).
 
+Update 3 Dec (Step 67): the eval project is recorded. Groq project "firstline-evals"; limits for `openai/gpt-oss-120b`: 10 requests a minute, 100 a day, 4,000 tokens a minute and 80,000 tokens a day. Zero Data Retention is on for the whole organisation. The eval reads its key only from `GROQ_EVAL_API_KEY` (local `.env.local`, never in Vercel) and waits 25 s before each AI call. With 60 cases (about 53 AI calls), one full run fits in a day: about 53,000 tokens for `v1-baseline` and about 67,000 for a version 2 run, both under 80,000, and 53 requests under 100. Two full runs don't (about 106 requests and over 100,000 tokens), and a held-out run needs its own day after a version 2 run (about 67,000 + 25,000 = 92,000 tokens).
+
 | Run | AI calls | Tokens (about) | Fits twice in 100,000/day? |
 |---|---|---|---|
 | Today's version, 50 cases (measured) | 43 | 43,000 | Yes: about 86,000, leaving about 14,000 |

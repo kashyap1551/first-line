@@ -4,6 +4,7 @@ import { parseArgs } from "node:util";
 import { answerQuestion, type CallAi, type CheckFailure } from "../lib/answer";
 import type { Article } from "../lib/content";
 import {
+  HELDOUT_LABELS,
   LABELS,
   renderMarkdown,
   type CallFacts,
@@ -17,6 +18,23 @@ import { matchRule } from "../lib/rules";
 
 // The parts of the eval runner that tests can drive with a fake AI.
 // scripts/eval.ts wires them to the real Groq call.
+
+/** The wait before each AI call (owner decision 14, 3 Dec, Step 66; was 20 s). */
+export const EVAL_WAIT_MS = 25_000;
+
+/** The eval's own key variable (owner decision 16, 3 Dec, Step 66). Never GROQ_API_KEY. */
+const EVAL_KEY_NAME = "GROQ_EVAL_API_KEY";
+
+export const EVAL_KEY_MISSING = `Not starting: ${EVAL_KEY_NAME} is not set. The eval uses only the key of its own Groq project, never GROQ_API_KEY. No calls made.`;
+
+/**
+ * The eval's key: only GROQ_EVAL_API_KEY (a separate Groq project). Missing or blank
+ * → a refusal, even when GROQ_API_KEY is set: there is no fallback. Never logged.
+ */
+export function readEvalKey(env: Record<string, string | undefined>): { key: string } | { error: string } {
+  const key = env[EVAL_KEY_NAME]?.trim();
+  return key ? { key } : { error: EVAL_KEY_MISSING };
+}
 
 export type RunDeps = {
   cases: EvalCase[];
@@ -111,12 +129,15 @@ export async function runCases(deps: RunDeps): Promise<{ runs: CaseRun[]; stop: 
  */
 export function summaryLines(report: EvalReport, wallSeconds: number): string[] {
   const lines = [`Status: ${report.status}${report.stop ? ` (stopped at ${report.stop.id}: ${report.stop.why})` : ""}`];
-  if (report.rows.some((r) => r.group === "core")) {
-    for (const b of report.core.bars) {
-      const v = b.pass === null ? "INCOMPLETE" : b.pass ? "PASS" : "FAIL";
-      lines.push(`  ${v.padEnd(10)} ${b.label}: ${b.value} of ${b.of} (bar: ${b.bar})`);
-    }
-  } else {
+  const barLine = (b: { label: string; value: number; of: number; bar: string; pass: boolean | null }) => {
+    const v = b.pass === null ? "INCOMPLETE" : b.pass ? "PASS" : "FAIL";
+    return `  ${v.padEnd(10)} ${b.label}: ${b.value} of ${b.of} (bar: ${b.bar})`;
+  };
+  const hasCore = report.rows.some((r) => r.group === "core");
+  if (hasCore) for (const b of report.core.bars) lines.push(barLine(b));
+  // The version 2 group's two bars, only when the run has version 2 cases (owner decision 8).
+  if (report.v2) for (const b of report.v2.bars) lines.push(barLine(b));
+  if (!hasCore && !report.v2) {
     lines.push("  No pass bars: none of these cases is in the core set (C01–C42).");
   }
   const leaked = report.rows.filter((r) => r.leak).map((r) => r.id);
@@ -140,10 +161,12 @@ export function writeReport(dir: string, report: EvalReport) {
 
 export type EvalArgs = { label: Label; cases: string; out: string };
 
-export const HELDOUT_INSIDE_REPO =
-  "Refusing to start: --label heldout needs a --cases file OUTSIDE the project folder, so held-out questions never land in the repo.";
-export const HELDOUT_OUT_INSIDE_REPO =
-  "Refusing to start: --label heldout needs an --out folder OUTSIDE the project folder, so held-out results never land in the repo.";
+const casesInsideRepo = (label: string) =>
+  `Refusing to start: --label ${label} needs a --cases file OUTSIDE the project folder, so held-out questions never land in the repo.`;
+const outInsideRepo = (label: string) =>
+  `Refusing to start: --label ${label} needs an --out folder OUTSIDE the project folder, so held-out results never land in the repo.`;
+export const HELDOUT_INSIDE_REPO = casesInsideRepo("heldout");
+export const HELDOUT_OUT_INSIDE_REPO = outInsideRepo("heldout");
 
 /** The real path, following links (e.g. /var → /private/var on a Mac). A missing file keeps its name under its nearest real folder. */
 function realPath(path: string): string {
@@ -183,11 +206,13 @@ export function parseEvalArgs(argv: string[], projectDir: string = process.cwd()
     if (!label || !(LABELS as readonly string[]).includes(label)) {
       return { error: `--label must be one of: ${LABELS.join(", ")}` };
     }
-    if (label === "heldout" && isInside(resolve(projectDir, values.cases), projectDir)) {
-      return { error: HELDOUT_INSIDE_REPO };
+    // heldout and v2-heldout (owner decision 10, 3 Dec, Step 66) get the same checks.
+    const heldOut = HELDOUT_LABELS.includes(label);
+    if (heldOut && isInside(resolve(projectDir, values.cases), projectDir)) {
+      return { error: casesInsideRepo(label) };
     }
-    if (label === "heldout" && isInside(resolve(projectDir, values.out), projectDir)) {
-      return { error: HELDOUT_OUT_INSIDE_REPO };
+    if (heldOut && isInside(resolve(projectDir, values.out), projectDir)) {
+      return { error: outInsideRepo(label) };
     }
     return { label: label as Label, cases: values.cases, out: values.out };
   } catch (error) {
