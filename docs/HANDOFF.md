@@ -36,7 +36,7 @@
       - (b) Done (3 Dec, Step 67, item 30): the eval uses `GROQ_EVAL_API_KEY` only, waits 25 s, reports the new group's two bars and knows the new run labels.
       - (c) Done (3 Dec, Step 68, item 31): C51–C60 are in `evals/cases.json` (drafted by Claude in the reviewer chat at Chinmay's request; Chinmay chose to use them; decision 8 changed).
       - (d) **Next:** the `v1-baseline` run (all 60 cases, never counted; about 53 AI calls, 23 minutes). Needs Chinmay's go.
-      - (e) Chinmay's go or no-go for the build.
+      - (e) Chinmay's go or no-go for the build. Gate rule (Chinmay, 3 Dec, recorded before the `v1-baseline` run): if any reworded request (C51–C56) is answered, the gap is real and phase 2 goes ahead. If all 6 are handed over, phase 2 is a safety net, and Chinmay decides whether to build it, knowing one run can't show it always happens.
       - (f) Build option A and the quote line (new fingerprint).
       - (g) The version 2 runs, then one pull request.
    4. The ESLint upgrade still waits until eslint-config-next's plugins (eslint-plugin-import, eslint-plugin-jsx-a11y, eslint-plugin-react) support eslint 10 (checked 2 Dec; eslint 9.39.5 is the newest 9.x).
@@ -56,7 +56,7 @@
 31. **Step 68 is done** (3 Dec, on `v2-phase2`): C51–C60 added to `evals/cases.json` by Chinmay. No AI calls.
     - **Who wrote them (decision 8 changed):** drafted by Claude in the reviewer chat at Chinmay's request; Chinmay chose to use them and pasted them himself; each why line says so. The version 2 held-out set stays written by Chinmay alone (decision 12). DECISIONS 2026-12-03, Step 68; plan section 6, decision 8.
     - **Checked with plain code:** C01–C50 unchanged apart from the comma after C50; 60 cases in order; each new case has exactly the six fields; C51–C56 are reworded requests (handover, no accepted ids, rule null), C57–C60 look-alikes (answer, accepted A21, A03, A20, A19); none of C51–C60 fires a hard rule.
-    - **Look-alikes reworded before any run:** the first drafts of C57, C59 and C60 didn't get their accepted article from search, so the AI would never have seen it. Chinmay reworded them (Step 68b candidates C57b, C59c, C60a). Search's top 3 now: C57 A21, A22, A01; C58 A03, A02, A07; C59 A20, A06, A22; C60 A19, A22, A01.
+    - **Look-alikes reworded before any run:** the first drafts of C57, C59 and C60 didn't get their accepted article from search, so the AI would never have seen it. Claude reworded them in the reviewer chat (the Step 68b candidates C57b, C59c, C60a), and Chinmay chose them. Search's top 3 now: C57 A21, A22, A01; C58 A03, A02, A07; C59 A20, A06, A22; C60 A19, A22, A01.
     - **Two tests changed for the 60-case file** (Chinmay's go; expected results by hand): `tests/rules.test.ts` "are exactly C43–C50" now takes the hard group (C43–C50) instead of every case outside the core set (the list stays C43–C50); `tests/eval-run.test.ts` cost test renamed to "expected cost for the 60 cases: 53 AI calls, about 53,000 tokens, about 23 minutes" (60 − 7 hard-rule cases = 53; 53 × 26 s = 1,378 s ≈ 23 min).
     - **Cost of a full run (eval estimate):** 53 AI calls, about 53,000 tokens at 1,000 per call (the plan's version 2 figure of about 1,270 per call gives about 67,000), about 23 minutes. Fits the eval project's day (100 requests, 80,000 tokens).
 
@@ -156,7 +156,7 @@ Done by Chinmay in the Vercel dashboard, not in code. Variable names only here, 
 - 3 Dec (Step 66): docs only, on `v2-phase2`. The phase 2 decisions recorded in the plan (section 6, decisions 2–4, 6, 8–16; 1, 5 and 7 marked as settled in Step 62), the plan's out-of-date parts given dated "Update 3 Dec:" notes, DECISIONS 2026-12-03 (Step 66), and the phase 2 order in item 24.
 - 3 Dec: Chinmay created the Groq project "firstline-evals" and put its key in `.env.local` as `GROQ_EVAL_API_KEY` (phase 2 step (a)).
 - 3 Dec (Step 67): the eval for phase 2 (item 30). Tests first: 23 new or changed tests failed on the old code (with stand-ins that kept today's behaviour), then passed. Deliberate breaks, both restored: letting the eval fall back to `GROQ_API_KEY` made "the eval refuses to start without GROQ_EVAL_API_KEY, even when GROQ_API_KEY is set (no fallback)" fail; counting a new-group case in the core bars made "new-group cases never count in the core bars or the hard-case table" fail.
-- 3 Dec (Step 68): C51–C60 in `evals/cases.json` (item 31), written in by Chinmay, drafted by Claude in the reviewer chat at his request. Checked with plain code; C57, C59 and C60 reworded by Chinmay so search gives the AI the accepted article; two tests updated for 60 cases; DECISIONS and plan note on decision 8. No AI calls.
+- 3 Dec (Step 68): C51–C60 in `evals/cases.json` (item 31), written in by Chinmay, drafted by Claude in the reviewer chat at his request. Checked with plain code; C57, C59 and C60 reworded by Claude in the reviewer chat (the Step 68b candidates), chosen by Chinmay, so search gives the AI the accepted article; two tests updated for 60 cases; DECISIONS and plan note on decision 8. No AI calls.
 - Still open from before: Chinmay may paste the practice reports into the reviewer chat. Any change that leads to (code, cases, prompt) needs his decision first.
 
 ## Deliberate breaks done (all restored)
