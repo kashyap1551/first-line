@@ -100,6 +100,20 @@ describe("eventFromResponse: turns the /api/answer reply into a record", () => {
     });
   });
 
+  it("handover with the new reason rule_in_reply (3 Dec, Step 62) keeps reason and summary", () => {
+    expect(
+      make({ outcome: "handover", reason: "rule_in_reply", summary: "the question" }),
+    ).toEqual({
+      id: "x1",
+      at: at(28, 12),
+      question: "the question",
+      outcome: "handover",
+      reason: "rule_in_reply",
+      summary: "the question",
+      feedback: null,
+    });
+  });
+
   it("handover keeps reason and summary", () => {
     expect(
       make({ outcome: "handover", reason: "billing_dispute", summary: "s" }),
@@ -330,6 +344,13 @@ describe("createEventStore: browser storage, with memory as the fallback", () =>
     expect(store.load()).toEqual([answered()]);
     expect(() => store.clearAll()).not.toThrow();
     expect(store.load()).toEqual([]);
+  });
+
+  it("a stored rule_in_reply handover loads back (3 Dec, Step 62)", () => {
+    const { storage, data } = fakeStorage();
+    const flagged: ChatEvent = { ...answered("r"), outcome: "handover", reason: "rule_in_reply" };
+    data.set(STORAGE_KEY, JSON.stringify([flagged]));
+    expect(createEventStore(() => storage).load()).toEqual([flagged]);
   });
 
   it("broken or foreign stored data is ignored", () => {

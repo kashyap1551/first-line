@@ -75,6 +75,8 @@ All 74 commits on every branch (`main`, `launch`, `eval-counted`, `quality` and 
 ### g) A customer steering the AI (prompt injection)
 What the code checks (`lib/answer.ts`): the reply must be valid JSON in the expected shape; its language must be English; it must cite at least one article, and only from the 3 it was given; and the quote must be one or two whole sentences copied from a cited article. **The answer text itself is not checked.**
 
+Update 3 Dec (Step 62): the answer and quote are now checked for hard-rule words (rule_in_reply); nothing else in the answer text is checked.
+
 **What a customer could get the bot to say:** almost anything in the answer text (up to the 500-token reply limit), as long as the AI also cites one of the 3 given articles and copies a real sentence from it. For example, a made-up discount or a rude reply, under a genuine quote. The AI's instructions tell it to treat the question as data and to mark attempts to change its instructions as off-topic, but that relies on the AI cooperating.
 
 **What the code still stops:**

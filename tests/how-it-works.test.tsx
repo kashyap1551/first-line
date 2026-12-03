@@ -15,7 +15,8 @@ import { HOW_IT_WORKS, howItWorksText } from "../lib/site-copy";
 
 // The /how-it-works wording, approved by Chinmay on 28 Nov word for word
 // (full name in the last line: Chinmay's choice of 30 Nov; hard-rule and privacy
-// lines approved by Chinmay on 30 Nov).
+// lines approved by Chinmay on 30 Nov; the re-check step and the "Added 3 Dec"
+// line approved by Chinmay on 3 Dec, Step 63).
 // "[the generated block, see 2]" marks where the measured block goes.
 const APPROVED = `HOW FIRSTLINE WORKS
 
@@ -26,14 +27,16 @@ What happens to a question
 1. Hard rules first (no AI). Questions that mention a refund, a billing dispute, security, lost two-factor access, a privacy request or a legal complaint, or that ask for a person, go straight to the team. The check looks for words, so the same request in other words reaches the AI.
 2. Search. Plain code picks the 3 most relevant help articles.
 3. One AI call. The AI may answer only from those 3 articles, and must copy its evidence word for word.
-4. Code checks the evidence. The quote must be one or two whole sentences of the cited article. If it isn't, the question goes to a person.
-5. The customer decides. "Did this solve it?" Yes is the only thing that counts as resolved.
+4. Code re-checks the reply. If the AI's answer or quote uses a hard-rule word, the question goes to a person.
+5. Code checks the evidence. The quote must be one or two whole sentences of the cited article. If it isn't, the question goes to a person.
+6. The customer decides. "Did this solve it?" Yes is the only thing that counts as resolved.
 
 What gets billed
 Only questions the customer marked as solved. A customer who goes quiet is shown as "unverified" and never billed. The billing page shows the same month under both rules side by side: confirmed only (FirstLine) and "silence counts too" (a common market default).
 
 How it's measured
 [the generated block, see 2]
+Added 3 Dec: a code re-check of the AI's reply. Replaying all 79 recorded answers through it changed none of them, so these numbers still apply.
 The expected results were written by hand before testing. They are never changed to make the code pass.
 
 Known limits

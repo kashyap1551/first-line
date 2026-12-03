@@ -69,6 +69,8 @@ const REASON_NOTES: Record<Reason, string> = {
     "The AI didn't cite one of the help articles it was given, so it went to a person.",
   quote_not_found:
     "Quote didn't match an article sentence, so it went to a person.",
+  rule_in_reply:
+    "Safety check: the AI's reply touched a topic that always goes to a person (like refunds or security), so code sent it to a person instead.",
   customer_said_no:
     "You clicked No, so this went to a person and won't be billed.",
 };

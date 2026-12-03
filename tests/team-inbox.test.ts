@@ -41,6 +41,12 @@ describe("team wording for each reason", () => {
     expect(teamReason("ai_unsure")).toBe("AI couldn't answer from the help articles");
   });
 
+  it("rule_in_reply, exactly as approved (3 Dec, Step 62)", () => {
+    expect(teamReason("rule_in_reply")).toBe(
+      "Hard-rule topic found in the AI's reply (code re-check)",
+    );
+  });
+
   it("each reason has its own line", () => {
     expect(new Set(ALL_REASONS.map(teamReason)).size).toBe(ALL_REASONS.length);
   });

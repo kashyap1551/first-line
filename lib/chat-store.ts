@@ -25,6 +25,7 @@ export const HANDOVER_REASONS = [
   "ai_unsure",
   "no_valid_source",
   "quote_not_found",
+  "rule_in_reply",
 ] as const satisfies readonly HandoverReason[];
 // Fails the type check if lib/answer.ts gains a reason that is missing above.
 const _allReasons: [Exclude<HandoverReason, (typeof HANDOVER_REASONS)[number]>] extends [never]

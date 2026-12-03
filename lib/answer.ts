@@ -50,7 +50,8 @@ export type HandoverReason =
   | "language_not_supported"
   | "ai_unsure"
   | "no_valid_source"
-  | "quote_not_found";
+  | "quote_not_found"
+  | "rule_in_reply";
 
 export type AnswerResult =
   | { outcome: "rejected"; message: string }
@@ -197,7 +198,14 @@ export async function answerQuestion(
     return handover("ai_unsure", ai.handover_summary.trim() || question);
   }
 
-  // j) Answered: check the sources and the quote.
+  // j) Answered. First, code re-checks the AI's own answer and quote with the
+  // same hard-rule word lists (version 2, phase 1, owner decision 3 Dec, Step 62).
+  // A match goes to a person, with the customer's question as the summary.
+  if (matchRule(ai.answer) !== null || matchRule(ai.quote) !== null) {
+    return handover("rule_in_reply");
+  }
+
+  // k) Then check the sources and the quote.
   const checkFailed = (reason: CheckFailure["reason"]) => {
     tellHook(deps.onCheckFailed, {
       reason,

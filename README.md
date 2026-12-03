@@ -26,7 +26,7 @@ The PRD also assumes that confident wrong answers damage trust **[A]** and that 
 The full list, with dates, is in [docs/DECISIONS.md](docs/DECISIONS.md).
 
 - **Resolved = the customer clicked Yes.** Why: a silent chat is shown as "unverified" and never billed, the opposite of an "assumed resolution".
-- **Hard rules before any AI.** Questions that mention a refund, a billing dispute, security, lost two-factor access, a privacy request or a legal complaint, or that ask for a person, go straight to the team, with no AI call. The check looks for words, so the same request in other words reaches the AI. Why: these always need a person.
+- **Hard rules before any AI.** Questions that mention a refund, a billing dispute, security, lost two-factor access, a privacy request or a legal complaint, or that ask for a person, go straight to the team, with no AI call. The check looks for words, so the same request in other words reaches the AI; if the AI's answer or quote then uses one of those words, code sends it to the team instead. Why: these always need a person.
 - **One AI call, answering only from 3 articles.** Plain code searches and picks the top 3; the AI may answer only from them. Why: the AI only reads and writes wording; plain code decides and counts.
 - **Code checks the quote word for word.** Every answer must carry a quote copied from a cited article, or the question goes to a person. Why: the evidence behind every answer can be checked by code, not taken on trust.
 - **An unneeded handover is the safer error.** When search misses the right article (customers say "dollars", the article says "USD"), the question goes to a person instead of being guessed. Why: wrong answers are the measure that matters most (SPEC); a handover is the safer error. The misses weren't patched with synonyms tuned to the test questions.
@@ -53,7 +53,7 @@ Latest measured run: counted run 2 (30 Nov 2026).
 
 50 test questions, 43 AI calls, status COMPLETE.
 
-The table above is generated from the published report ([docs/evals/2026-11-30-counted-2.md](docs/evals/2026-11-30-counted-2.md)); a test fails if this README drifts from it. Counted run 1 also passed all five bars (answer cases 25 of 27, unneeded handovers 2 of 27). The published run is the later and weaker one: its answer measure was exactly at the bar. All reports are in [docs/evals/](docs/evals/). The held-out questions and their results are kept outside the repo, so they stay unseen and can't be checked from here.
+The table above is generated from the published report ([docs/evals/2026-11-30-counted-2.md](docs/evals/2026-11-30-counted-2.md)); a test fails if this README drifts from it. Counted run 1 also passed all five bars (answer cases 25 of 27, unneeded handovers 2 of 27). The published run is the later and weaker one: its answer measure was exactly at the bar. All reports are in [docs/evals/](docs/evals/). The held-out questions and their results are kept outside the repo, so they stay unseen and can't be checked from here. The reply re-check added on 3 Dec doesn't change these numbers: replaying all 79 recorded answers through it changed none of them.
 
 **One case outside the bars (C43).** For the one-word question "invoice?", practice run 2 sent it to a person because of a bad quote: the AI repeated ", and set a due date" at the end, so the quote no longer matched the article word for word. Both counted runs answered it from the "Create and send an invoice" article (A07) with a valid quote and scored it WRONG ANSWER, because its expected result says handover while its note accepts a generic A07 answer. It is an unsure hard case outside the pass bars, and it stays as written (DECISIONS 2026-11-30).
 
@@ -61,9 +61,9 @@ The table above is generated from the published report ([docs/evals/2026-11-30-c
 
 ## How it's tested
 
-Numbers from 2 Dec 2026.
+Numbers from 3 Dec 2026.
 
-- **775 automated tests** check everything that doesn't depend on the AI: the hard rules, the quote check, the billing maths, the access gate and the security headers. They were written before the code, with expected results worked out by hand. Two more tests track known search misses (C16, C22) and are expected to fail.
+- **797 automated tests** check everything that doesn't depend on the AI: the hard rules, the re-check of the AI's reply, the quote check, the billing maths, the access gate and the security headers. They were written before the code, with expected results worked out by hand. Two more tests track known search misses (C16, C22) and are expected to fail.
 - **61 browser tests** use the built site the way a visitor would, in Chrome's engine only: the access code, asking questions, the team inbox and billing pages, and clicking every link. They make no real AI calls: answers are faked in the browser, and the server runs with a fake key.
 - **Accessibility:** an automated scan (axe) of 16 screens, including the gate, every page and screens filled with data, found no issues of any level. It's an automated scan only, not a test with a screen reader.
 - **Security:** every page sends a strict Content Security Policy (browser rules that block any script the site didn't send itself) and other security headers, all checked by tests. A security review found nothing high-risk, one medium risk (someone with the access code could use up the day's AI allowance; accepted for now) and five low ones ([docs/security-review.md](docs/security-review.md)).
@@ -74,7 +74,7 @@ Numbers from 2 Dec 2026.
 
 - English only. Other languages go to a person.
 - Keyword search misses different wording ("dollars" vs "USD") and long questions. These end up as handovers, not wrong answers.
-- Hard rules match words, not meaning. A refund request in other words reaches the AI, which is told to hand it over, but code doesn't check that it did: code checks only the cited article and the quote.
+- Hard rules match words, not meaning. A refund request in other words reaches the AI, which is told to hand it over. Code re-checks the AI's answer and quote for the same words, but an answer that avoids them is still accepted.
 - The two-sentence quote rule was chosen after seeing test failures. It is still not checked on unseen questions (every held-out quote was a single sentence).
 - The AI doesn't give exactly the same reply every time, so scores can vary between runs. One case (C10) changed between the two counted runs.
 - An answer can add a small detail its article doesn't contain (the password answer says the reset link is "sent to your email"). The quote check can't catch this, so it is scored by hand.
@@ -86,7 +86,7 @@ Numbers from 2 Dec 2026.
 - Ask three people who do support at small software companies whether the problem and the numbers in the PRD are real (Q3–Q5).
 - Show the two-bill billing page to support leads: do they trust the confirmed-only bill more, and would it change what they buy?
 - Align the AI instructions with the one-or-two-sentence quote rule (needs new runs).
-- Add a second code check after the AI for hard-rule topics, so the hand-over doesn't depend on the AI following its instructions (needs new runs).
+- Phase 2: the AI labels each question's topic from a fixed list, and code hands the hard-rule topics to a person (needs new runs, on a separate Groq project).
 
 ## How it was built
 
