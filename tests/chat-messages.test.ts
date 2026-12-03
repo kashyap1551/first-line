@@ -41,6 +41,7 @@ const HANDOVER_REASONS = [
   "ai_unsure",
   "no_valid_source",
   "quote_not_found",
+  "rule_in_reply",
 ] as const satisfies readonly HandoverReason[];
 type Missing = Exclude<HandoverReason, (typeof HANDOVER_REASONS)[number]>;
 const noneMissing: [Missing] extends [never] ? true : false = true;
@@ -172,6 +173,12 @@ describe("demo notes: every reason and outcome has one", () => {
   it("the answered note, exactly as approved (new wording 28 Nov, Step 14)", () => {
     expect(demoNote("answered")).toBe(
       "Answered from the help articles. Code checked that the quote is copied word for word from the cited article (one or two whole sentences). Tallyfox is billed only if the customer clicks Yes.",
+    );
+  });
+
+  it("the rule_in_reply note, exactly as approved (3 Dec, Step 62)", () => {
+    expect(demoNote("handover", "rule_in_reply")).toBe(
+      "Safety check: the AI's reply touched a topic that always goes to a person (like refunds or security), so code sent it to a person instead.",
     );
   });
 

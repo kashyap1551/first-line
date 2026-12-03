@@ -91,6 +91,18 @@ describe("never logs what a visitor types", () => {
     expectMarkerNeverLogged();
   });
 
+  it("never logs what a visitor types: reply re-check handover (rule_in_reply)", async () => {
+    // The question has no hard-rule word; the AI's answer does ("refund"), with a valid quote.
+    fakeGroq.mockResolvedValue(
+      aiReply({ answer: `No, PayPal is not accepted, and a refund is handled by the team. ${MARKER}` }),
+    );
+    const { status, json } = await post(PAYPAL);
+    expect(fakeGroq).toHaveBeenCalledTimes(1);
+    expect(status).toBe(200);
+    expect(json).toEqual({ outcome: "handover", reason: "rule_in_reply", summary: PAYPAL });
+    expectMarkerNeverLogged();
+  });
+
   it("never logs what a visitor types: kill switch off (AI_ENABLED=false, paused)", async () => {
     vi.stubEnv("AI_ENABLED", "false");
     const { status, json } = await post(PAYPAL);

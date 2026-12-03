@@ -1,5 +1,10 @@
 # Version 2: plan (second hard-rule check, quote-rule alignment)
 
+**Update (3 Dec 2026, owner decision, Step 62): version 2 is split into two phases.**
+- **Phase 1, now: option B only.** Code re-checks the AI's answer and quote with today's hard-rule word lists (`matchRule` in `lib/rules.ts`, no new words), for "answered" replies, right before the source and quote checks. A match is handed over with the new reason `rule_in_reply`. The AI instructions don't change, so the request fingerprint stays the same and no new eval runs are needed: B is plain code over text the AI already wrote, so its effect on past runs can be replayed exactly from the recorded reports (`tests/replay-recorded-runs.test.ts`: no change in any of the 79 answered rows).
+- **Phase 2, later: option A and the quote line (b), with new runs.** The plan below stays as written for it; sections 1–6 still describe the full version 2, so read them with phase 1 already done.
+- **Phase 2 evals use a separate Groq project and key**, so eval runs never use the live demo's daily allowance (section 4's limits are the live demo's project).
+
 **Status (3 Dec 2026): plan only.** Nothing here is built, no AI call was made for it, and no test question or expected result is written here. Step 61, branch `v2-plan` from `main` at `93ce25b`. Every wording draft below needs Chinmay's OK before it is used, and every decision in section 6 comes before any code changes.
 
 **What this plan rests on** (read-only checks, no AI calls):

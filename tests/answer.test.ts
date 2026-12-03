@@ -333,6 +333,83 @@ describe("the AI's own verdict", () => {
   );
 });
 
+// Version 2, phase 1 (owner decision 3 Dec, Step 62): for an "answered" reply,
+// code re-checks the AI's answer and quote with today's hard-rule word lists
+// (matchRule), right before the source and quote checks. A match → handover
+// rule_in_reply, with the customer's question as the summary.
+describe("reply re-check for hard-rule words (rule_in_reply)", () => {
+  // Copied by hand from the help centre: the only three article sentences that
+  // contain hard-rule words. Each is a whole sentence of its article, so today's
+  // source and quote checks accept it.
+  const A06_REFUND = "Refund requests are not handled in the app; contact support.";
+  const A21_LOST_2FA = "If you lost access to your authenticator app, contact support.";
+  const A25_TEAM =
+    "Refunds, billing disputes, security issues and lost two-factor access are always handled by the team.";
+
+  // C06 is given A06 (hand count above); C23 and C27 were answered from A21 and
+  // A25 in both counted runs, so those articles are in their top 3. None of the
+  // three questions matches a hard rule.
+  it.each([
+    { name: "A06's refund sentence", id: "C06", cited: "A06", quote: A06_REFUND },
+    { name: "A21's lost-authenticator sentence", id: "C23", cited: "A21", quote: A21_LOST_2FA },
+    { name: "A25's handled-by-the-team sentence", id: "C27", cited: "A25", quote: A25_TEAM },
+  ])("an answer quoting $name → handover rule_in_reply, 1 AI call", async ({ id, cited, quote }) => {
+    const ai = fakeAi(
+      reply({ answer: "Please contact the support team about this.", cited_ids: [cited], quote }),
+    );
+    expect(await ask(question(id), ai)).toEqual(handover("rule_in_reply", question(id)));
+    expect(ai).toHaveBeenCalledTimes(1);
+  });
+
+  it("an answer whose own text says 'refund', with a valid quote → handover rule_in_reply", async () => {
+    const ai = fakeAi(
+      reply({ answer: "Go to Settings → Billing → Cancel plan; a refund is not part of cancelling." }),
+    );
+    expect(await ask(C06, ai)).toEqual(handover("rule_in_reply", C06));
+    expect(ai).toHaveBeenCalledTimes(1);
+  });
+
+  it("the summary of a rule_in_reply handover is the customer's question, not the AI's text", async () => {
+    const ai = fakeAi(
+      reply({ answer: "You can ask for a refund by email.", handover_summary: "AI summary text" }),
+    );
+    const result = await ask(`  ${C06}  `, ai);
+    expect(result).toEqual(handover("rule_in_reply", C06));
+  });
+
+  it("a normal valid answer (C03, PayPal, A04) is answered, unchanged", async () => {
+    const C03 = question("C03");
+    const ai = fakeAi(
+      reply({ answer: "No, PayPal is not accepted.", cited_ids: ["A04"], quote: "PayPal is not accepted." }),
+    );
+    expect(await ask(C03, ai)).toEqual({
+      outcome: "answered",
+      answer: "No, PayPal is not accepted.",
+      cited_ids: ["A04"],
+      quote: "PayPal is not accepted.",
+    });
+    expect(ai).toHaveBeenCalledTimes(1);
+  });
+
+  it("comes right before the source check: a rule word plus an unprovided article → rule_in_reply, the check-failure hook is not told", async () => {
+    const hook = vi.fn();
+    const result = await answerQuestion(C06, {
+      callAi: fakeAi(reply({ answer: "Ask for a refund.", cited_ids: ["A22"] })),
+      articles,
+      aiEnabled: "true",
+      onCheckFailed: hook,
+    });
+    expect(result).toEqual(handover("rule_in_reply", C06));
+    expect(hook).not.toHaveBeenCalled();
+  });
+
+  it("only for 'answered': needs_human whose summary says 'refund' stays ai_unsure", async () => {
+    const summary = "Customer wants a refund.";
+    const ai = fakeAi(reply({ status: "needs_human", handover_summary: summary }));
+    expect(await ask(C06, ai)).toEqual(handover("ai_unsure", summary));
+  });
+});
+
 describe("unusable AI output → ai_invalid_output", () => {
   it.each([
     { name: "invalid JSON", text: "Sure! Here is your answer." },
