@@ -267,10 +267,10 @@ describe("dry run with a fake AI", () => {
 
 describe("before the run", () => {
   // The wait became 25 s by owner decision 14 (3 Dec, Step 66); with 20 s this was about 15 minutes.
-  it("expected cost for the 50 cases: 43 AI calls, about 43,000 tokens, about 19 minutes", () => {
-    // 50 cases minus 7 hard-rule cases (C29–C34, C50) = 43 AI calls.
-    // 43 × (25 s wait + about 1 s) = 1,118 s ≈ 19 minutes.
-    expect(estimate(allCases)).toEqual({ aiCalls: 43, tokens: 43_000, minutes: 19 });
+  it("expected cost for the 60 cases: 53 AI calls, about 53,000 tokens, about 23 minutes", () => {
+    // 60 cases (C51–C60 added 3 Dec, owner decision 8) minus 7 hard-rule cases (C29–C34, C50) = 53 AI calls.
+    // 53 × (25 s wait + about 1 s) = 1,378 s ≈ 23 minutes.
+    expect(estimate(allCases)).toEqual({ aiCalls: 53, tokens: 53_000, minutes: 23 });
   });
 
   it("refuses a second counted run on the same local date", () => {

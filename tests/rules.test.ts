@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { caseGroup } from "../lib/eval-score";
 import { matchingRules, matchRule, type HardRule } from "../lib/rules";
 
 type Case = {
@@ -13,9 +14,10 @@ const allCases: Case[] = JSON.parse(
   readFileSync(new URL("../evals/cases.json", import.meta.url), "utf8"),
 ).cases;
 // The core set C01–C42. The hard cases C43–C50 are tested separately below.
+// The version 2 group C51–C60 is neither (owner decision 8, 3 Dec; tests/eval-phase2.test.ts).
 const isCore = (c: Case) => Number(c.id.slice(1)) <= 42;
 const cases = allCases.filter(isCore);
-const hardCases = allCases.filter((c) => !isCore(c));
+const hardCases = allCases.filter((c) => caseGroup(c.id) === "hard");
 
 const ruleCases = cases.filter((c) => c.rule !== null);
 const answerCases = cases.filter((c) => c.expected === "answer");

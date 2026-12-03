@@ -111,3 +111,4 @@
   - 14: 25 seconds between eval calls.
   - 15: hand scoring of version 2 answers: decided after Chinmay finishes hand scoring counted run 2 of version 1.
   - 16 (new): the eval reads its key only from `GROQ_EVAL_API_KEY` (a separate Groq project). It refuses to run without it and never falls back to `GROQ_API_KEY`. The live site never reads it. It is never added to Vercel.
+- 2026-12-03 (owner decision, Step 68): Decision 8 changed (Chinmay): C51–C60 were drafted by Claude in the reviewer chat at Chinmay's request; Chinmay chose to use them, and each why line says so. Before any run, C57, C59 and C60 were reworded so that search gives the AI the accepted article (a look-alike has to reach the AI to test the topic check); checked with plain code, no AI. The version 2 held-out set stays written by Chinmay alone (decision 12).
