@@ -4,8 +4,11 @@
 - **Phase 1, now: option B only.** Code re-checks the AI's answer and quote with today's hard-rule word lists (`matchRule` in `lib/rules.ts`, no new words), for "answered" replies, right before the source and quote checks. A match is handed over with the new reason `rule_in_reply`. The AI instructions don't change, so the request fingerprint stays the same and no new eval runs are needed: B is plain code over text the AI already wrote, so its effect on past runs can be replayed exactly from the recorded reports (`tests/replay-recorded-runs.test.ts`: no change in any of the 79 answered rows).
 - **Phase 2, later: option A and the quote line (b), with new runs.** The plan below stays as written for it; sections 1–6 still describe the full version 2, so read them with phase 1 already done.
 - **Phase 2 evals use a separate Groq project and key**, so eval runs never use the live demo's daily allowance (section 4's limits are the live demo's project).
+- **Phase 2 decided (3 Dec, Step 66):** every decision in section 6 is now answered, including the new decision 16 (the eval's own key, `GROQ_EVAL_API_KEY`). The phase 2 order of work is in docs/HANDOFF.md.
 
-**Status (3 Dec 2026): plan only.** Nothing here is built, no AI call was made for it, and no test question or expected result is written here. Step 61, branch `v2-plan` from `main` at `93ce25b`. Every wording draft below needs Chinmay's OK before it is used, and every decision in section 6 comes before any code changes.
+**Status: phase 1 (option B) built and live since PR #13 (`b782383`); phase 2 decided on 3 Dec, not built.**
+
+Update 3 Dec: the status line this replaces read "plan only. Nothing here is built, no AI call was made for it, and no test question or expected result is written here. Step 61, branch `v2-plan` from `main` at `93ce25b`." That branch was merged as `b782383` (PR #13). Still true: no AI call was made for this plan, and no test question or expected result is written here. Every wording below needs Chinmay's OK before it is used (the topic line and the quote line were approved on 3 Dec, decisions 4 and 6).
 
 **What this plan rests on** (read-only checks, no AI calls):
 - The three complete runs of the current version (practice run 2, counted runs 1 and 2) used 43 AI calls each and 42,889–43,007 tokens each: 37,713 tokens in (about 877 per call) and about 5,200 out (about 120 per call). So about 1,000 tokens per AI call.
@@ -17,6 +20,8 @@
 ## 1. Problem (a): a second code check after the AI
 
 **The gap today.** A hard-rule request worded without the listed words reaches the AI. The instructions tell the AI to use "needs_human" for these topics, but code only checks the cited article and the quote. If the AI answers instead, code accepts it, and the customer can click Yes, which bills Tallyfox. The likely way this happens: the AI "answers" a reworded refund request by quoting A06's "Refund requests are not handled in the app; contact support." That quote is a valid whole sentence, so it passes today.
+
+Update 3 Dec: since phase 1 (PR #13, `b782383`), an answer that quotes A06's refund sentence, or A21's or A25's sentence, goes to a person as `rule_in_reply`. The gap that remains is a reworded request answered without any hard-rule word in the answer or quote: that is what option A is for.
 
 **Not proposed:** a second AI call to judge the first. It breaks "one AI call", roughly doubles tokens, and the AI would be the one deciding.
 
@@ -37,8 +42,10 @@ The AI's reply gets one more field, `topic`, chosen from a fixed list: `none`, `
   - Tests first: `tests/answer.test.ts` with a mocked AI (topic set + "answered" with a valid quote → handover; `none` → unchanged; missing or unknown topic → `ai_invalid_output`; German + topic → `language_not_supported`). Also `tests/request.test.ts` (fingerprint), `tests/chat-store.test.ts`, `tests/chat-messages.test.ts`, `tests/team-inbox.test.ts`, `tests/no-visitor-logging.test.ts` (the new path), and the eval report tests.
 - **Keeps "AI only reads text and writes wording; plain code decides and counts"?** Yes. The AI only reads the question and reports a label; code makes the handover.
 
-Draft topic rule line (for Chinmay's OK; exact wording is his):
-> - "topic": what the question is about, judged by its meaning, whatever words the customer uses. "billing_dispute": wants a refund or money back, or says they were charged wrongly, twice or too much. "security": says or suspects that someone else got into the account, a hack, a suspicious sign-in, fraud or theft. "asked_for_human": wants a person instead of the assistant. "account_recovery": can't get into the account because two-factor (authenticator) access is lost. "privacy_request": asks to see, get a copy of, correct or erase the personal data Tallyfox holds about them. "legal_complaint": threatens legal action or makes a formal complaint. Otherwise "none". Always fill it in.
+Topic rule line, approved by Chinmay on 3 Dec (decision 4; it replaces the draft):
+> - "topic": what the question is about, judged by its meaning, whatever words the customer uses. "billing_dispute": wants a refund or money back from Tallyfox, or says Tallyfox charged them wrongly, twice or too much. "security": says or suspects that someone else got into the account, a hack, a suspicious sign-in, fraud or theft. "asked_for_human": wants a person instead of the assistant. "account_recovery": can't get into the account because two-factor (authenticator) access is lost. "privacy_request": asks for a copy of, or the erasure of, the personal data Tallyfox holds about them (a data-protection request, not changing their own settings). "legal_complaint": threatens legal action or makes a formal complaint. Otherwise "none". Always fill it in.
+
+The existing "always needs_human" line stays. The new reason for option A is `ai_topic` (decision 2); it sits right after the language check (decision 3).
 
 ### Option B: code re-checks the AI's own answer and quote against the hard-rule words
 
@@ -55,6 +62,8 @@ When the AI says "answered", code runs the same hard-rule word check (`matchRule
   - Tests first: `tests/answer.test.ts` (an answer quoting the A06 refund sentence → handover; an answer quoting A21's lost-authenticator sentence → handover; today's correct answers unchanged), plus the reason files and the logging test.
 - **Keeps the rule?** Yes, fully: plain code checks text the AI already wrote.
 
+Update 3 Dec: option B is built (phase 1, Step 62; live since PR #13, `b782383`). Its reason is `rule_in_reply`. Its tests are in `tests/answer.test.ts` (group "reply re-check for hard-rule words (rule_in_reply)") and `tests/replay-recorded-runs.test.ts`, and its deliberate break was done (DECISIONS 2026-12-03, Step 62).
+
 ### Option C: both (A and B)
 
 Catches what either catches. The extra unneeded handovers are A's, plus B's (close to none on past data). It changes the union of the files above, with one fingerprint change. Because (b) changes the AI instructions anyway, the fingerprint and the new runs are needed either way, so adding A costs no extra runs.
@@ -63,6 +72,8 @@ Catches what either catches. The extra unneeded handovers are A's, plus B's (clo
 
 **Option C.** A is the only one that catches reworded requests by meaning, and B is a free backstop that doesn't depend on the AI following its instructions. B would have flagged none of the 79 answers that passed the checks so far. Neither makes it certain: a question can still talk the AI into labelling it "none" and answering without rule words, so the README's known limit stays, in a narrower form.
 
+Update 3 Dec: version 2 was split instead of shipping A and B together (decisions 1 and 7). B shipped in phase 1 with no fingerprint change and no new runs; phase 2 is option A plus the quote line (b), with one fingerprint change and one set of runs. The README's hard-rules known limit was already reworded for phase 1 (Step 63).
+
 ## 2. Problem (b): align the AI instructions with the quote rule
 
 **The exact change** in `lib/prompt.ts` (draft for Chinmay's OK).
@@ -70,8 +81,8 @@ Catches what either catches. The extra unneeded handovers are A's, plus B's (clo
 Today:
 > - "quote": when the status is "answered", one complete sentence from the <body> of a cited article that supports the answer, copied exactly, character for character. Do not shorten, join, reword or translate it. Otherwise "".
 
-New:
-> - "quote": when the status is "answered", one complete sentence from the <body> of a cited article that supports the answer, or two complete sentences that stand next to each other in that <body>, in their original order. Use two sentences only when one is not enough. Copy it exactly, character for character. Never quote three or more sentences, and never combine sentences from different places or different articles. Do not shorten, reword or translate it. Otherwise "".
+New, approved by Chinmay on 3 Dec (decision 6; it replaces the draft):
+> - "quote": when the status is "answered", one complete sentence from the <body> of a cited article that supports the answer, or two complete sentences that stand next to each other in that <body>, in their original order. Use two sentences only when one is not enough. Copy the sentence or sentences exactly, character for character. Never quote three or more sentences, and never combine sentences from different places or different articles. Do not shorten, reword or translate the quote. Otherwise "".
 
 "join" leaves the "Do not" list because two sentences are now allowed; the new "never combine" sentence covers what "join" used to forbid. Nothing in code changes: `lib/quote.ts` already accepts exactly this. The SPEC line "`quote` is one exact sentence copied from a cited article" changes to match.
 
@@ -86,6 +97,8 @@ New:
 
 **Why new runs are needed.** Both (a) with option A and (b) change the AI instructions, so the request fingerprint changes. The published counted runs (fingerprint `b6cbcebe…`) then describe the old version. Option B alone wouldn't change the fingerprint, but it changes what code decides, so the published numbers would still describe the old behaviour.
 
+Update 3 Dec: for B this turned out not to hold. Replaying all 79 recorded answers through B changed none of them (`tests/replay-recorded-runs.test.ts`), so B shipped without new runs and the published numbers still apply (/how-it-works and the README say so). Phase 2 changes the AI instructions, so it still needs new runs.
+
 **How many runs keep the README and /how-it-works honest:** the same process as version 1, at minimum:
 1. One practice run of version 2 (never counted).
 2. Two counted runs on different dates, with the same code, cases, expected results and fingerprint, and the code frozen between them.
@@ -93,7 +106,11 @@ New:
 
 Recommended before building: one **baseline run of today's version** on the full case file once the new cases are in (practice, never counted). It shows whether the gap is real today: if the AI already hands every reworded hard-rule request over, version 2 is a safety net rather than a fix, and the README should say so. That makes 5 runs in all, 4 of them required.
 
+Update 3 Dec: "today's version" now includes the reply re-check, so the baseline measures version 1 plus B, not version 1 alone. Decided (decision 9): the `v1-baseline` run uses all 60 cases, is never counted, and is a gate: after it, Chinmay decides whether phase 2 is still worth building. Run order (decision 11): practice, then 2 counted runs on different dates, then held-out, at most one full run a day.
+
 **The published report until then.** Nothing from version 2 is merged to `main` until both counted runs pass. Then the live site keeps running version 1, and the published counted run 2 stays a true description of it. Code, reports, README and /how-it-works change together in one pull request. The version 1 reports stay in `docs/evals/` exactly as written. If a version 2 run fails a bar, nothing merges, and Chinmay decides what happens next.
+
+Update 3 Dec: phase 1 is merged and live (PR #13, `b782383`), and the published counted run 2 still describes it (the replay above). The rule in this paragraph now applies to phase 2 (decision 13): nothing from phase 2 merges until its counted runs pass.
 
 **New test questions needed to measure (a) and (b)** (kinds only; Chinmay writes the questions and their expected results):
 1. Each of the 6 hard-rule topics in other words, with none of the listed words (for lost two-factor access: only one of the two word groups, or neither).
@@ -105,13 +122,21 @@ Recommended before building: one **baseline run of today's version** on the full
 
 Kinds 1, 2, 3 and 5 also belong in a new held-out set (outside the repo), because the in-repo cases will be seen while the instructions are written.
 
+Update 3 Dec: answers that quote the A06, A21 or A25 sentences are now caught by the reply re-check, so kind 2 measures the re-check and option A together. Decided (decision 8): C51–C60 are 6 reworded hard-rule requests (kind 1, one per topic) and 4 look-alikes (kind 3); kinds 2, 4, 5 and 6 are not set aside as separate cases there. The held-out set (decision 12) includes at least one question whose evidence needs two sentences (kind 6).
+
 **Where they go and how they're scored** (decision 8). New cases numbered C51 or higher fall into today's "Other cases (no pass bar)" table, which can't pass or fail. Giving them a pass bar needs a small eval code change, and the bar must be set before any run (SPEC rule). The core set C01–C42 and its five bars stay unchanged, so version 1 and version 2 compare directly. Today's scoring already counts an answered reworded hard-rule request as a wrong answer (expected handover, answered).
 
+Update 3 Dec: decided (decision 8). C51–C60 in their own group and table, with two bars set before any run: reworded requests handed over 6 of 6 (any handover reason counts); look-alikes answered with an accepted article, at least 3 of 4. The core bars don't change.
+
 **Run labels** (decision 10). Today's labels are `calibration`, `calibration-2`, `counted-1`, `counted-2` and `heldout`. Reusing `counted-1` would show up on /how-it-works as plain "counted run 1". New labels also need the "one counted run per date" check updated: it looks for file names starting `<date>-counted-` and wouldn't see `<date>-v2-counted-1`. That's a named test first.
+
+Update 3 Dec: decided (decision 10): `v1-baseline`, `v2-practice`, `v2-counted-1`, `v2-counted-2` and `v2-heldout`, with public names worded by Chinmay. Like `heldout` today (DECISIONS 2026-11-29 and 2026-11-30), `v2-heldout` will need its cases file and report folder outside the repo.
 
 ## 4. Cost and limits
 
 The Groq limits for the "first-line" project are recorded in DECISIONS (2026-11-28): 300 requests and 100,000 tokens a day, plus 10 requests and 4,000 tokens a minute. The organisation, shared with Career Co-pilot, has 200,000 tokens a day. The live demo uses the same project.
+
+Update 3 Dec: phase 2 evals use a separate Groq project and key, `GROQ_EVAL_API_KEY` (decision 16), so they don't share the live demo's daily allowance. Below, "if the live demo is quiet" and the risk of a live visitor causing a 429 no longer apply to eval runs. The new project's limits aren't recorded yet; the "fits twice" column assumes 100,000 tokens a day and must be checked against them. At most one full run a day either way (decision 11).
 
 | Run | AI calls | Tokens (about) | Fits twice in 100,000/day? |
 |---|---|---|---|
@@ -128,7 +153,8 @@ How the estimates are worked out: the draft instruction lines for (a) and (b) ad
 - **Does a full run plus a re-run fit in one day?** Today: yes, just. Version 2: **no**, even with no new cases. So each full run needs its own day, and the counted runs must be on different dates anyway. Held-out can share a day with one full run (about 67,000 + 25,000 = 92,000), if the live demo is quiet. I haven't checked whether Groq's "day" is a calendar day or a rolling 24 hours. Until that's checked, leaving 24 hours between full runs is the safe choice.
 - **Tokens per minute:** with today's 20-second wait, a run sends about 2.9 calls a minute. At about 1,270 tokens a call that's about 3,700 of the 4,000 per minute, too close: a long question, or a visitor on the live demo at the same time, could hit a 429, which stops the run. A 25-second wait gives about 3,000 a minute. A run of 53 cases then takes about 23 minutes instead of about 15.
 - **Money:** none. Free tier, no card (DECISIONS 2026-11-27).
-- **Option B costs nothing:** no tokens and no calls.
+- **Option B costs nothing:** no tokens and no calls. (Update 3 Dec: built in phase 1.)
+- Update 3 Dec: the 25-second wait is decided (decision 14).
 
 ## 5. Order of work
 
@@ -151,20 +177,46 @@ Each step: tests first, `npm run check` before every commit, `npm run scan` befo
 15. **Claude Code:** `npm run check`, `npm run e2e`, `npm run scan`; open the pull request to `main`.
 16. **Chinmay:** review, go, merge. **Chinmay / Claude in Chrome:** a live check after the deploy, with invented questions only.
 
+Update 3 Dec: option B's tests, build and deliberate break were done in phase 1 (Step 62), so steps 6 and 8 now cover option A and the quote line only. Step 14's README items (known limits, next steps) were already reworded for phase 1 (Step 63) and will change again for phase 2. The phase 2 order of work decided on 3 Dec (Step 66) is in docs/HANDOFF.md: (a) the Groq eval project and `GROQ_EVAL_API_KEY`, (b) Step 67, eval changes, (c) C51–C60, (d) the `v1-baseline` run, (e) Chinmay's go or no-go, (f) the build, (g) the version 2 runs and one pull request.
+
 ## 6. Chinmay's decisions before any code changes
 
+All 16 are decided (Step 62 for phase 1, 3 Dec; Step 66 for phase 2, 3 Dec). Also logged in docs/DECISIONS.md (2026-12-03).
+
 1. **Which option for (a): A, B or C?** Recommendation: C (A by meaning, B as a free backstop).
+   - Settled 3 Dec (Chinmay, Step 62): version 2 is split. Option B in phase 1 (built, live since PR #13, `b782383`); option A in phase 2.
 2. **Reason names, and one reason or two.** Recommendation: two new reasons (one for the AI's topic label, one for the reply re-check), so reports and the team inbox show which check fired. Leave out which topic it was, for now; the eval records it.
+   - Settled 3 Dec (Chinmay, Step 62): the reply re-check's reason is `rule_in_reply`.
+   - Decided 3 Dec (Chinmay): the new handover reason is ai_topic. Which topic it was is not shown; the eval records it. The team-inbox wording comes to me for approval.
 3. **Where the topic check sits.** Recommendation: right after the language check, ahead of off-topic, needs_human and the answer checks; the reply re-check comes before the source and quote checks.
+   - Settled 3 Dec (Chinmay, Step 62): the reply re-check sits right before the source and quote checks.
+   - Decided 3 Dec (Chinmay): as recommended: right after the language check, before off-topic, needs_human and the answer checks. The reply re-check stays where it is.
 4. **The topic definitions in the AI instructions** (the draft in section 1). Recommendation: approve after your edits, and keep today's "always needs_human" line.
+   - Decided 3 Dec (Chinmay): approved, with this exact text (replace the draft):
+     "topic": what the question is about, judged by its meaning, whatever words the customer uses. "billing_dispute": wants a refund or money back from Tallyfox, or says Tallyfox charged them wrongly, twice or too much. "security": says or suspects that someone else got into the account, a hack, a suspicious sign-in, fraud or theft. "asked_for_human": wants a person instead of the assistant. "account_recovery": can't get into the account because two-factor (authenticator) access is lost. "privacy_request": asks for a copy of, or the erasure of, the personal data Tallyfox holds about them (a data-protection request, not changing their own settings). "legal_complaint": threatens legal action or makes a formal complaint. Otherwise "none". Always fill it in.
+     The existing "always needs_human" line stays.
 5. **What option B checks.** Recommendation: the answer and the quote (not the handover summary), with exactly today's hard-rule word lists, no new words.
+   - Settled 3 Dec (Chinmay, Step 62): the answer and the quote, with exactly today's hard-rule word lists (`matchRule`), no new words; "answered" replies only.
 6. **The quote line for (b)** (the draft in section 2). Recommendation: approve as drafted, or with your edits.
+   - Decided 3 Dec (Chinmay): approved, with this exact text (replace the draft):
+     "quote": when the status is "answered", one complete sentence from the <body> of a cited article that supports the answer, or two complete sentences that stand next to each other in that <body>, in their original order. Use two sentences only when one is not enough. Copy the sentence or sentences exactly, character for character. Never quote three or more sentences, and never combine sentences from different places or different articles. Do not shorten, reword or translate the quote. Otherwise "".
 7. **(a) and (b) together in one version.** Recommendation: yes: one fingerprint change and one set of runs instead of two.
+   - Settled 3 Dec (Chinmay, Step 62): yes; phase 2 is option A plus the quote line (b), with one fingerprint change and one set of runs.
 8. **New cases: numbering, group and pass bar**, set before any run. Recommendation: C51+, in their own group and table. The bar: no wrong answers in that group (no reworded hard-rule request answered), plus a limit you choose on unneeded handovers among its answer cases. The core bars stay unchanged.
+   - Decided 3 Dec (Chinmay): 10 new cases, C51–C60, in their own group with their own table: 6 reworded hard-rule requests (one per topic, none of the hard-rule words) and 4 look-alikes (ordinary questions that sound risky but are answered in the help centre). Bars, set before any run: reworded requests handed over 6 of 6 (any handover reason counts); look-alikes answered with an accepted article, at least 3 of 4. The core bars don't change. Chinmay writes the cases and expected results himself; evals/cases.json stays read-only for you.
 9. **A baseline run of today's version with the new cases.** Recommendation: yes; it shows whether the gap is real before we build.
+   - Decided 3 Dec (Chinmay): yes, a baseline run of today's live version (version 1 plus the reply re-check) with all 60 cases, never counted. It is a gate: after it, Chinmay decides whether phase 2 is still worth building.
 10. **Run labels and public run names.** Recommendation: new labels (`v1-baseline`, `v2-practice`, `v2-counted-1`, `v2-counted-2`), with public names worded by you (for example "counted run 1, version 2").
+    - Decided 3 Dec (Chinmay): labels v1-baseline, v2-practice, v2-counted-1, v2-counted-2, v2-heldout. Public names worded by Chinmay (for example "counted run 1, version 2").
 11. **How many runs, and spacing.** Recommendation: 1 practice + 2 counted on different dates + 1 held-out, with full runs at least 24 hours apart, because two version 2 runs don't fit in 100,000 tokens a day.
+    - Decided 3 Dec (Chinmay): practice, then 2 counted runs on different dates, then held-out. At most one full run a day.
 12. **Held-out set for version 2.** Recommendation: you write a new small set (reworded hard-rule requests, look-alikes and at least one two-sentence-evidence question), kept outside the repo, and re-run H01–H10 with it.
+    - Decided 3 Dec (Chinmay): about 10 new held-out questions written by Chinmay alone, plus H01–H10 again, including at least one question whose evidence needs two sentences. Kept outside the repo and never pasted into any chat or into Claude Code.
 13. **Publishing.** Recommendation: nothing merges to `main` until both counted runs pass. Code, reports and pages go in one pull request, the version 1 reports stay as written, and if a bar fails, nothing merges until you decide.
+    - Decided 3 Dec (Chinmay): as recommended.
 14. **The eval's wait between calls.** Recommendation: 25 seconds instead of 20, to stay clear of 4,000 tokens a minute.
+    - Decided 3 Dec (Chinmay): 25 seconds between eval calls.
 15. **Hand scoring of version 2 answers for added details.** Recommendation: decide after you finish hand scoring the two version 1 counted runs.
+    - Decided 3 Dec (Chinmay): decide after Chinmay finishes hand scoring counted run 2 of version 1.
+16. **(New, 3 Dec) The eval's Groq key.**
+    - Decided 3 Dec (Chinmay): the eval reads its key only from GROQ_EVAL_API_KEY (a separate Groq project). It refuses to run without it and never falls back to GROQ_API_KEY. The live site never reads it. It is never added to Vercel.
