@@ -63,6 +63,8 @@ export async function runCases(deps: RunDeps): Promise<{ runs: CaseRun[]; stop: 
     const started = performance.now();
     // Eval only: keep why a source or quote check failed (the product never asks).
     let checkFailure: CheckFailure | undefined;
+    // Eval only: the topic the AI chose, when its reply had a valid shape (phase 2).
+    let topic: CaseRun["topic"];
     // Eval only: count calls sent (a timed-out call never replies) and spot a timeout.
     let sent = 0;
     let timedOut = false;
@@ -79,6 +81,9 @@ export async function runCases(deps: RunDeps): Promise<{ runs: CaseRun[]; stop: 
       onTimedOut: () => {
         timedOut = true;
       },
+      onTopic: (t) => {
+        topic = t;
+      },
     });
     const seconds = (performance.now() - started) / 1000;
     const calls = deps.takeFacts();
@@ -90,6 +95,7 @@ export async function runCases(deps: RunDeps): Promise<{ runs: CaseRun[]; stop: 
       seconds,
       ...(timedOut ? { timedOut } : {}),
       ...(checkFailure ? { checkFailure } : {}),
+      ...(topic ? { topic } : {}),
     });
 
     const detail =

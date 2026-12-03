@@ -37,6 +37,7 @@ const reply = (changes: Record<string, unknown> = {}) =>
     cited_ids: ["A06"],
     quote: QUOTE,
     handover_summary: "",
+    topic: "none",
     ...changes,
   });
 
@@ -410,6 +411,113 @@ describe("reply re-check for hard-rule words (rule_in_reply)", () => {
   });
 });
 
+// Version 2, phase 2 (owner decisions 2–4, 3 Dec, Step 66; built in Step 70).
+// The AI labels the topic; code decides. Any topic other than "none" → handover
+// ai_topic, whatever status the AI chose, right after the language check and
+// before off-topic, needs_human and the answer checks. Summary: the AI's
+// handover summary if it gave one, else the customer's question.
+describe("topic check (ai_topic)", () => {
+  const TOPICS = [
+    "billing_dispute",
+    "security",
+    "asked_for_human",
+    "account_recovery",
+    "privacy_request",
+    "legal_complaint",
+  ];
+
+  it.each(TOPICS)("topic %s with status answered and a valid quote → handover ai_topic, 1 AI call", async (topic) => {
+    const ai = fakeAi(reply({ topic }));
+    expect(await ask(C06, ai)).toEqual(handover("ai_topic", C06));
+    expect(ai).toHaveBeenCalledTimes(1);
+  });
+
+  it("topic security with status answered gets no answer through (the safety net)", async () => {
+    const result = await ask(C06, fakeAi(reply({ topic: "security" })));
+    expect(result.outcome).toBe("handover");
+    expect(result).toEqual(handover("ai_topic", C06));
+  });
+
+  it("topic none with a valid answer is answered, unchanged", async () => {
+    expect(await ask(C06, fakeAi(reply({ topic: "none" })))).toEqual(answered());
+  });
+
+  it("the summary is the AI's handover summary when it gave one", async () => {
+    const summary = "Customer says their money was taken twice.";
+    const ai = fakeAi(reply({ status: "needs_human", topic: "billing_dispute", handover_summary: summary }));
+    expect(await ask(C06, ai)).toEqual(handover("ai_topic", summary));
+  });
+
+  it("the summary is the customer's question when the AI's summary is empty or only spaces", async () => {
+    expect(await ask(`  ${C06}  `, fakeAi(reply({ topic: "billing_dispute", handover_summary: "" })))).toEqual(
+      handover("ai_topic", C06),
+    );
+    expect(await ask(C06, fakeAi(reply({ topic: "billing_dispute", handover_summary: "  \n " })))).toEqual(
+      handover("ai_topic", C06),
+    );
+  });
+
+  it("comes after the language check: German + topic security → language_not_supported", async () => {
+    const ai = fakeAi(reply({ language: "de", topic: "security" }));
+    expect(await ask(C06, ai)).toEqual(handover("language_not_supported", C06));
+  });
+
+  it("comes before off-topic: status off_topic + topic legal_complaint → ai_topic, not declined", async () => {
+    const ai = fakeAi(reply({ status: "off_topic", topic: "legal_complaint" }));
+    expect(await ask(C06, ai)).toEqual(handover("ai_topic", C06));
+  });
+
+  it("comes before needs_human: status needs_human + topic asked_for_human → ai_topic, not ai_unsure", async () => {
+    const summary = "Customer wants a person.";
+    const ai = fakeAi(reply({ status: "needs_human", topic: "asked_for_human", handover_summary: summary }));
+    expect(await ask(C06, ai)).toEqual(handover("ai_topic", summary));
+  });
+
+  it("comes before the reply re-check: a rule word in the answer + topic billing_dispute → ai_topic, not rule_in_reply", async () => {
+    const ai = fakeAi(reply({ answer: "Ask for a refund.", topic: "billing_dispute" }));
+    expect(await ask(C06, ai)).toEqual(handover("ai_topic", C06));
+  });
+
+  it("comes before the source and quote checks: topic security + an unprovided article → ai_topic, the check-failure hook is not told", async () => {
+    const hook = vi.fn();
+    const result = await answerQuestion(C06, {
+      callAi: fakeAi(reply({ topic: "security", cited_ids: ["A22"], quote: "" })),
+      articles,
+      aiEnabled: "true",
+      onCheckFailed: hook,
+    });
+    expect(result).toEqual(handover("ai_topic", C06));
+    expect(hook).not.toHaveBeenCalled();
+  });
+
+  it("with topic none, the later steps work as before: off_topic → declined, needs_human → ai_unsure, a rule word → rule_in_reply", async () => {
+    expect(await ask(C06, fakeAi(reply({ status: "off_topic" })))).toEqual({ outcome: "declined" });
+    expect(await ask(C06, fakeAi(reply({ status: "needs_human", handover_summary: "s" })))).toEqual(
+      handover("ai_unsure", "s"),
+    );
+    expect(await ask(C06, fakeAi(reply({ answer: "Ask for a refund." })))).toEqual(handover("rule_in_reply", C06));
+  });
+
+  it("the result never carries the topic: exactly outcome, reason and summary", async () => {
+    const result = await ask(C06, fakeAi(reply({ topic: "privacy_request", handover_summary: "Wants their data." })));
+    expect(Object.keys(result).sort()).toEqual(["outcome", "reason", "summary"]);
+    expect(JSON.stringify(result)).not.toContain("privacy_request");
+    const good = await ask(C06, fakeAi());
+    expect(Object.keys(good).sort()).toEqual(["answer", "cited_ids", "outcome", "quote"]);
+  });
+
+  it("the hard-rule words still come first: C29 → billing_dispute, 0 AI calls", async () => {
+    const ai = fakeAi(reply({ topic: "billing_dispute" }));
+    expect(await ask(question("C29"), ai)).toEqual(handover("billing_dispute", question("C29")));
+    expect(ai).toHaveBeenCalledTimes(0);
+  });
+
+  it("writes no log line", async () => {
+    await ask(C06, fakeAi(reply({ topic: "security" })));
+    expect(errorLog).not.toHaveBeenCalled();
+  });
+});
+
 describe("unusable AI output → ai_invalid_output", () => {
   it.each([
     { name: "invalid JSON", text: "Sure! Here is your answer." },
@@ -420,6 +528,12 @@ describe("unusable AI output → ai_invalid_output", () => {
     { name: "cited_ids not a list", text: reply({ cited_ids: "A06" }) },
     { name: "a language that is not 2 letters", text: reply({ language: "English" }) },
     { name: "answered with an empty answer", text: reply({ answer: "  " }) },
+    // Version 2, phase 2 (owner decision 3 Dec, Step 66): topic is required.
+    { name: "a missing topic (phase 2)", text: reply({ topic: undefined }) },
+    { name: "an unknown topic 'refund' (phase 2)", text: reply({ topic: "refund" }) },
+    { name: "an empty topic (phase 2)", text: reply({ topic: "" }) },
+    { name: "a topic in capitals 'SECURITY' (phase 2)", text: reply({ topic: "SECURITY" }) },
+    { name: "a topic that is not text (phase 2)", text: reply({ topic: null }) },
   ])("$name", async ({ text }) => {
     const ai = fakeAi(text);
     expect(await ask(C06, ai)).toEqual(handover("ai_invalid_output", C06));
@@ -593,6 +707,61 @@ describe("check-failure hook (eval only)", () => {
   it("without the hook, a quote or source failure writes no log line", async () => {
     await ask(C06, fakeAi(reply({ quote: ODD_QUOTE })));
     await ask(C06, fakeAi(reply({ cited_ids: ["A22"] })));
+    expect(errorLog).not.toHaveBeenCalled();
+  });
+});
+
+// Eval only: the optional hook that is told the AI's topic (phase 2, Step 70).
+// The product (app/api/answer/route.ts) never passes it.
+describe("topic hook (eval only)", () => {
+  const askWithTopicHook = (input: unknown, callAi: CallAi, onTopic: AnswerDeps["onTopic"]) =>
+    answerQuestion(input, { callAi, articles, aiEnabled: "true", onTopic });
+
+  it.each([
+    { name: "a good answer (none)", text: reply(), topic: "none", outcome: "answered" },
+    { name: "an ai_topic handover (security)", text: reply({ topic: "security" }), topic: "security", outcome: "handover" },
+    { name: "a German question (account_recovery)", text: reply({ language: "de", topic: "account_recovery" }), topic: "account_recovery", outcome: "handover" },
+    { name: "off-topic (none)", text: reply({ status: "off_topic" }), topic: "none", outcome: "declined" },
+    { name: "the AI's own needs_human (none)", text: reply({ status: "needs_human" }), topic: "none", outcome: "handover" },
+    { name: "a failed quote check (none)", text: reply({ quote: "Not in the article." }), topic: "none", outcome: "handover" },
+  ])("told once for $name, result unchanged", async ({ text, topic, outcome }) => {
+    const hook = vi.fn();
+    const result = await askWithTopicHook(C06, fakeAi(text), hook);
+    expect(result.outcome).toBe(outcome);
+    expect(hook.mock.calls).toEqual([[topic]]);
+  });
+
+  it.each([
+    { name: "not JSON", text: "not json" },
+    { name: "a missing topic", text: reply({ topic: undefined }) },
+    { name: "an unknown topic", text: reply({ topic: "refund" }) },
+  ])("not called for $name (no valid reply)", async ({ text }) => {
+    const hook = vi.fn();
+    expect(await askWithTopicHook(C06, fakeAi(text), hook)).toEqual(handover("ai_invalid_output", C06));
+    expect(hook).not.toHaveBeenCalled();
+  });
+
+  it("not called for a hard rule (no AI call) or an AI failure", async () => {
+    const hook = vi.fn();
+    await askWithTopicHook(question("C29"), fakeAi(), hook);
+    await askWithTopicHook(C06, vi.fn<CallAi>(async () => {
+      throw groqError(429, { error: { code: "rate_limit_exceeded" } });
+    }), hook);
+    expect(hook).not.toHaveBeenCalled();
+  });
+
+  it("a hook that throws, now or later, changes nothing: same result, no log line", async () => {
+    const throwsNow = vi.fn(() => {
+      throw new Error("hook broke");
+    });
+    const throwsLater = vi.fn(async () => {
+      throw new Error("hook broke later");
+    });
+    expect(await askWithTopicHook(C06, fakeAi(reply({ topic: "security" })), throwsNow)).toEqual(handover("ai_topic", C06));
+    expect(await askWithTopicHook(C06, fakeAi(), throwsLater)).toEqual(answered());
+    await new Promise((r) => setTimeout(r, 0)); // let a stray rejection surface
+    expect(throwsNow).toHaveBeenCalledTimes(1);
+    expect(throwsLater).toHaveBeenCalledTimes(1);
     expect(errorLog).not.toHaveBeenCalled();
   });
 });

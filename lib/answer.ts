@@ -27,7 +27,29 @@ export type AnswerDeps = {
    * passes it. It can't change the result: whatever it does or throws is ignored.
    */
   onTimedOut?: () => void;
+  /**
+   * Eval only: told the topic the AI chose, whenever its reply has a valid shape
+   * (version 2, phase 2, Step 70). The product route never passes it, so the
+   * topic is never sent to the browser or logged. It can't change the result:
+   * whatever it does or throws is ignored.
+   */
+  onTopic?: (topic: Topic) => void;
 };
+
+/**
+ * The topics the AI labels each question with (version 2, phase 2; owner
+ * decisions 2–4, 3 Dec, Step 66). Anything but "none" goes to a person.
+ */
+export const TOPICS = [
+  "none",
+  "billing_dispute",
+  "security",
+  "asked_for_human",
+  "account_recovery",
+  "privacy_request",
+  "legal_complaint",
+] as const;
+export type Topic = (typeof TOPICS)[number];
 
 /** What the eval keeps about a failed source or quote check. */
 export type CheckFailure = {
@@ -51,7 +73,8 @@ export type HandoverReason =
   | "ai_unsure"
   | "no_valid_source"
   | "quote_not_found"
-  | "rule_in_reply";
+  | "rule_in_reply"
+  | "ai_topic";
 
 export type AnswerResult =
   | { outcome: "rejected"; message: string }
@@ -78,6 +101,8 @@ const AiReplySchema = z
     cited_ids: z.array(z.string()),
     quote: z.string(),
     handover_summary: z.string(),
+    // Required: a reply without it, or with any other value, is invalid.
+    topic: z.enum(TOPICS),
   })
   .refine((r) => r.status !== "answered" || r.answer.trim() !== "");
 
@@ -184,10 +209,18 @@ export async function answerQuestion(
   const reply = AiReplySchema.safeParse(json);
   if (!reply.success) return handover("ai_invalid_output");
   const ai = reply.data;
+  tellHook(deps.onTopic, ai.topic);
 
   // g) English only.
   if (ai.language.toLowerCase() !== "en") {
     return handover("language_not_supported");
+  }
+
+  // g2) The AI's topic label (version 2, phase 2, owner decisions 2–3, 3 Dec,
+  // Step 66). Any topic but "none" goes to a person, whatever status the AI
+  // chose, before off-topic, needs_human and the answer checks.
+  if (ai.topic !== "none") {
+    return handover("ai_topic", ai.handover_summary.trim() || question);
   }
 
   // h) Off topic.

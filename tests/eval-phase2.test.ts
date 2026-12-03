@@ -221,7 +221,7 @@ describe("the version 2 group in a run's report", () => {
     lookAlike("C54", "Placeholder: can PayPal be used for my plan"),
   ];
   const reply = (fields: object) =>
-    JSON.stringify({ status: "answered", language: "en", answer: "", cited_ids: [], quote: "", handover_summary: "", ...fields });
+    JSON.stringify({ status: "answered", language: "en", answer: "", cited_ids: [], quote: "", handover_summary: "", topic: "none", ...fields });
   const PAYPAL = reply({ answer: "No, PayPal is not accepted.", cited_ids: ["A04"], quote: "PayPal is not accepted." });
   const UNSURE = reply({ status: "needs_human", handover_summary: "Customer needs a person." });
   const REPLIES: Record<string, string> = {

@@ -32,6 +32,7 @@ const aiReply = (fields: object) =>
     cited_ids: ["A04"],
     quote: "PayPal is not accepted.",
     handover_summary: "",
+    topic: "none",
     ...fields,
   });
 
@@ -100,6 +101,25 @@ describe("never logs what a visitor types", () => {
     expect(fakeGroq).toHaveBeenCalledTimes(1);
     expect(status).toBe(200);
     expect(json).toEqual({ outcome: "handover", reason: "rule_in_reply", summary: PAYPAL });
+    expectMarkerNeverLogged();
+  });
+
+  it("never logs what a visitor types: topic check handover (ai_topic)", async () => {
+    // The question has no hard-rule word; the AI labels it security, with no summary.
+    fakeGroq.mockResolvedValue(aiReply({ topic: "security" }));
+    const { status, json } = await post(PAYPAL);
+    expect(fakeGroq).toHaveBeenCalledTimes(1);
+    expect(status).toBe(200);
+    expect(json).toEqual({ outcome: "handover", reason: "ai_topic", summary: PAYPAL });
+    expectMarkerNeverLogged();
+  });
+
+  it("never logs what a visitor types: topic check handover with the AI's own summary (ai_topic)", async () => {
+    fakeGroq.mockResolvedValue(
+      aiReply({ status: "needs_human", topic: "billing_dispute", handover_summary: `Customer wants money back. ${MARKER}` }),
+    );
+    const { json } = await post(PAYPAL);
+    expect(json).toEqual({ outcome: "handover", reason: "ai_topic", summary: `Customer wants money back. ${MARKER}` });
     expectMarkerNeverLogged();
   });
 

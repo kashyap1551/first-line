@@ -42,6 +42,7 @@ const HANDOVER_REASONS = [
   "no_valid_source",
   "quote_not_found",
   "rule_in_reply",
+  "ai_topic",
 ] as const satisfies readonly HandoverReason[];
 type Missing = Exclude<HandoverReason, (typeof HANDOVER_REASONS)[number]>;
 const noneMissing: [Missing] extends [never] ? true : false = true;
@@ -179,6 +180,12 @@ describe("demo notes: every reason and outcome has one", () => {
   it("the rule_in_reply note, exactly as approved (3 Dec, Step 62)", () => {
     expect(demoNote("handover", "rule_in_reply")).toBe(
       "Safety check: the AI's reply touched a topic that always goes to a person (like refunds or security), so code sent it to a person instead.",
+    );
+  });
+
+  it("the ai_topic note, exactly as approved (3 Dec, Step 70)", () => {
+    expect(demoNote("handover", "ai_topic")).toBe(
+      "Safety check: the AI marked this question as a topic that always goes to a person (like refunds or security), so code sent it to a person.",
     );
   });
 

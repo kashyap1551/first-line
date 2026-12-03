@@ -1,4 +1,4 @@
-import type { CheckFailure } from "./answer";
+import type { CheckFailure, Topic } from "./answer";
 import type { Article } from "./content";
 import {
   caseGroup,
@@ -67,6 +67,8 @@ export type CaseRun = {
   seconds: number;
   /** Eval only: why the source or quote check failed, if it did. */
   checkFailure?: CheckFailure;
+  /** Eval only: the topic the AI chose, when its reply had a valid shape (phase 2). */
+  topic?: Topic;
 };
 
 export type Stop = { id: string; why: string } | null;
@@ -101,6 +103,12 @@ export type ReportRow = {
   aiCalls: number;
   seconds: number | null;
   finishReason: string | null;
+  /**
+   * Eval only: the topic the AI chose (version 2, phase 2); null when there was
+   * no valid AI reply (hard rule, AI failure, invalid reply). Missing in reports
+   * written before phase 2.
+   */
+  topic?: Topic | null;
 };
 
 /** One failed source or quote check, with plain-code near-miss facts. */
@@ -227,6 +235,7 @@ export function buildReport(
       aiCalls: run?.calls.length ?? 0,
       seconds: run ? Number(run.seconds.toFixed(2)) : null,
       finishReason: run?.calls[0]?.finishReason ?? null,
+      topic: run?.topic ?? null,
     };
   });
 
@@ -309,8 +318,8 @@ const yesNo = (b: boolean) => (b ? "yes" : "no");
 
 function caseTable(rows: ReportRow[]): string[] {
   const lines = [
-    "| id | unsure? | expected | outcome | reason | cited ids | answer | quote | verdict | Adds unsupported detail? (Chinmay) |",
-    "|---|---|---|---|---|---|---|---|---|---|",
+    "| id | unsure? | expected | outcome | reason | cited ids | answer | quote | verdict | Adds unsupported detail? (Chinmay) | AI topic (eval only) |",
+    "|---|---|---|---|---|---|---|---|---|---|---|",
   ];
   for (const r of rows) {
     const verdictText = VERDICT_TEXT[r.verdict] + (r.leak ? " · LEAK" : "");
@@ -326,6 +335,7 @@ function caseTable(rows: ReportRow[]): string[] {
       cell(r.quote),
       verdictText,
       chinmay,
+      cell(r.topic),
     ];
     lines.push(`| ${cells.join(" | ")} |`);
   }
