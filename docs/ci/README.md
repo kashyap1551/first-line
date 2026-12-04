@@ -1,4 +1,21 @@
-# Browser tests on GitHub (Step 47): how to switch them on
+# Browser tests on GitHub: how to change the workflow
+
+## Step 74 (4 Dec): WebKit too
+
+`check.yml.proposed` is the complete new content for `.github/workflows/check.yml`. It differs from today's file in one line only: the e2e job installs WebKit (Safari's engine) as well as Chromium:
+
+```
+-      - run: npx playwright install --with-deps chromium
++      - run: npx playwright install --with-deps chromium webkit
+```
+
+Why: since Step 74, `npm run e2e` runs every browser test in Chromium and in WebKit (61 + 61), over a test-only https front door (`e2e/https-server.mjs`). Without WebKit installed, the e2e job on GitHub fails. The https front door makes its throwaway certificate with `openssl`, which GitHub's Linux machines already have. Still read-only, still no secrets. Each e2e run now sends the fake-key question once per browser (2 in all); Groq refuses both (401, no tokens).
+
+Not changed (only comments): the file's first lines still say "in Chromium" and "one question to Groq". Chinmay can reword them on github.com if he wants; they don't affect anything.
+
+Steps (Chinmay, on github.com): open `.github/workflows/check.yml` on the branch `v2-phase2`, click the pencil, change that one line, and commit to `v2-phase2`. Then tell Claude "workflow pushed": Claude runs `git pull --rebase`, `npm run scan`, and pushes. On the next run, the e2e step should end with `122 passed`.
+
+## Step 47 (1 Dec): switching the browser tests on (done)
 
 `check.yml.proposed` in this folder is the complete new content for `.github/workflows/check.yml`. It is a copy for Chinmay to paste on github.com: the Mac's token has no workflow permission (on purpose), so workflow files are only changed there.
 

@@ -7,7 +7,13 @@
 // the site shows "busy" and no tokens are used.
 
 export const PORT = 3917;
-export const BASE_URL = `http://localhost:${PORT}`;
+/**
+ * https since Step 74, so WebKit can run the suite: e2e/https-server.mjs serves
+ * this address with a throwaway certificate and passes everything through to the
+ * built site on INTERNAL_PORT (127.0.0.1 only).
+ */
+export const BASE_URL = `https://localhost:${PORT}`;
+export const INTERNAL_PORT = 3918;
 
 /** An invented access code for the E2E server only (36 characters). */
 export const E2E_ACCESS_CODE = "e2e-invented-gate-code-not-real-7319";

@@ -52,7 +52,22 @@ test.describe("after entering the code", () => {
   }
 });
 
-test("a page tries to show /impressum in a frame, and the site refuses to appear in it", async ({ browser }) => {
+// How each browser words a refused frame (Step 74b, Chinmay's decision of 3 Dec,
+// exactly these). Any other browser has no entry, so the test fails there.
+const REFUSED_FRAME_WORDING: Record<string, string> = {
+  chromium: "net::ERR_BLOCKED_BY_RESPONSE",
+  webkit: "cancelled",
+};
+// The refused frame's address in each browser (Step 74b, Chinmay's decision (a) of
+// 4 Dec, exactly these): Chromium swaps in its own error page; WebKit keeps the
+// asked-for address but shows nothing. Any other browser has no entry, so the test
+// fails there.
+const REFUSED_FRAME_ADDRESS: Record<string, string> = {
+  chromium: "chrome-error://chromewebdata/",
+  webkit: `${BASE_URL}/impressum`,
+};
+
+test("a page tries to show /impressum in a frame, and the site refuses to appear in it", async ({ browser, browserName }) => {
   // Its own browser, outside the error watcher: the browser is expected to log that it
   // refused the frame. The framing page is answered by the test itself, on the site's own
   // address: Chromium's local-network protection blocks a page on any other address from
@@ -79,10 +94,12 @@ test("a page tries to show /impressum in a frame, and the site refuses to appear
     expect(response.headers()["x-frame-options"]).toBe("DENY");
     expect(response.headers()["content-security-policy"]).toContain("frame-ancestors 'none'");
     await expect(page.getByRole("heading", { name: "Framing page" })).toBeVisible();
-    await expect.poll(() => refused).toEqual(["net::ERR_BLOCKED_BY_RESPONSE"]);
-    // The frame shows the browser's empty error page, never the Impressum.
+    await expect.poll(() => refused).toEqual([REFUSED_FRAME_WORDING[browserName]]);
+    // The frame stays empty and never shows the Impressum. Its address is each
+    // browser's own (see REFUSED_FRAME_ADDRESS); in both, its visible text is empty.
     const frame = page.frames().find((f) => f !== page.mainFrame())!;
-    expect(frame.url()).not.toContain("/impressum");
+    expect(frame.url()).toBe(REFUSED_FRAME_ADDRESS[browserName]);
+    expect(await frame.evaluate(() => document.documentElement.innerText)).toBe("");
     expect(await frame.content()).not.toContain("FirstLine is a private portfolio project");
   } finally {
     await context.close();
