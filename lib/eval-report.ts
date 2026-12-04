@@ -69,6 +69,11 @@ export type CaseRun = {
   checkFailure?: CheckFailure;
   /** Eval only: the topic the AI chose, when its reply had a valid shape (phase 2). */
   topic?: Topic;
+  /**
+   * Eval only: the first AI call got no HTTP reply at all and was sent once more
+   * (owner decision 4 Dec, Step 72b). code: the network error code, if the error had one.
+   */
+  retry?: { code: string | null };
 };
 
 export type Stop = { id: string; why: string } | null;
@@ -135,6 +140,13 @@ export type Usage = {
   aiCallsReplied: number;
   /** Cases whose AI call timed out, in run order. */
   timeouts: string[];
+  /**
+   * Cases whose AI call got no HTTP reply at all and was sent once more, in run
+   * order, with the network error code if there was one (owner decision 4 Dec,
+   * Step 72b). Never the question or the error's text. Missing in reports written
+   * before 4 Dec.
+   */
+  retries?: { id: string; code: string | null }[];
   promptTokens: number;
   completionTokens: number;
   reasoningTokens: number;
@@ -287,6 +299,7 @@ export function buildReport(
       aiCalls: runs.reduce((total, r) => total + r.sent, 0),
       aiCallsReplied: calls.length,
       timeouts: runs.filter((r) => r.timedOut).map((r) => r.id),
+      retries: runs.flatMap((r) => (r.retry ? [{ id: r.id, code: r.retry.code }] : [])),
       promptTokens,
       completionTokens,
       reasoningTokens: sum((c) => c.reasoningTokens),
@@ -413,6 +426,13 @@ function duration(seconds: number) {
   return m > 0 ? `${m} min ${s} s` : `${s} s`;
 }
 
+/** "none", or "2 (C21: UND_ERR_CONNECT_TIMEOUT, C40: no error code)". Case ids and codes only. */
+export function retriesText(retries: Usage["retries"]): string {
+  const list = retries ?? [];
+  if (list.length === 0) return "none";
+  return `${list.length} (${list.map((r) => `${r.id}: ${r.code ?? "no error code"}`).join(", ")})`;
+}
+
 export function renderMarkdown(report: EvalReport): string {
   const { meta, core, usage } = report;
   const statusText =
@@ -486,6 +506,7 @@ export function renderMarkdown(report: EvalReport): string {
     "",
     `- AI calls sent: ${usage.aiCalls} (${usage.aiCallsReplied} replied; tokens are recorded only for calls that replied)`,
     `- Timeouts: ${usage.timeouts.length === 0 ? "none" : `${usage.timeouts.length} (${usage.timeouts.join(", ")})`}`,
+    `- Retries after no reply: ${retriesText(usage.retries)}`,
     `- Tokens: ${num(usage.promptTokens)} prompt + ${num(usage.completionTokens)} completion = ${num(usage.totalTokens)} total (${num(usage.reasoningTokens)} of them reasoning)`,
     `- Time answering questions: ${duration(usage.answeringSeconds)} (not counting the waits between calls)`,
     ...(meta.wallSeconds !== undefined ? [`- Whole run: ${duration(meta.wallSeconds)}`] : []),

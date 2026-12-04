@@ -1,12 +1,14 @@
 import { mkdirSync, realpathSync, writeFileSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { parseArgs } from "node:util";
+import { failureFacts } from "../lib/ai-errors";
 import { answerQuestion, type CallAi, type CheckFailure } from "../lib/answer";
 import type { Article } from "../lib/content";
 import {
   HELDOUT_LABELS,
   LABELS,
   renderMarkdown,
+  retriesText,
   type CallFacts,
   type CaseRun,
   type EvalReport,
@@ -21,6 +23,9 @@ import { matchRule } from "../lib/rules";
 
 /** The wait before each AI call (owner decision 14, 3 Dec, Step 66; was 20 s). */
 export const EVAL_WAIT_MS = 25_000;
+
+/** Retries per run for an AI call that got no HTTP reply at all (owner decision 4 Dec, Step 72b). */
+export const EVAL_MAX_RETRIES = 2;
 
 /** The eval's own key variable (owner decision 16, 3 Dec, Step 66). Never GROQ_API_KEY. */
 const EVAL_KEY_NAME = "GROQ_EVAL_API_KEY";
@@ -48,55 +53,128 @@ export type RunDeps = {
   log: (line: string) => void;
 };
 
+const CODE_SHAPED = /^[A-Z][A-Z0-9_]{1,63}$/;
+
+/**
+ * The network error code of a failed call (e.g. UND_ERR_CONNECT_TIMEOUT), from the
+ * error or its cause; null if none. Only a code-shaped value is kept, never an
+ * error's text, so nothing a visitor typed and no key can end up in a report.
+ */
+export function networkErrorCode(error: unknown): string | null {
+  const codeOf = (e: unknown) =>
+    typeof e === "object" && e !== null && "code" in e && typeof e.code === "string" && CODE_SHAPED.test(e.code)
+      ? e.code
+      : null;
+  const cause = typeof error === "object" && error !== null && "cause" in error ? error.cause : undefined;
+  return codeOf(error) ?? codeOf(cause);
+}
+
+/** One try at a case: the answer step with one AI call at most. */
+type Attempt = Omit<CaseRun, "id"> & {
+  /** The AI call got no HTTP reply at all (failure type "error", no status, not a timeout). */
+  noReply: { code: string | null } | null;
+};
+
+async function attemptCase(c: EvalCase, deps: RunDeps): Promise<Attempt> {
+  const started = performance.now();
+  // Eval only: keep why a source or quote check failed (the product never asks).
+  let checkFailure: CheckFailure | undefined;
+  // Eval only: the topic the AI chose, when its reply had a valid shape (phase 2).
+  let topic: CaseRun["topic"];
+  // Eval only: count calls sent (a timed-out call never replies) and spot a timeout.
+  let sent = 0;
+  let timedOut = false;
+  // Eval only: the error the AI call threw, if any (kept in memory, never logged).
+  let thrown: { error: unknown } | undefined;
+  const result = await answerQuestion(c.question, {
+    callAi: async (request) => {
+      sent += 1;
+      try {
+        return await deps.callAi(request);
+      } catch (error) {
+        thrown = { error };
+        throw error;
+      }
+    },
+    articles: deps.articles,
+    aiEnabled: deps.aiEnabled,
+    onCheckFailed: (failure) => {
+      checkFailure = failure;
+    },
+    onTimedOut: () => {
+      timedOut = true;
+    },
+    onTopic: (t) => {
+      topic = t;
+    },
+  });
+  const seconds = (performance.now() - started) / 1000;
+  const calls = deps.takeFacts();
+  // No HTTP reply at all: the call threw an error with no status, the fetch
+  // wrapper saw no reply, and it was not a timeout.
+  const noReply =
+    result.outcome === "unavailable" &&
+    !timedOut &&
+    thrown !== undefined &&
+    failureFacts(thrown.error).type === "error" &&
+    calls.length === 0
+      ? { code: networkErrorCode(thrown.error) }
+      : null;
+  return {
+    result,
+    calls,
+    sent,
+    seconds,
+    noReply,
+    ...(timedOut ? { timedOut } : {}),
+    ...(checkFailure ? { checkFailure } : {}),
+    ...(topic ? { topic } : {}),
+  };
+}
+
 /**
  * Runs every case through the real answer step, in order. Waits before each AI
- * call (hard-rule cases need none). No retries. Stops at the first 429, 5xx,
- * network error or paused result, and at the second timeout; a first timeout is
- * scored as timed_out and the run goes on (owner decision 2026-11-28, Step 15).
+ * call (hard-rule cases need none). Stops at the first 429, 5xx or other HTTP
+ * error, and at a paused result; a first timeout is scored as timed_out and the
+ * run goes on, a second stops it (owner decision 2026-11-28, Step 15). A call
+ * that got no HTTP reply at all is sent once more after the normal wait, at most
+ * EVAL_MAX_RETRIES times per run; a retry that again gets no reply, or one more
+ * call with no reply, stops the run (owner decision 4 Dec, Step 72b).
  */
 export async function runCases(deps: RunDeps): Promise<{ runs: CaseRun[]; stop: Stop }> {
   const runs: CaseRun[] = [];
   let timeouts = 0;
+  let retriesUsed = 0;
   for (const [i, c] of deps.cases.entries()) {
     if (matchRule(c.question) === null) await deps.sleep(deps.waitMs);
+    const step = `[${i + 1}/${deps.cases.length}] ${c.id}`;
+    const withCode = (code: string | null) => (code === null ? "" : `: ${code}`);
 
-    const started = performance.now();
-    // Eval only: keep why a source or quote check failed (the product never asks).
-    let checkFailure: CheckFailure | undefined;
-    // Eval only: the topic the AI chose, when its reply had a valid shape (phase 2).
-    let topic: CaseRun["topic"];
-    // Eval only: count calls sent (a timed-out call never replies) and spot a timeout.
-    let sent = 0;
-    let timedOut = false;
-    const result = await answerQuestion(c.question, {
-      callAi: (request) => {
-        sent += 1;
-        return deps.callAi(request);
-      },
-      articles: deps.articles,
-      aiEnabled: deps.aiEnabled,
-      onCheckFailed: (failure) => {
-        checkFailure = failure;
-      },
-      onTimedOut: () => {
-        timedOut = true;
-      },
-      onTopic: (t) => {
-        topic = t;
-      },
-    });
-    const seconds = (performance.now() - started) / 1000;
-    const calls = deps.takeFacts();
-    runs.push({
-      id: c.id,
-      result,
-      calls,
-      sent,
-      seconds,
-      ...(timedOut ? { timedOut } : {}),
-      ...(checkFailure ? { checkFailure } : {}),
-      ...(topic ? { topic } : {}),
-    });
+    let attempt = await attemptCase(c, deps);
+    let retry: CaseRun["retry"];
+    if (attempt.noReply && retriesUsed < EVAL_MAX_RETRIES) {
+      retriesUsed += 1;
+      retry = { code: attempt.noReply.code };
+      deps.log(
+        `${step} no reply${attempt.noReply.code === null ? "" : ` (${attempt.noReply.code})`}: retry ${retriesUsed} of ${EVAL_MAX_RETRIES} after ${deps.waitMs / 1000} s`,
+      );
+      await deps.sleep(deps.waitMs);
+      const first = attempt;
+      const second = await attemptCase(c, deps);
+      attempt = { ...second, sent: first.sent + second.sent, seconds: first.seconds + second.seconds };
+      if (second.noReply) {
+        runs.push(caseRun(c.id, attempt, retry));
+        deps.log(`${step} unavailable  (${attempt.seconds.toFixed(1)} s)`);
+        return { runs, stop: { id: c.id, why: `unavailable (no reply on the retry${withCode(second.noReply.code)})` } };
+      }
+    } else if (attempt.noReply) {
+      runs.push(caseRun(c.id, attempt, retry));
+      deps.log(`${step} unavailable  (${attempt.seconds.toFixed(1)} s)`);
+      return { runs, stop: { id: c.id, why: `unavailable (no reply${withCode(attempt.noReply.code)}; no retries left)` } };
+    }
+
+    const { result, calls, seconds, timedOut } = attempt;
+    runs.push(caseRun(c.id, attempt, retry));
 
     const detail =
       result.outcome === "answered"
@@ -104,9 +182,7 @@ export async function runCases(deps: RunDeps): Promise<{ runs: CaseRun[]; stop: 
         : result.outcome === "handover"
           ? result.reason
           : "";
-    deps.log(
-      `[${i + 1}/${deps.cases.length}] ${c.id} ${timedOut ? "timed_out" : result.outcome} ${detail} (${seconds.toFixed(1)} s)`,
-    );
+    deps.log(`${step} ${timedOut ? "timed_out" : result.outcome} ${detail} (${seconds.toFixed(1)} s)`);
 
     // A first timeout is scored and the run goes on; a second one stops it.
     if (timedOut) {
@@ -126,6 +202,13 @@ export async function runCases(deps: RunDeps): Promise<{ runs: CaseRun[]; stop: 
     if (result.outcome === "paused") return { runs, stop: { id: c.id, why: "paused" } };
   }
   return { runs, stop: null };
+}
+
+/** The record kept for a case: the attempt's facts, plus the retry when there was one. */
+function caseRun(id: string, attempt: Attempt, retry: CaseRun["retry"]): CaseRun {
+  const run: CaseRun & { noReply?: Attempt["noReply"] } = { id, ...attempt, ...(retry ? { retry } : {}) };
+  delete run.noReply; // used only to decide on a retry; not part of the record
+  return run;
 }
 
 /**
@@ -151,6 +234,10 @@ export function summaryLines(report: EvalReport, wallSeconds: number): string[] 
   lines.push(
     `  AI calls sent ${report.usage.aiCalls} (${report.usage.aiCallsReplied} replied), timeouts ${report.usage.timeouts.length}, tokens ${report.usage.totalTokens.toLocaleString("en-US")}, whole run ${wallSeconds} s`,
   );
+  // Only when a call was retried (owner decision 4 Dec, Step 72b).
+  if ((report.usage.retries ?? []).length > 0) {
+    lines.push(`  Retries after no reply: ${retriesText(report.usage.retries)}`);
+  }
   return lines;
 }
 

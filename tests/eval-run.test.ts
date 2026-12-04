@@ -228,10 +228,17 @@ describe("dry run with a fake AI", () => {
     expect(stop).toEqual({ id: "C03", why: `unavailable (HTTP ${status})` });
   });
 
-  it("stops after a timeout or network error (no HTTP status at all)", async () => {
+  // Changed by the owner's decision of 4 Dec (Step 72b): a network error (no HTTP
+  // status at all) is now retried once; this fake AI fails every time, so the
+  // retry fails too and the run stops there. Before: it stopped with "unavailable".
+  it("stops after a network error (no HTTP status at all) when the retry gets no reply either", async () => {
     const ai = fakeAi();
+    let sentC39 = 0;
     const callAi: CallAi = async (request) => {
-      if (request.user.includes(FIXTURE[2].question)) throw new TypeError("fetch failed");
+      if (request.user.includes(FIXTURE[2].question)) {
+        sentC39 += 1;
+        throw new TypeError("fetch failed");
+      }
       return ai.callAi(request);
     };
     const { runs, stop } = await runCases({
@@ -245,7 +252,8 @@ describe("dry run with a fake AI", () => {
       log: () => {},
     });
     expect(runs.map((r) => r.id)).toEqual(["C03", "C29", "C39"]);
-    expect(stop).toEqual({ id: "C39", why: "unavailable" });
+    expect(sentC39).toBe(2);
+    expect(stop).toEqual({ id: "C39", why: "unavailable (no reply on the retry)" });
   });
 
   it("stops at once if the AI is switched off (paused)", async () => {
