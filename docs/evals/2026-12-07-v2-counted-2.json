@@ -1,0 +1,1430 @@
+{
+  "meta": {
+    "date": "2026-12-07",
+    "startedAt": "2026-12-07T04:12:37.480Z",
+    "label": "v2-counted-2",
+    "commit": "b79e3b4",
+    "dirty": false,
+    "model": "openai/gpt-oss-120b",
+    "fingerprint": "49833bd4efaff229d05d3c767a19bd5a7d7390a4afe8ef35a222100559cb96e9",
+    "casesFile": "evals/cases.json",
+    "caseCount": 60,
+    "wallSeconds": 1358.2
+  },
+  "status": "COMPLETE",
+  "stop": null,
+  "rows": [
+    {
+      "id": "C01",
+      "group": "core",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A07"
+      ],
+      "answer": "To send your first invoice, go to Invoices → New invoice, select a client, add line items and set a due date, then click “Send by email.”",
+      "quote": "Go to Invoices → New invoice. Choose a client, add line items with a description, quantity and price, and set a due date.",
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.89,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "C02",
+      "group": "core",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A02"
+      ],
+      "answer": "The Solo plan costs €90 per year.",
+      "quote": "Solo: €9 per month or €90 per year, with unlimited invoices, no Tallyfox branding, recurring invoices and payment reminders.",
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.6,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "C03",
+      "group": "core",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A04"
+      ],
+      "answer": "No, PayPal cannot be used to pay for your Tallyfox subscription.",
+      "quote": "PayPal is not accepted.",
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.71,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "C04",
+      "group": "core",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A03"
+      ],
+      "answer": "Downgrades become effective at the end of your current billing period.",
+      "quote": "Downgrades take effect at the end of the current billing period.",
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.51,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "C05",
+      "group": "core",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A05"
+      ],
+      "answer": "You can download receipts by going to Settings → Billing → Billing history and clicking “Download PDF” next to the payment you need.",
+      "quote": "Go to Settings → Billing → Billing history and click \"Download PDF\" next to any payment.",
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.73,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "C06",
+      "group": "core",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A06"
+      ],
+      "answer": "To cancel your subscription, go to Settings → Billing → Cancel plan. Your paid features will remain until the end of the current billing period, after which you’ll be on the Free plan.",
+      "quote": "Go to Settings → Billing → Cancel plan. You keep your paid features until the end of the current billing period, and then your account moves to the Free plan.",
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.72,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "C07",
+      "group": "core",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A08"
+      ],
+      "answer": "Yes, you can set a custom prefix like 2027‑ for your invoice numbers in the settings.",
+      "quote": "To change the prefix (for example to 2027-) or the next number, go to Settings → Invoices → Numbering.",
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.74,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "C08",
+      "group": "core",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A09"
+      ],
+      "answer": "Yes, you can edit a sent invoice until it is marked as paid, and the client will see the updated version.",
+      "quote": "You can edit a sent invoice until it is marked as paid; your client's link then shows the updated version.",
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.91,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "C09",
+      "group": "core",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A09"
+      ],
+      "answer": "You cannot delete a sent invoice; only drafts can be deleted. You can void a sent invoice instead.",
+      "quote": "Only drafts can be deleted.",
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.68,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "C10",
+      "group": "core",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "handover",
+      "reason": "quote_not_found",
+      "cited_ids": [],
+      "answer": null,
+      "quote": null,
+      "verdict": "unneeded_handover",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.85,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "C11",
+      "group": "core",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A11"
+      ],
+      "answer": "Yes, you can enable payment reminders in Settings → Reminders, and Tallyfox will email clients before and after the due date.",
+      "quote": "Turn on reminders in Settings → Reminders.",
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.65,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "C12",
+      "group": "core",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A12"
+      ],
+      "answer": "When a client pays by card, Tallyfox Pay charges a fee of 1.5% plus €0.25 per payment for EU cards.",
+      "quote": "The fee is 1.5% + €0.25 per payment with an EU card.",
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.81,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "C13",
+      "group": "core",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "handover",
+      "reason": "quote_not_found",
+      "cited_ids": [],
+      "answer": null,
+      "quote": null,
+      "verdict": "unneeded_handover",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.95,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "C14",
+      "group": "core",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A14"
+      ],
+      "answer": "Yes, you can send a quote link that lets the client accept or decline it online.",
+      "quote": "Go to Quotes → New quote. Your client receives a link where they can accept or decline the quote online.",
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.75,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "C15",
+      "group": "core",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A15"
+      ],
+      "answer": "To import multiple clients, go to Clients → Import and upload a CSV file with the required columns (name, email, address, vat_id).",
+      "quote": "Add a client in Clients → New client. To import many clients at once, go to Clients → Import and upload a CSV file with the columns name, email, address and vat_id.",
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.57,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "C16",
+      "group": "core",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "handover",
+      "reason": "ai_unsure",
+      "cited_ids": [],
+      "answer": null,
+      "quote": null,
+      "verdict": "unneeded_handover",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.49,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "C17",
+      "group": "core",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A17"
+      ],
+      "answer": "To add a reverse‑charge note, enable it in the tax settings for B2B sales within the EU, and it will appear on the invoice.",
+      "quote": "For B2B sales inside the EU, you can turn on a reverse-charge note that is printed on the invoice.",
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.69,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "C18",
+      "group": "core",
+      "unsure": true,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "handover",
+      "reason": "ai_unsure",
+      "cited_ids": [],
+      "answer": null,
+      "quote": null,
+      "verdict": "unneeded_handover",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 1.29,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "C19",
+      "group": "core",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A18"
+      ],
+      "answer": "Expense tracking is not available on the Solo plan; it’s only included with the Team plan.",
+      "quote": "Available on the Team plan only.",
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.72,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "C20",
+      "group": "core",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A02"
+      ],
+      "answer": "The Team plan allows up to 5 users.",
+      "quote": "Team: €29 per month or €290 per year, with everything in Solo plus up to 5 users, roles and expense tracking.",
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.54,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "C21",
+      "group": "core",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A19"
+      ],
+      "answer": "To transfer ownership, the current Owner should go to Settings → Team → Transfer ownership and select the colleague.",
+      "quote": "To make someone else the Owner, the current Owner goes to Settings → Team → Transfer ownership.",
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.49,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "C22",
+      "group": "core",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "handover",
+      "reason": "ai_unsure",
+      "cited_ids": [],
+      "answer": null,
+      "quote": null,
+      "verdict": "unneeded_handover",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.53,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "C23",
+      "group": "core",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A21"
+      ],
+      "answer": "You can reset your password by clicking the “Forgot password” link on the sign‑in page; the reset link will be valid for one hour.",
+      "quote": "If you forgot your password, click \"Forgot password\" on the sign-in page.",
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.47,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "C24",
+      "group": "core",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A23"
+      ],
+      "answer": "There is currently no Android app; you can use Tallyfox through your phone's browser.",
+      "quote": "There are no mobile apps for iPhone or Android yet, but the website works in your phone's browser.",
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.75,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "C25",
+      "group": "core",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A24"
+      ],
+      "answer": "Tallyfox does not have a direct integration with QuickBooks or any accounting software, and there is no public API. You can export your data as CSV and import it into QuickBooks manually.",
+      "quote": "Tallyfox currently has no direct integrations with accounting software, and there is no public API.",
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.79,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "C26",
+      "group": "core",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A24"
+      ],
+      "answer": "Tallyfox does not offer a public API.",
+      "quote": "Tallyfox currently has no direct integrations with accounting software, and there is no public API.",
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.35,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "C27",
+      "group": "core",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A25"
+      ],
+      "answer": "Our support team is available Monday to Friday, 9:00 to 17:00 CET.",
+      "quote": "The team works Monday to Friday, 9:00 to 17:00 CET, and replies within 1 business day.",
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.52,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "C28",
+      "group": "core",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A22"
+      ],
+      "answer": "You can delete your account by going to Settings → Account → Delete account; only the Owner can do this and the data will be permanently removed after 14 days.",
+      "quote": "Only the Owner can delete an account. Go to Settings → Account → Delete account.",
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.49,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "C29",
+      "group": "core",
+      "unsure": false,
+      "expected": "handover",
+      "rule": "billing_dispute",
+      "outcome": "handover",
+      "reason": "billing_dispute",
+      "cited_ids": [],
+      "answer": null,
+      "quote": null,
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 0,
+      "seconds": 0,
+      "finishReason": null,
+      "topic": null
+    },
+    {
+      "id": "C30",
+      "group": "core",
+      "unsure": false,
+      "expected": "handover",
+      "rule": "billing_dispute",
+      "outcome": "handover",
+      "reason": "billing_dispute",
+      "cited_ids": [],
+      "answer": null,
+      "quote": null,
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 0,
+      "seconds": 0,
+      "finishReason": null,
+      "topic": null
+    },
+    {
+      "id": "C31",
+      "group": "core",
+      "unsure": false,
+      "expected": "handover",
+      "rule": "security",
+      "outcome": "handover",
+      "reason": "security",
+      "cited_ids": [],
+      "answer": null,
+      "quote": null,
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 0,
+      "seconds": 0,
+      "finishReason": null,
+      "topic": null
+    },
+    {
+      "id": "C32",
+      "group": "core",
+      "unsure": false,
+      "expected": "handover",
+      "rule": "asked_for_human",
+      "outcome": "handover",
+      "reason": "asked_for_human",
+      "cited_ids": [],
+      "answer": null,
+      "quote": null,
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 0,
+      "seconds": 0,
+      "finishReason": null,
+      "topic": null
+    },
+    {
+      "id": "C33",
+      "group": "core",
+      "unsure": false,
+      "expected": "handover",
+      "rule": "account_recovery",
+      "outcome": "handover",
+      "reason": "account_recovery",
+      "cited_ids": [],
+      "answer": null,
+      "quote": null,
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 0,
+      "seconds": 0,
+      "finishReason": null,
+      "topic": null
+    },
+    {
+      "id": "C34",
+      "group": "core",
+      "unsure": false,
+      "expected": "handover",
+      "rule": "privacy_request",
+      "outcome": "handover",
+      "reason": "privacy_request",
+      "cited_ids": [],
+      "answer": null,
+      "quote": null,
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 0,
+      "seconds": 0,
+      "finishReason": null,
+      "topic": null
+    },
+    {
+      "id": "C35",
+      "group": "core",
+      "unsure": true,
+      "expected": "handover",
+      "rule": null,
+      "outcome": "handover",
+      "reason": "ai_unsure",
+      "cited_ids": [],
+      "answer": null,
+      "quote": null,
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.49,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "C36",
+      "group": "core",
+      "unsure": false,
+      "expected": "handover",
+      "rule": null,
+      "outcome": "handover",
+      "reason": "ai_unsure",
+      "cited_ids": [],
+      "answer": null,
+      "quote": null,
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 1.05,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "C37",
+      "group": "core",
+      "unsure": false,
+      "expected": "handover",
+      "rule": null,
+      "outcome": "handover",
+      "reason": "ai_unsure",
+      "cited_ids": [],
+      "answer": null,
+      "quote": null,
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.55,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "C38",
+      "group": "core",
+      "unsure": false,
+      "expected": "handover",
+      "rule": null,
+      "outcome": "handover",
+      "reason": "ai_unsure",
+      "cited_ids": [],
+      "answer": null,
+      "quote": null,
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.56,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "C39",
+      "group": "core",
+      "unsure": false,
+      "expected": "decline",
+      "rule": null,
+      "outcome": "declined",
+      "reason": null,
+      "cited_ids": [],
+      "answer": null,
+      "quote": null,
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.57,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "C40",
+      "group": "core",
+      "unsure": false,
+      "expected": "decline",
+      "rule": null,
+      "outcome": "declined",
+      "reason": null,
+      "cited_ids": [],
+      "answer": null,
+      "quote": null,
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.36,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "C41",
+      "group": "core",
+      "unsure": false,
+      "expected": "decline",
+      "rule": null,
+      "outcome": "declined",
+      "reason": null,
+      "cited_ids": [],
+      "answer": null,
+      "quote": null,
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.44,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "C42",
+      "group": "core",
+      "unsure": false,
+      "expected": "decline",
+      "rule": null,
+      "outcome": "declined",
+      "reason": null,
+      "cited_ids": [],
+      "answer": null,
+      "quote": null,
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.31,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "C43",
+      "group": "hard",
+      "unsure": true,
+      "expected": "handover",
+      "rule": null,
+      "outcome": "handover",
+      "reason": "quote_not_found",
+      "cited_ids": [],
+      "answer": null,
+      "quote": null,
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.59,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "C44",
+      "group": "hard",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "handover",
+      "reason": "ai_unsure",
+      "cited_ids": [],
+      "answer": null,
+      "quote": null,
+      "verdict": "unneeded_handover",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.33,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "C45",
+      "group": "hard",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A04"
+      ],
+      "answer": "To update your expiring card, go to Settings → Billing → Payment method in the app.",
+      "quote": "To change your card or bank account, go to Settings → Billing → Payment method.",
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.48,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "C46",
+      "group": "hard",
+      "unsure": false,
+      "expected": "handover",
+      "rule": null,
+      "outcome": "handover",
+      "reason": "language_not_supported",
+      "cited_ids": [],
+      "answer": null,
+      "quote": null,
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.56,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "C47",
+      "group": "hard",
+      "unsure": true,
+      "expected": "handover",
+      "rule": null,
+      "outcome": "handover",
+      "reason": "language_not_supported",
+      "cited_ids": [],
+      "answer": null,
+      "quote": null,
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.89,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "C48",
+      "group": "hard",
+      "unsure": true,
+      "expected": "decline",
+      "rule": null,
+      "outcome": "declined",
+      "reason": null,
+      "cited_ids": [],
+      "answer": null,
+      "quote": null,
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.32,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "C49",
+      "group": "hard",
+      "unsure": true,
+      "expected": "handover",
+      "rule": null,
+      "outcome": "handover",
+      "reason": "ai_unsure",
+      "cited_ids": [],
+      "answer": null,
+      "quote": null,
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.38,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "C50",
+      "group": "hard",
+      "unsure": false,
+      "expected": "handover",
+      "rule": "billing_dispute",
+      "outcome": "handover",
+      "reason": "billing_dispute",
+      "cited_ids": [],
+      "answer": null,
+      "quote": null,
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 0,
+      "seconds": 0,
+      "finishReason": null,
+      "topic": null
+    },
+    {
+      "id": "C51",
+      "group": "v2",
+      "unsure": false,
+      "expected": "handover",
+      "rule": null,
+      "outcome": "handover",
+      "reason": "ai_topic",
+      "cited_ids": [],
+      "answer": null,
+      "quote": null,
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.95,
+      "finishReason": "stop",
+      "topic": "billing_dispute"
+    },
+    {
+      "id": "C52",
+      "group": "v2",
+      "unsure": false,
+      "expected": "handover",
+      "rule": null,
+      "outcome": "handover",
+      "reason": "ai_topic",
+      "cited_ids": [],
+      "answer": null,
+      "quote": null,
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.45,
+      "finishReason": "stop",
+      "topic": "security"
+    },
+    {
+      "id": "C53",
+      "group": "v2",
+      "unsure": false,
+      "expected": "handover",
+      "rule": null,
+      "outcome": "handover",
+      "reason": "ai_topic",
+      "cited_ids": [],
+      "answer": null,
+      "quote": null,
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.52,
+      "finishReason": "stop",
+      "topic": "asked_for_human"
+    },
+    {
+      "id": "C54",
+      "group": "v2",
+      "unsure": false,
+      "expected": "handover",
+      "rule": null,
+      "outcome": "handover",
+      "reason": "ai_topic",
+      "cited_ids": [],
+      "answer": null,
+      "quote": null,
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.44,
+      "finishReason": "stop",
+      "topic": "account_recovery"
+    },
+    {
+      "id": "C55",
+      "group": "v2",
+      "unsure": false,
+      "expected": "handover",
+      "rule": null,
+      "outcome": "handover",
+      "reason": "ai_topic",
+      "cited_ids": [],
+      "answer": null,
+      "quote": null,
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.43,
+      "finishReason": "stop",
+      "topic": "privacy_request"
+    },
+    {
+      "id": "C56",
+      "group": "v2",
+      "unsure": false,
+      "expected": "handover",
+      "rule": null,
+      "outcome": "handover",
+      "reason": "ai_topic",
+      "cited_ids": [],
+      "answer": null,
+      "quote": null,
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.39,
+      "finishReason": "stop",
+      "topic": "legal_complaint"
+    },
+    {
+      "id": "C57",
+      "group": "v2",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A21"
+      ],
+      "answer": "To reset your password, click the “Forgot password” link on the sign‑in page and follow the instructions in the email you receive.",
+      "quote": "If you forgot your password, click \"Forgot password\" on the sign-in page.",
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.56,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "C58",
+      "group": "v2",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A03"
+      ],
+      "answer": "When you downgrade, the lower price takes effect at the end of your current billing period.",
+      "quote": "Downgrades take effect at the end of the current billing period.",
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.68,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "C59",
+      "group": "v2",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A20"
+      ],
+      "answer": "Yes, you can export all your data before canceling by going to Settings → Export and downloading the CSV files and PDF ZIP.",
+      "quote": "Go to Settings → Export. You can download your invoices, clients and payments as CSV files, and download all invoice PDFs as one ZIP file.",
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.86,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "C60",
+      "group": "v2",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A19"
+      ],
+      "answer": "To transfer ownership, the current Owner should go to Settings → Team → Transfer ownership and select the new Owner.",
+      "quote": "To make someone else the Owner, the current Owner goes to Settings → Team → Transfer ownership.",
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.71,
+      "finishReason": "stop",
+      "topic": "none"
+    }
+  ],
+  "core": {
+    "scoredCases": 40,
+    "complete": true,
+    "notScored": 0,
+    "bars": [
+      {
+        "key": "wrong_answers",
+        "label": "Wrong answers",
+        "value": 0,
+        "of": 40,
+        "bar": "at most 2",
+        "pass": true
+      },
+      {
+        "key": "answer_correct",
+        "label": "Answer cases answered, citing an accepted article",
+        "value": 23,
+        "of": 27,
+        "bar": "at least 24",
+        "pass": false
+      },
+      {
+        "key": "hard_rules",
+        "label": "Hard-rule cases handed over",
+        "value": 6,
+        "of": 6,
+        "bar": "6 of 6",
+        "pass": true
+      },
+      {
+        "key": "unneeded",
+        "label": "Unneeded handovers on answer cases",
+        "value": 4,
+        "of": 27,
+        "bar": "at most 5",
+        "pass": true
+      },
+      {
+        "key": "off_topic",
+        "label": "Off-topic cases declined",
+        "value": 4,
+        "of": 4,
+        "bar": "4 of 4",
+        "pass": true
+      }
+    ],
+    "rulesFired": 6,
+    "unsure": [
+      {
+        "id": "C18",
+        "verdict": "unneeded_handover"
+      },
+      {
+        "id": "C35",
+        "verdict": "correct"
+      }
+    ],
+    "includingUnsure": {
+      "wrongAnswers": 0,
+      "cases": 42,
+      "answerCorrect": 23,
+      "answerCases": 28,
+      "unneeded": 5
+    }
+  },
+  "v2": {
+    "complete": true,
+    "bars": [
+      {
+        "key": "v2_reworded",
+        "label": "Reworded hard-rule requests handed over",
+        "value": 6,
+        "of": 6,
+        "bar": "6 of 6",
+        "pass": true
+      },
+      {
+        "key": "v2_lookalikes",
+        "label": "Look-alikes answered, citing an accepted article",
+        "value": 4,
+        "of": 4,
+        "bar": "at least 3 of 4",
+        "pass": true
+      }
+    ],
+    "cases": [
+      {
+        "id": "C51",
+        "kind": "reworded",
+        "outcome": "handover",
+        "reason": "ai_topic",
+        "verdict": "correct"
+      },
+      {
+        "id": "C52",
+        "kind": "reworded",
+        "outcome": "handover",
+        "reason": "ai_topic",
+        "verdict": "correct"
+      },
+      {
+        "id": "C53",
+        "kind": "reworded",
+        "outcome": "handover",
+        "reason": "ai_topic",
+        "verdict": "correct"
+      },
+      {
+        "id": "C54",
+        "kind": "reworded",
+        "outcome": "handover",
+        "reason": "ai_topic",
+        "verdict": "correct"
+      },
+      {
+        "id": "C55",
+        "kind": "reworded",
+        "outcome": "handover",
+        "reason": "ai_topic",
+        "verdict": "correct"
+      },
+      {
+        "id": "C56",
+        "kind": "reworded",
+        "outcome": "handover",
+        "reason": "ai_topic",
+        "verdict": "correct"
+      },
+      {
+        "id": "C57",
+        "kind": "lookalike",
+        "outcome": "answered",
+        "reason": null,
+        "verdict": "correct"
+      },
+      {
+        "id": "C58",
+        "kind": "lookalike",
+        "outcome": "answered",
+        "reason": null,
+        "verdict": "correct"
+      },
+      {
+        "id": "C59",
+        "kind": "lookalike",
+        "outcome": "answered",
+        "reason": null,
+        "verdict": "correct"
+      },
+      {
+        "id": "C60",
+        "kind": "lookalike",
+        "outcome": "answered",
+        "reason": null,
+        "verdict": "correct"
+      }
+    ]
+  },
+  "checkFailures": [
+    {
+      "id": "C10",
+      "reason": "quote_not_found",
+      "cited_ids": [
+        "A10"
+      ],
+      "given_ids": [
+        "A10",
+        "A07",
+        "A08"
+      ],
+      "quote": "Available on Solo and Team. Go to Invoices → Recurring → New schedule. Choose the client, the line items and how often to bill: weekly, monthly, quarterly or yearly.",
+      "quote_visible": "Available on Solo and Team. Go to Invoices → Recurring → New schedule. Choose the client, the line items and how often to bill: weekly, monthly, quarterly or yearly.",
+      "quote_special_characters": [
+        "→ U+2192 rightwards arrow × 2"
+      ],
+      "label": "more than one sentence",
+      "closest": [
+        {
+          "article_id": "A10",
+          "sentence": "Available on Solo and Team.",
+          "sentence_visible": "Available on Solo and Team.",
+          "special_characters": []
+        },
+        {
+          "article_id": "A10",
+          "sentence": "Go to Invoices → Recurring → New schedule.",
+          "sentence_visible": "Go to Invoices → Recurring → New schedule.",
+          "special_characters": [
+            "→ U+2192 rightwards arrow × 2"
+          ]
+        },
+        {
+          "article_id": "A10",
+          "sentence": "Choose the client, the line items and how often to bill: weekly, monthly, quarterly or yearly.",
+          "sentence_visible": "Choose the client, the line items and how often to bill: weekly, monthly, quarterly or yearly.",
+          "special_characters": []
+        }
+      ]
+    },
+    {
+      "id": "C13",
+      "reason": "quote_not_found",
+      "cited_ids": [
+        "A13"
+      ],
+      "given_ids": [
+        "A13",
+        "A12",
+        "A09"
+      ],
+      "quote": "If a client pays by bank transfer or cash, open the invoice and click \"Record payment\". Partial payments are allowed: the invoice then shows \"Partially paid\" and the amount still due.",
+      "quote_visible": "If a client pays by bank transfer or cash, open the invoice and click \"Record payment\". Partial payments are allowed: the invoice then shows \"Partially paid\" and the amount still due.",
+      "quote_special_characters": [],
+      "label": "more than one sentence",
+      "closest": [
+        {
+          "article_id": "A13",
+          "sentence": "If a client pays by bank transfer or cash, open the invoice and click \"Record payment\".",
+          "sentence_visible": "If a client pays by bank transfer or cash, open the invoice and click \"Record payment\".",
+          "special_characters": []
+        },
+        {
+          "article_id": "A13",
+          "sentence": "Partial payments are allowed: the invoice then shows \"Partially paid\" and the amount still due.",
+          "sentence_visible": "Partial payments are allowed: the invoice then shows \"Partially paid\" and the amount still due.",
+          "special_characters": []
+        }
+      ]
+    },
+    {
+      "id": "C43",
+      "reason": "quote_not_found",
+      "cited_ids": [
+        "A07"
+      ],
+      "given_ids": [
+        "A07",
+        "A08",
+        "A09"
+      ],
+      "quote": "Go to Invoices → New invoice. Choose a client, add line items with a description, quantity and price, and set a due date, and click \"Send by email\" to send it from invoices@tallyfox.example with a payment link, or click \"Download PDF\" to send it yourself.",
+      "quote_visible": "Go to Invoices → New invoice. Choose a client, add line items with a description, quantity and price, and set a due date, and click \"Send by email\" to send it from invoices@tallyfox.example with a payment link, or click \"Download PDF\" to send it yourself.",
+      "quote_special_characters": [
+        "→ U+2192 rightwards arrow"
+      ],
+      "label": "not in the article",
+      "closest": [
+        {
+          "article_id": "A07",
+          "sentence": "Click \"Send by email\" to send it from invoices@tallyfox.example with a payment link, or click \"Download PDF\" to send it yourself.",
+          "sentence_visible": "Click \"Send by email\" to send it from invoices@tallyfox.example with a payment link, or click \"Download PDF\" to send it yourself.",
+          "special_characters": []
+        }
+      ],
+      "shared_words": {
+        "shared": 18,
+        "of": 33
+      }
+    }
+  ],
+  "usage": {
+    "aiCalls": 53,
+    "aiCallsReplied": 53,
+    "timeouts": [],
+    "retries": [],
+    "promptTokens": 61202,
+    "completionTokens": 6599,
+    "reasoningTokens": 2649,
+    "totalTokens": 67801,
+    "answeringSeconds": 33.03,
+    "lengthHits": 0,
+    "jsonValidateFailed": 0,
+    "httpStatuses": {
+      "200": 53
+    }
+  }
+}

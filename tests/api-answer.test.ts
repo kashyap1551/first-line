@@ -28,6 +28,7 @@ const aiReply = (fields: object) =>
     cited_ids: ["A06"],
     quote: FRAGMENT,
     handover_summary: "",
+    topic: "none",
     ...fields,
   });
 
@@ -107,6 +108,45 @@ describe("/api/answer never sends the check-failure details", () => {
       cited_ids: ["A06"],
       quote,
     });
+  });
+});
+
+// Version 2, phase 2 (Step 70): which topic the AI chose is never sent to the
+// browser; the API sends only outcome, reason and summary, as before.
+describe("/api/answer never sends the AI's topic", () => {
+  const GOOD_QUOTE =
+    "You keep your paid features until the end of the current billing period, and then your account moves to the Free plan.";
+
+  it.each([
+    "billing_dispute",
+    "security",
+    "asked_for_human",
+    "account_recovery",
+    "privacy_request",
+    "legal_complaint",
+  ])("API: a reply with topic %s sends only outcome, reason ai_topic and summary", async (topic) => {
+    fakeGroq.mockResolvedValue(aiReply({ topic, quote: GOOD_QUOTE, handover_summary: "Customer needs the team." }));
+    const { status, text } = await post(C06);
+    expect(status).toBe(200);
+    expect(JSON.parse(text)).toEqual({ outcome: "handover", reason: "ai_topic", summary: "Customer needs the team." });
+    expect(Object.keys(JSON.parse(text)).sort()).toEqual(["outcome", "reason", "summary"]);
+    expect(text).not.toContain(topic);
+    expect(text).not.toContain('"topic"');
+  });
+
+  it("API: a good answer (topic none) sends no topic field", async () => {
+    fakeGroq.mockResolvedValue(aiReply({ quote: GOOD_QUOTE }));
+    const { text } = await post(C06);
+    expect(Object.keys(JSON.parse(text)).sort()).toEqual(["answer", "cited_ids", "outcome", "quote"]);
+    expect(text).not.toContain("topic");
+    expect(text).not.toContain("none");
+  });
+
+  it("API: nothing is logged for an ai_topic handover", async () => {
+    fakeGroq.mockResolvedValue(aiReply({ topic: "security", quote: GOOD_QUOTE }));
+    await post(C06);
+    expect(errorLog).not.toHaveBeenCalled();
+    for (const spy of infoLogs) expect(spy).not.toHaveBeenCalled();
   });
 });
 

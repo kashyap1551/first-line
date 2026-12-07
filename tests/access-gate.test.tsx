@@ -96,6 +96,7 @@ const FAKE_REPLY = JSON.stringify({
   cited_ids: ["A06"],
   quote: "your account moves to the\n“Free plan”.",
   handover_summary: "",
+  topic: "none",
 });
 
 async function askApi(cookie?: string) {

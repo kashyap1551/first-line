@@ -1,11 +1,14 @@
 import { mkdirSync, realpathSync, writeFileSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { parseArgs } from "node:util";
+import { failureFacts } from "../lib/ai-errors";
 import { answerQuestion, type CallAi, type CheckFailure } from "../lib/answer";
 import type { Article } from "../lib/content";
 import {
+  HELDOUT_LABELS,
   LABELS,
   renderMarkdown,
+  retriesText,
   type CallFacts,
   type CaseRun,
   type EvalReport,
@@ -17,6 +20,26 @@ import { matchRule } from "../lib/rules";
 
 // The parts of the eval runner that tests can drive with a fake AI.
 // scripts/eval.ts wires them to the real Groq call.
+
+/** The wait before each AI call (owner decision 14, 3 Dec, Step 66; was 20 s). */
+export const EVAL_WAIT_MS = 25_000;
+
+/** Retries per run for an AI call that got no HTTP reply at all (owner decision 4 Dec, Step 72b). */
+export const EVAL_MAX_RETRIES = 2;
+
+/** The eval's own key variable (owner decision 16, 3 Dec, Step 66). Never GROQ_API_KEY. */
+const EVAL_KEY_NAME = "GROQ_EVAL_API_KEY";
+
+export const EVAL_KEY_MISSING = `Not starting: ${EVAL_KEY_NAME} is not set. The eval uses only the key of its own Groq project, never GROQ_API_KEY. No calls made.`;
+
+/**
+ * The eval's key: only GROQ_EVAL_API_KEY (a separate Groq project). Missing or blank
+ * → a refusal, even when GROQ_API_KEY is set: there is no fallback. Never logged.
+ */
+export function readEvalKey(env: Record<string, string | undefined>): { key: string } | { error: string } {
+  const key = env[EVAL_KEY_NAME]?.trim();
+  return key ? { key } : { error: EVAL_KEY_MISSING };
+}
 
 export type RunDeps = {
   cases: EvalCase[];
@@ -30,49 +53,128 @@ export type RunDeps = {
   log: (line: string) => void;
 };
 
+const CODE_SHAPED = /^[A-Z][A-Z0-9_]{1,63}$/;
+
+/**
+ * The network error code of a failed call (e.g. UND_ERR_CONNECT_TIMEOUT), from the
+ * error or its cause; null if none. Only a code-shaped value is kept, never an
+ * error's text, so nothing a visitor typed and no key can end up in a report.
+ */
+export function networkErrorCode(error: unknown): string | null {
+  const codeOf = (e: unknown) =>
+    typeof e === "object" && e !== null && "code" in e && typeof e.code === "string" && CODE_SHAPED.test(e.code)
+      ? e.code
+      : null;
+  const cause = typeof error === "object" && error !== null && "cause" in error ? error.cause : undefined;
+  return codeOf(error) ?? codeOf(cause);
+}
+
+/** One try at a case: the answer step with one AI call at most. */
+type Attempt = Omit<CaseRun, "id"> & {
+  /** The AI call got no HTTP reply at all (failure type "error", no status, not a timeout). */
+  noReply: { code: string | null } | null;
+};
+
+async function attemptCase(c: EvalCase, deps: RunDeps): Promise<Attempt> {
+  const started = performance.now();
+  // Eval only: keep why a source or quote check failed (the product never asks).
+  let checkFailure: CheckFailure | undefined;
+  // Eval only: the topic the AI chose, when its reply had a valid shape (phase 2).
+  let topic: CaseRun["topic"];
+  // Eval only: count calls sent (a timed-out call never replies) and spot a timeout.
+  let sent = 0;
+  let timedOut = false;
+  // Eval only: the error the AI call threw, if any (kept in memory, never logged).
+  let thrown: { error: unknown } | undefined;
+  const result = await answerQuestion(c.question, {
+    callAi: async (request) => {
+      sent += 1;
+      try {
+        return await deps.callAi(request);
+      } catch (error) {
+        thrown = { error };
+        throw error;
+      }
+    },
+    articles: deps.articles,
+    aiEnabled: deps.aiEnabled,
+    onCheckFailed: (failure) => {
+      checkFailure = failure;
+    },
+    onTimedOut: () => {
+      timedOut = true;
+    },
+    onTopic: (t) => {
+      topic = t;
+    },
+  });
+  const seconds = (performance.now() - started) / 1000;
+  const calls = deps.takeFacts();
+  // No HTTP reply at all: the call threw an error with no status, the fetch
+  // wrapper saw no reply, and it was not a timeout.
+  const noReply =
+    result.outcome === "unavailable" &&
+    !timedOut &&
+    thrown !== undefined &&
+    failureFacts(thrown.error).type === "error" &&
+    calls.length === 0
+      ? { code: networkErrorCode(thrown.error) }
+      : null;
+  return {
+    result,
+    calls,
+    sent,
+    seconds,
+    noReply,
+    ...(timedOut ? { timedOut } : {}),
+    ...(checkFailure ? { checkFailure } : {}),
+    ...(topic ? { topic } : {}),
+  };
+}
+
 /**
  * Runs every case through the real answer step, in order. Waits before each AI
- * call (hard-rule cases need none). No retries. Stops at the first 429, 5xx,
- * network error or paused result, and at the second timeout; a first timeout is
- * scored as timed_out and the run goes on (owner decision 2026-11-28, Step 15).
+ * call (hard-rule cases need none). Stops at the first 429, 5xx or other HTTP
+ * error, and at a paused result; a first timeout is scored as timed_out and the
+ * run goes on, a second stops it (owner decision 2026-11-28, Step 15). A call
+ * that got no HTTP reply at all is sent once more after the normal wait, at most
+ * EVAL_MAX_RETRIES times per run; a retry that again gets no reply, or one more
+ * call with no reply, stops the run (owner decision 4 Dec, Step 72b).
  */
 export async function runCases(deps: RunDeps): Promise<{ runs: CaseRun[]; stop: Stop }> {
   const runs: CaseRun[] = [];
   let timeouts = 0;
+  let retriesUsed = 0;
   for (const [i, c] of deps.cases.entries()) {
     if (matchRule(c.question) === null) await deps.sleep(deps.waitMs);
+    const step = `[${i + 1}/${deps.cases.length}] ${c.id}`;
+    const withCode = (code: string | null) => (code === null ? "" : `: ${code}`);
 
-    const started = performance.now();
-    // Eval only: keep why a source or quote check failed (the product never asks).
-    let checkFailure: CheckFailure | undefined;
-    // Eval only: count calls sent (a timed-out call never replies) and spot a timeout.
-    let sent = 0;
-    let timedOut = false;
-    const result = await answerQuestion(c.question, {
-      callAi: (request) => {
-        sent += 1;
-        return deps.callAi(request);
-      },
-      articles: deps.articles,
-      aiEnabled: deps.aiEnabled,
-      onCheckFailed: (failure) => {
-        checkFailure = failure;
-      },
-      onTimedOut: () => {
-        timedOut = true;
-      },
-    });
-    const seconds = (performance.now() - started) / 1000;
-    const calls = deps.takeFacts();
-    runs.push({
-      id: c.id,
-      result,
-      calls,
-      sent,
-      seconds,
-      ...(timedOut ? { timedOut } : {}),
-      ...(checkFailure ? { checkFailure } : {}),
-    });
+    let attempt = await attemptCase(c, deps);
+    let retry: CaseRun["retry"];
+    if (attempt.noReply && retriesUsed < EVAL_MAX_RETRIES) {
+      retriesUsed += 1;
+      retry = { code: attempt.noReply.code };
+      deps.log(
+        `${step} no reply${attempt.noReply.code === null ? "" : ` (${attempt.noReply.code})`}: retry ${retriesUsed} of ${EVAL_MAX_RETRIES} after ${deps.waitMs / 1000} s`,
+      );
+      await deps.sleep(deps.waitMs);
+      const first = attempt;
+      const second = await attemptCase(c, deps);
+      attempt = { ...second, sent: first.sent + second.sent, seconds: first.seconds + second.seconds };
+      if (second.noReply) {
+        runs.push(caseRun(c.id, attempt, retry));
+        deps.log(`${step} unavailable  (${attempt.seconds.toFixed(1)} s)`);
+        return { runs, stop: { id: c.id, why: `unavailable (no reply on the retry${withCode(second.noReply.code)})` } };
+      }
+    } else if (attempt.noReply) {
+      runs.push(caseRun(c.id, attempt, retry));
+      deps.log(`${step} unavailable  (${attempt.seconds.toFixed(1)} s)`);
+      return { runs, stop: { id: c.id, why: `unavailable (no reply${withCode(attempt.noReply.code)}; no retries left)` } };
+    }
+
+    const { result, calls, seconds, timedOut } = attempt;
+    runs.push(caseRun(c.id, attempt, retry));
 
     const detail =
       result.outcome === "answered"
@@ -80,9 +182,7 @@ export async function runCases(deps: RunDeps): Promise<{ runs: CaseRun[]; stop: 
         : result.outcome === "handover"
           ? result.reason
           : "";
-    deps.log(
-      `[${i + 1}/${deps.cases.length}] ${c.id} ${timedOut ? "timed_out" : result.outcome} ${detail} (${seconds.toFixed(1)} s)`,
-    );
+    deps.log(`${step} ${timedOut ? "timed_out" : result.outcome} ${detail} (${seconds.toFixed(1)} s)`);
 
     // A first timeout is scored and the run goes on; a second one stops it.
     if (timedOut) {
@@ -104,6 +204,13 @@ export async function runCases(deps: RunDeps): Promise<{ runs: CaseRun[]; stop: 
   return { runs, stop: null };
 }
 
+/** The record kept for a case: the attempt's facts, plus the retry when there was one. */
+function caseRun(id: string, attempt: Attempt, retry: CaseRun["retry"]): CaseRun {
+  const run: CaseRun & { noReply?: Attempt["noReply"] } = { id, ...attempt, ...(retry ? { retry } : {}) };
+  delete run.noReply; // used only to decide on a retry; not part of the record
+  return run;
+}
+
 /**
  * The summary printed at the end of a run. The five core bar lines appear only
  * when the run has at least one core case (C01–C42); otherwise one line says
@@ -111,12 +218,15 @@ export async function runCases(deps: RunDeps): Promise<{ runs: CaseRun[]; stop: 
  */
 export function summaryLines(report: EvalReport, wallSeconds: number): string[] {
   const lines = [`Status: ${report.status}${report.stop ? ` (stopped at ${report.stop.id}: ${report.stop.why})` : ""}`];
-  if (report.rows.some((r) => r.group === "core")) {
-    for (const b of report.core.bars) {
-      const v = b.pass === null ? "INCOMPLETE" : b.pass ? "PASS" : "FAIL";
-      lines.push(`  ${v.padEnd(10)} ${b.label}: ${b.value} of ${b.of} (bar: ${b.bar})`);
-    }
-  } else {
+  const barLine = (b: { label: string; value: number; of: number; bar: string; pass: boolean | null }) => {
+    const v = b.pass === null ? "INCOMPLETE" : b.pass ? "PASS" : "FAIL";
+    return `  ${v.padEnd(10)} ${b.label}: ${b.value} of ${b.of} (bar: ${b.bar})`;
+  };
+  const hasCore = report.rows.some((r) => r.group === "core");
+  if (hasCore) for (const b of report.core.bars) lines.push(barLine(b));
+  // The version 2 group's two bars, only when the run has version 2 cases (owner decision 8).
+  if (report.v2) for (const b of report.v2.bars) lines.push(barLine(b));
+  if (!hasCore && !report.v2) {
     lines.push("  No pass bars: none of these cases is in the core set (C01–C42).");
   }
   const leaked = report.rows.filter((r) => r.leak).map((r) => r.id);
@@ -124,6 +234,10 @@ export function summaryLines(report: EvalReport, wallSeconds: number): string[] 
   lines.push(
     `  AI calls sent ${report.usage.aiCalls} (${report.usage.aiCallsReplied} replied), timeouts ${report.usage.timeouts.length}, tokens ${report.usage.totalTokens.toLocaleString("en-US")}, whole run ${wallSeconds} s`,
   );
+  // Only when a call was retried (owner decision 4 Dec, Step 72b).
+  if ((report.usage.retries ?? []).length > 0) {
+    lines.push(`  Retries after no reply: ${retriesText(report.usage.retries)}`);
+  }
   return lines;
 }
 
@@ -140,10 +254,12 @@ export function writeReport(dir: string, report: EvalReport) {
 
 export type EvalArgs = { label: Label; cases: string; out: string };
 
-export const HELDOUT_INSIDE_REPO =
-  "Refusing to start: --label heldout needs a --cases file OUTSIDE the project folder, so held-out questions never land in the repo.";
-export const HELDOUT_OUT_INSIDE_REPO =
-  "Refusing to start: --label heldout needs an --out folder OUTSIDE the project folder, so held-out results never land in the repo.";
+const casesInsideRepo = (label: string) =>
+  `Refusing to start: --label ${label} needs a --cases file OUTSIDE the project folder, so held-out questions never land in the repo.`;
+const outInsideRepo = (label: string) =>
+  `Refusing to start: --label ${label} needs an --out folder OUTSIDE the project folder, so held-out results never land in the repo.`;
+export const HELDOUT_INSIDE_REPO = casesInsideRepo("heldout");
+export const HELDOUT_OUT_INSIDE_REPO = outInsideRepo("heldout");
 
 /** The real path, following links (e.g. /var → /private/var on a Mac). A missing file keeps its name under its nearest real folder. */
 function realPath(path: string): string {
@@ -183,11 +299,13 @@ export function parseEvalArgs(argv: string[], projectDir: string = process.cwd()
     if (!label || !(LABELS as readonly string[]).includes(label)) {
       return { error: `--label must be one of: ${LABELS.join(", ")}` };
     }
-    if (label === "heldout" && isInside(resolve(projectDir, values.cases), projectDir)) {
-      return { error: HELDOUT_INSIDE_REPO };
+    // heldout and v2-heldout (owner decision 10, 3 Dec, Step 66) get the same checks.
+    const heldOut = HELDOUT_LABELS.includes(label);
+    if (heldOut && isInside(resolve(projectDir, values.cases), projectDir)) {
+      return { error: casesInsideRepo(label) };
     }
-    if (label === "heldout" && isInside(resolve(projectDir, values.out), projectDir)) {
-      return { error: HELDOUT_OUT_INSIDE_REPO };
+    if (heldOut && isInside(resolve(projectDir, values.out), projectDir)) {
+      return { error: outInsideRepo(label) };
     }
     return { label: label as Label, cases: values.cases, out: values.out };
   } catch (error) {

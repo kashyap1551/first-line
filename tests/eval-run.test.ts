@@ -36,6 +36,7 @@ const reply = (fields: object) =>
     cited_ids: [],
     quote: "",
     handover_summary: "",
+    topic: "none",
     ...fields,
   });
 
@@ -227,10 +228,17 @@ describe("dry run with a fake AI", () => {
     expect(stop).toEqual({ id: "C03", why: `unavailable (HTTP ${status})` });
   });
 
-  it("stops after a timeout or network error (no HTTP status at all)", async () => {
+  // Changed by the owner's decision of 4 Dec (Step 72b): a network error (no HTTP
+  // status at all) is now retried once; this fake AI fails every time, so the
+  // retry fails too and the run stops there. Before: it stopped with "unavailable".
+  it("stops after a network error (no HTTP status at all) when the retry gets no reply either", async () => {
     const ai = fakeAi();
+    let sentC39 = 0;
     const callAi: CallAi = async (request) => {
-      if (request.user.includes(FIXTURE[2].question)) throw new TypeError("fetch failed");
+      if (request.user.includes(FIXTURE[2].question)) {
+        sentC39 += 1;
+        throw new TypeError("fetch failed");
+      }
       return ai.callAi(request);
     };
     const { runs, stop } = await runCases({
@@ -244,7 +252,8 @@ describe("dry run with a fake AI", () => {
       log: () => {},
     });
     expect(runs.map((r) => r.id)).toEqual(["C03", "C29", "C39"]);
-    expect(stop).toEqual({ id: "C39", why: "unavailable" });
+    expect(sentC39).toBe(2);
+    expect(stop).toEqual({ id: "C39", why: "unavailable (no reply on the retry)" });
   });
 
   it("stops at once if the AI is switched off (paused)", async () => {
@@ -266,10 +275,11 @@ describe("dry run with a fake AI", () => {
 });
 
 describe("before the run", () => {
-  it("expected cost for the 50 cases: 43 AI calls, about 43,000 tokens, about 15 minutes", () => {
-    // 50 cases minus 7 hard-rule cases (C29–C34, C50) = 43 AI calls.
-    // 43 × (20 s wait + about 1 s) = 903 s ≈ 15 minutes.
-    expect(estimate(allCases)).toEqual({ aiCalls: 43, tokens: 43_000, minutes: 15 });
+  // The wait became 25 s by owner decision 14 (3 Dec, Step 66); with 20 s this was about 15 minutes.
+  it("expected cost for the 60 cases: 53 AI calls, about 53,000 tokens, about 23 minutes", () => {
+    // 60 cases (C51–C60 added 3 Dec, owner decision 8) minus 7 hard-rule cases (C29–C34, C50) = 53 AI calls.
+    // 53 × (25 s wait + about 1 s) = 1,378 s ≈ 23 minutes.
+    expect(estimate(allCases)).toEqual({ aiCalls: 53, tokens: 53_000, minutes: 23 });
   });
 
   it("refuses a second counted run on the same local date", () => {

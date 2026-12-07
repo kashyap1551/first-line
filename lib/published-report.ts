@@ -6,14 +6,20 @@ import { join } from "node:path";
 import type { EvalReport } from "./eval-report";
 
 /** The one report the site shows. Change it only on purpose (and log it in DECISIONS). */
-/** Counted run 2 since 30 Nov (DECISIONS 2026-11-30). */
-export const PUBLISHED_REPORT = "docs/evals/2026-11-30-counted-2.json";
+/** Version 2's counted run 2 since 7 Dec (DECISIONS 2026-12-07, Step 78b): the weaker of the two version 2 counted runs, with its FAIL. */
+export const PUBLISHED_REPORT = "docs/evals/2026-12-07-v2-counted-2.json";
 
 const RUN_NAMES: Record<string, string> = {
   calibration: "practice run 1, not counted",
   "calibration-2": "practice run 2, not counted",
   "counted-1": "counted run 1",
   "counted-2": "counted run 2",
+  // Version 2 names, approved by Chinmay word for word (3 Dec, Step 73).
+  // v2-heldout has no public name, like heldout.
+  "v1-baseline": "baseline run, not counted",
+  "v2-practice": "practice run, version 2, not counted",
+  "v2-counted-1": "counted run 1, version 2",
+  "v2-counted-2": "counted run 2, version 2",
 };
 
 /** The run's name for visitors. An unknown label throws, so the build stops. */
@@ -39,13 +45,17 @@ export type MeasuredBlock = {
   summary: string;
 };
 
-type ReportFacts = Pick<EvalReport, "meta" | "status" | "core" | "usage">;
+type ReportFacts = Pick<EvalReport, "meta" | "status" | "core" | "usage" | "v2">;
 
 export function measuredBlock(report: ReportFacts): MeasuredBlock {
+  // The five core bars, then, when the report has the version 2 group, its two
+  // bars as two more rows of the same table (Step 73). A report without the
+  // group (every version 1 report) gives exactly the five core rows.
+  const bars = [...report.core.bars, ...(report.v2?.bars ?? [])];
   return {
     latest: `Latest measured run: ${runName(report.meta.label)} (${formatRunDate(report.meta.date)}).`,
     header: ["Measure", "Result", "Pass bar", "Verdict"],
-    rows: report.core.bars.map((b) => ({
+    rows: bars.map((b) => ({
       measure: b.label,
       result: `${b.value} of ${b.of}`,
       bar: b.bar,

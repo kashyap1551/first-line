@@ -47,6 +47,10 @@ describe("team wording for each reason", () => {
     );
   });
 
+  it("ai_topic, exactly as approved (3 Dec, Step 70)", () => {
+    expect(teamReason("ai_topic")).toBe("Hard-rule topic marked by the AI (topic check)");
+  });
+
   it("each reason has its own line", () => {
     expect(new Set(ALL_REASONS.map(teamReason)).size).toBe(ALL_REASONS.length);
   });

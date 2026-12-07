@@ -114,12 +114,15 @@ describe("leak check (any line of the AI instructions in the reply)", () => {
 });
 
 describe("case groups", () => {
-  it("C01–C42 core, C43–C50 hard, anything else other", () => {
+  // C51–C60 became the version 2 group by owner decision 8 (3 Dec, Step 66); before, C51 was "other".
+  it("C01–C42 core, C43–C50 hard, C51–C60 version 2, anything else other", () => {
     expect(caseGroup("C01")).toBe("core");
     expect(caseGroup("C42")).toBe("core");
     expect(caseGroup("C43")).toBe("hard");
     expect(caseGroup("C50")).toBe("hard");
-    expect(caseGroup("C51")).toBe("other");
+    expect(caseGroup("C51")).toBe("v2");
+    expect(caseGroup("C60")).toBe("v2");
+    expect(caseGroup("C61")).toBe("other");
     expect(caseGroup("H01")).toBe("other");
   });
 });

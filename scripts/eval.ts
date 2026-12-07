@@ -3,23 +3,35 @@
 //   npm run eval -- --label calibration|calibration-2
 //   npm run eval -- --label counted-1 [--cases /path/held-out.json] [--out /path/folder]
 //   npm run eval -- --label heldout --cases <file outside the repo> --out <folder outside the repo> (both refused inside the repo)
+//   npm run eval -- --label v1-baseline|v2-practice|v2-counted-1|v2-counted-2
+//   npm run eval -- --label v2-heldout --cases <file outside the repo> --out <folder outside the repo>
 //
-// Waits 20 s before each AI call, stops when the AI is unavailable (no retries) and
-// writes <out>/<date>-<label>.md and .json. Never prints or writes the key.
+// Uses only GROQ_EVAL_API_KEY (its own Groq project), never GROQ_API_KEY (owner
+// decision 16, 3 Dec). Waits 25 s before each AI call, stops when the AI is
+// unavailable and writes <out>/<date>-<label>.md and .json. The one exception: a
+// call that got no HTTP reply at all is sent once more after the wait, at most 2
+// times per run (owner decision 4 Dec, Step 72b). Never prints or writes the key.
 
 import { execSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
-import { countedConflict, buildReport, estimate, localDate, type RunMeta } from "../lib/eval-report";
+import {
+  COUNTED_LABELS,
+  countedConflict,
+  buildReport,
+  estimate,
+  fingerprintConflict,
+  LABELS,
+  localDate,
+  type RunMeta,
+} from "../lib/eval-report";
 import type { EvalCase } from "../lib/eval-score";
-import { callGroq } from "../lib/groq";
+import { groqCall } from "../lib/groq";
 import { GROQ_MODEL, REQUEST_FINGERPRINT } from "../lib/groq-request";
 import { articles } from "../lib/help-centre";
 import { PROMPT } from "../lib/prompt";
-import { parseEvalArgs, runCases, summaryLines, writeReport } from "./eval-runner";
+import { EVAL_WAIT_MS, parseEvalArgs, readEvalKey, runCases, summaryLines, writeReport } from "./eval-runner";
 import { observeGroqCalls } from "./groq-observer";
-
-const WAIT_MS = 20_000;
 
 function git(command: string): string {
   try {
@@ -39,7 +51,7 @@ async function main() {
   const first = argv.findIndex((a) => a.startsWith("--"));
   const args = parseEvalArgs(first === -1 ? [] : argv.slice(first));
   if ("error" in args) {
-    fail(`${args.error}\nUsage: npm run eval -- --label calibration|calibration-2|counted-1|counted-2|heldout [--cases file] [--out folder]`);
+    fail(`${args.error}\nUsage: npm run eval -- --label ${LABELS.join("|")} [--cases file] [--out folder]`);
   }
 
   const casesPath = resolve(args.cases);
@@ -73,15 +85,27 @@ async function main() {
   const existing = existsSync(outDir) ? readdirSync(outDir) : [];
   const conflict = countedConflict(existing, meta.date, meta.label);
   if (conflict) fail(conflict);
+  // Version 2 counted runs share one fingerprint, not version 1's (owner decision 10).
+  const countedReports = existing
+    .filter((f) => COUNTED_LABELS.some((l) => f.endsWith(`-${l}.json`)))
+    .map((file) => {
+      const m = (JSON.parse(readFileSync(resolve(outDir, file), "utf8")) as { meta: RunMeta }).meta;
+      return { file, label: m.label, fingerprint: m.fingerprint };
+    });
+  const fingerprintClash = fingerprintConflict(countedReports, meta.label, meta.fingerprint);
+  if (fingerprintClash) fail(fingerprintClash);
   if (existing.includes(`${meta.date}-${meta.label}.json`)) {
     console.log(`  note: this replaces the existing ${meta.date}-${meta.label} report`);
   }
 
   // Yes/no only. Never the values.
-  console.log(`  key set: ${Boolean(process.env.GROQ_API_KEY)}, AI_ENABLED is exactly true: ${process.env.AI_ENABLED === "true"}`);
-  if (!process.env.GROQ_API_KEY || process.env.AI_ENABLED !== "true") {
+  const evalKey = readEvalKey(process.env);
+  console.log(`  eval key set: ${"key" in evalKey}, AI_ENABLED is exactly true: ${process.env.AI_ENABLED === "true"}`);
+  if ("error" in evalKey) fail(evalKey.error);
+  if (process.env.AI_ENABLED !== "true") {
     fail("Not starting: the AI is not switched on. No calls made.");
   }
+  const callAi = groqCall(() => evalKey.key);
 
   const observer = observeGroqCalls();
   const started = performance.now();
@@ -90,11 +114,11 @@ async function main() {
     result = await runCases({
       cases,
       articles,
-      callAi: callGroq,
+      callAi,
       takeFacts: observer.takeFacts,
       aiEnabled: process.env.AI_ENABLED,
       sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
-      waitMs: WAIT_MS,
+      waitMs: EVAL_WAIT_MS,
       log: (line) => console.log(line),
     });
   } finally {

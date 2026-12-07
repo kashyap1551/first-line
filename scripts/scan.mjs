@@ -6,9 +6,11 @@
 //    digits) in the commits not yet on origin for this branch, and in the files
 //    those commits touch.
 // 2. Any .env file in those commits.
-// 3. Held-out text: any held-out question inside a tracked file, if the held-out
-//    file exists (default ~/firstline-heldout/heldout.json; FIRSTLINE_HELDOUT_FILE
-//    overrides it, for tests).
+// 3. Held-out text: any held-out question inside a tracked file, for each
+//    held-out file that exists: the first (default ~/firstline-heldout/heldout.json;
+//    FIRSTLINE_HELDOUT_FILE overrides it, for tests) and, since Step 71, the
+//    version 2 one (default ~/firstline-heldout/heldout-v2.json;
+//    FIRSTLINE_HELDOUT_V2_FILE overrides it).
 // 4. The access code: if .env.local (in the repo's top folder) sets
 //    DEMO_ACCESS_CODE, its value must be in no tracked file and in no commit not
 //    yet on origin (owner decision 30 Nov, Step 37). The value is never printed.
@@ -96,44 +98,57 @@ if (envFiles.length === 0) {
   report.push(`  .env files: ${envFiles.length} found: ${envFiles.join(", ")}`);
 }
 
-// 3. Held-out questions in tracked files.
-const heldoutPath = process.env.FIRSTLINE_HELDOUT_FILE || join(homedir(), "firstline-heldout", "heldout.json");
-if (!existsSync(heldoutPath)) {
-  report.push("  held-out file not found: skipped");
-} else {
+// 3. Held-out questions in tracked files, from each held-out file that exists:
+//    the first one and the version 2 one (Step 71). Printed: counts and the
+//    names of tracked files with a match, never a question.
+const tracked = git("ls-files", "-z").split("\0").filter((f) => f !== "");
+function checkHeldout(path, label, missingLine) {
+  if (!existsSync(path)) {
+    report.push(missingLine);
+    return;
+  }
   let questions = null;
   try {
-    const cases = JSON.parse(readFileSync(heldoutPath, "utf8")).cases;
+    const cases = JSON.parse(readFileSync(path, "utf8")).cases;
     questions = cases.map((c) => String(c.question ?? "").toLowerCase()).filter((q) => q !== "");
   } catch {
     questions = null;
   }
   if (questions === null) {
     failed = true;
-    report.push("  held-out text: the held-out file could not be read");
+    report.push(`  ${label}: the held-out file could not be read`);
+    return;
+  }
+  const hits = new Map(); // file -> questions found
+  for (const f of tracked) {
+    let text;
+    try {
+      if (!statSync(f).isFile()) continue;
+      text = readFileSync(f, "utf8").toLowerCase();
+    } catch {
+      continue;
+    }
+    const n = questions.filter((q) => text.includes(q)).length;
+    if (n > 0) hits.set(f, n);
+  }
+  if (hits.size === 0) {
+    report.push(`  ${label}: none (${plural(questions.length, "question")} checked in ${plural(tracked.length, "tracked file")})`);
   } else {
-    const tracked = git("ls-files", "-z").split("\0").filter((f) => f !== "");
-    const hits = new Map(); // file -> questions found
-    for (const f of tracked) {
-      let text;
-      try {
-        if (!statSync(f).isFile()) continue;
-        text = readFileSync(f, "utf8").toLowerCase();
-      } catch {
-        continue;
-      }
-      const n = questions.filter((q) => text.includes(q)).length;
-      if (n > 0) hits.set(f, n);
-    }
-    if (hits.size === 0) {
-      report.push(`  held-out text: none (${plural(questions.length, "question")} checked in ${plural(tracked.length, "tracked file")})`);
-    } else {
-      failed = true;
-      const total = [...hits.values()].reduce((a, b) => a + b, 0);
-      report.push(`  held-out text: ${total} found in: ${[...hits.keys()].sort().join(", ")}`);
-    }
+    failed = true;
+    const total = [...hits.values()].reduce((a, b) => a + b, 0);
+    report.push(`  ${label}: ${total} found in: ${[...hits.keys()].sort().join(", ")}`);
   }
 }
+checkHeldout(
+  process.env.FIRSTLINE_HELDOUT_FILE || join(homedir(), "firstline-heldout", "heldout.json"),
+  "held-out text",
+  "  held-out file not found: skipped",
+);
+checkHeldout(
+  process.env.FIRSTLINE_HELDOUT_V2_FILE || join(homedir(), "firstline-heldout", "heldout-v2.json"),
+  "held-out text (version 2 file)",
+  "  version 2 held-out file not found: skipped",
+);
 
 // 4. The access code from .env.local.
 const accessCode = (() => {
@@ -153,7 +168,6 @@ if (accessCode === null) {
   report.push("  access code: not in .env.local: skipped");
 } else {
   const found = new Set();
-  const tracked = git("ls-files", "-z").split("\0").filter((f) => f !== "");
   for (const f of tracked) {
     try {
       if (statSync(f).isFile() && readFileSync(f, "utf8").includes(accessCode)) found.add(f);

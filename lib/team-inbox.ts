@@ -24,6 +24,7 @@ const TEAM_REASONS: Record<Reason, string> = {
   no_valid_source: "AI didn't cite a help article it was given",
   quote_not_found: "AI's quote didn't match a sentence in the article",
   rule_in_reply: "Hard-rule topic found in the AI's reply (code re-check)",
+  ai_topic: "Hard-rule topic marked by the AI (topic check)",
   customer_said_no: "Customer clicked No on this answer",
 };
 

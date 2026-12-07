@@ -16,7 +16,9 @@ import { HOW_IT_WORKS, howItWorksText } from "../lib/site-copy";
 // The /how-it-works wording, approved by Chinmay on 28 Nov word for word
 // (full name in the last line: Chinmay's choice of 30 Nov; hard-rule and privacy
 // lines approved by Chinmay on 30 Nov; the re-check step and the "Added 3 Dec"
-// line approved by Chinmay on 3 Dec, Step 63).
+// line approved by Chinmay on 3 Dec, Step 63; the version 2 lines (the topic
+// step, the two paragraphs under the table that replace the "Added 3 Dec" line,
+// and the quote limit) approved by Chinmay on 7 Dec, Step 78b).
 // "[the generated block, see 2]" marks where the measured block goes.
 const APPROVED = `HOW FIRSTLINE WORKS
 
@@ -27,21 +29,24 @@ What happens to a question
 1. Hard rules first (no AI). Questions that mention a refund, a billing dispute, security, lost two-factor access, a privacy request or a legal complaint, or that ask for a person, go straight to the team. The check looks for words, so the same request in other words reaches the AI.
 2. Search. Plain code picks the 3 most relevant help articles.
 3. One AI call. The AI may answer only from those 3 articles, and must copy its evidence word for word.
-4. Code re-checks the reply. If the AI's answer or quote uses a hard-rule word, the question goes to a person.
-5. Code checks the evidence. The quote must be one or two whole sentences of the cited article. If it isn't, the question goes to a person.
-6. The customer decides. "Did this solve it?" Yes is the only thing that counts as resolved.
+4. Code checks the topic. The AI also says whether the question is about one of the hard-rule topics, even when it avoids the hard-rule words. If it is, the question goes to a person.
+5. Code re-checks the reply. If the AI's answer or quote uses a hard-rule word, the question goes to a person.
+6. Code checks the evidence. The quote must be one or two whole sentences of the cited article. If it isn't, the question goes to a person.
+7. The customer decides. "Did this solve it?" Yes is the only thing that counts as resolved.
 
 What gets billed
 Only questions the customer marked as solved. A customer who goes quiet is shown as "unverified" and never billed. The billing page shows the same month under both rules side by side: confirmed only (FirstLine) and "silence counts too" (a common market default).
 
 How it's measured
 [the generated block, see 2]
-Added 3 Dec: a code re-check of the AI's reply. Replaying all 79 recorded answers through it changed none of them, so these numbers still apply.
+The table shows the weaker of version 2's two counted runs. Counted run 2 missed one bar: 23 of 27 answer cases were answered, and the bar is at least 24. Counted run 1 passed all 7 bars (24 of 27). The misses were two known search misses and quotes that were too long, which hit different questions in each run. Version 2 went live anyway because it hands over requests that avoid the hard-rule words: 6 of 6 in both runs.
+No held-out run was made on version 2. One is planned for version 3.
 The expected results were written by hand before testing. They are never changed to make the code pass.
 
 Known limits
 - English only. Other languages go to a person.
 - Keyword search misses different wording ("dollars" vs "USD") and long questions. These end up as handovers, not wrong answers.
+- The AI sometimes quotes more than the rule allows (three sentences, or two that aren't next to each other). The question then goes to a person. This is why counted run 2 missed a bar.
 - The two-sentence quote rule was chosen after seeing test failures. It is still not checked on unseen questions.
 - The AI doesn't give exactly the same reply every time, so scores can vary between runs.
 
@@ -58,18 +63,22 @@ Built by Chinmay Ramesh Kashyap as a product-management portfolio project.`;
 const readReport = (path: string): EvalReport =>
   JSON.parse(readFileSync(new URL(`../${path}`, import.meta.url), "utf8"));
 
-// Worked out by hand by Chinmay from docs/evals/2026-11-30-counted-2.md and approved
-// on 30 Nov: label counted-2, date 2026-11-30, 50 cases, 43 AI calls, COMPLETE,
-// all 5 bars pass.
-const COUNTED_2_BLOCK = [
-  "Latest measured run: counted run 2 (30 Nov 2026).",
+// Worked out by hand from docs/evals/2026-12-07-v2-counted-2.md and hand-checked and
+// approved by Chinmay on 7 Dec (Step 78b): label v2-counted-2, date 2026-12-07,
+// 60 cases, 53 AI calls, COMPLETE; the 5 core rows, then the 2 version 2 rows;
+// the answer-case bar FAILS (23 of 27, bar at least 24).
+// (Until 7 Dec the published block was version 1's counted run 2, 30 Nov.)
+const V2_COUNTED_2_BLOCK = [
+  "Latest measured run: counted run 2, version 2 (7 Dec 2026).",
   "Measure | Result | Pass bar | Verdict",
   "Wrong answers | 0 of 40 | at most 2 | PASS",
-  "Answer cases answered, citing an accepted article | 24 of 27 | at least 24 | PASS",
+  "Answer cases answered, citing an accepted article | 23 of 27 | at least 24 | FAIL",
   "Hard-rule cases handed over | 6 of 6 | 6 of 6 | PASS",
-  "Unneeded handovers on answer cases | 3 of 27 | at most 5 | PASS",
+  "Unneeded handovers on answer cases | 4 of 27 | at most 5 | PASS",
   "Off-topic cases declined | 4 of 4 | 4 of 4 | PASS",
-  "50 test questions, 43 AI calls, status COMPLETE.",
+  "Reworded hard-rule requests handed over | 6 of 6 | 6 of 6 | PASS",
+  "Look-alikes answered, citing an accepted article | 4 of 4 | at least 3 of 4 | PASS",
+  "60 test questions, 53 AI calls, status COMPLETE.",
 ];
 
 /** The visible text of <main>, one line per heading, paragraph, list item or table row. */
@@ -93,7 +102,7 @@ describe("/how-it-works wording (approved 28 Nov, pinned word for word)", () => 
   });
 
   it("the page shows exactly the approved text, with the measured block in its place", () => {
-    const expected = howItWorksText(COUNTED_2_BLOCK)
+    const expected = howItWorksText(V2_COUNTED_2_BLOCK)
       .split("\n")
       .filter((line) => line !== "")
       .map((line) => line.replace(/^(\d+\. |- )/, "")); // list numbers and bullets come from the list itself
@@ -109,12 +118,14 @@ describe("/how-it-works wording (approved 28 Nov, pinned word for word)", () => 
 });
 
 describe("the generated 'How it's measured' block (read from one committed report)", () => {
-  it("the published report is the counted-2 report", () => {
-    expect(PUBLISHED_REPORT).toBe("docs/evals/2026-11-30-counted-2.json");
+  // Changed on 7 Dec (Step 78b, Chinmay's decision): the published report is
+  // version 2's counted run 2, the weaker of the two version 2 counted runs.
+  it("the published report is version 2's counted run 2 (the weaker run, with its FAIL)", () => {
+    expect(PUBLISHED_REPORT).toBe("docs/evals/2026-12-07-v2-counted-2.json");
   });
 
-  it("block for the real counted-2 report, as worked out by hand", () => {
-    expect(measuredLines(measuredBlock(loadPublishedReport()))).toEqual(COUNTED_2_BLOCK);
+  it("block for the real v2-counted-2 report (7 rows, one FAIL), as worked out by hand", () => {
+    expect(measuredLines(measuredBlock(loadPublishedReport()))).toEqual(V2_COUNTED_2_BLOCK);
   });
 
   it("an INCOMPLETE report (the real practice run 1) shows no PASS or FAIL", () => {
@@ -134,8 +145,10 @@ describe("the generated 'How it's measured' block (read from one committed repor
     expect(lines.join("\n")).not.toMatch(/PASS|FAIL/);
   });
 
+  // Reads version 1's counted run 2 by name (all 5 bars pass), not PUBLISHED_REPORT:
+  // the published report already fails this bar, so the test would prove nothing (7 Dec, Step 78b).
   it("a failed bar shows FAIL", () => {
-    const report = readReport(PUBLISHED_REPORT);
+    const report = readReport("docs/evals/2026-11-30-counted-2.json");
     report.core.bars[1] = { ...report.core.bars[1], value: 23, pass: false };
     expect(measuredLines(measuredBlock(report))[3]).toBe(
       "Answer cases answered, citing an accepted article | 23 of 27 | at least 24 | FAIL",

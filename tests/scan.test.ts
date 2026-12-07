@@ -14,6 +14,8 @@ const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), "..", "scripts", "s
 const FAKE_KEY = ["gsk", "_"].join("") + "Ab3".repeat(8);
 // An invented held-out question, never one from the real held-out file.
 const INVENTED_QUESTION = "Can my pet llama sign Tallyfox invoices on my behalf?";
+// An invented question for the version 2 held-out file (Step 71), never a real one.
+const INVENTED_QUESTION_V2 = "Will Tallyfox print my invoices on recycled moon paper?";
 // An invented access code, never a real one (Step 37).
 const INVENTED_CODE = "invented-scan-access-code-0001";
 
@@ -26,6 +28,7 @@ function writeEnvLocal(content: string) {
 let root: string;
 let repo: string;
 let heldout: string;
+let heldoutV2: string;
 
 // Plain git, ignoring the user's own hooks and signing settings.
 const git = (cwd: string, ...args: string[]) =>
@@ -44,11 +47,20 @@ function commit(files: Record<string, string>, message = "change") {
   git(repo, "commit", "-q", "-m", message);
 }
 
-function scan(heldoutFile = heldout) {
+// Both held-out paths always point at invented files here, so a test never
+// reads the real held-out files in the home folder.
+function scan(heldoutFile = heldout, heldoutV2File = heldoutV2, extraEnv: Record<string, string | undefined> = {}) {
+  const env: Record<string, string | undefined> = {
+    ...process.env,
+    FIRSTLINE_HELDOUT_FILE: heldoutFile,
+    FIRSTLINE_HELDOUT_V2_FILE: heldoutV2File,
+    ...extraEnv,
+  };
+  for (const [k, v] of Object.entries(env)) if (v === undefined) delete env[k];
   const result = spawnSync(process.execPath, [SCRIPT], {
     cwd: repo,
     encoding: "utf8",
-    env: { ...process.env, FIRSTLINE_HELDOUT_FILE: heldoutFile },
+    env: env as NodeJS.ProcessEnv,
   });
   return { code: result.status, out: `${result.stdout}${result.stderr}` };
 }
@@ -60,6 +72,8 @@ beforeEach(() => {
   git(repo, "init", "-q", "-b", "main");
   heldout = join(root, "heldout.json");
   writeFileSync(heldout, JSON.stringify({ cases: [{ id: "H99", question: INVENTED_QUESTION }] }));
+  heldoutV2 = join(root, "heldout-v2.json");
+  writeFileSync(heldoutV2, JSON.stringify({ cases: [{ id: "H98", question: INVENTED_QUESTION_V2 }] }));
   commit({ "README.md": "# Test repo\n", "lib/a.ts": "export const a = 1;\n" }, "start");
 });
 afterEach(() => {
@@ -121,6 +135,86 @@ describe("npm run scan", () => {
     expect(out).toContain("1 commit not yet on origin/main");
     expect(out).toContain("key-shaped text: none");
     expect(code).toBe(0);
+  });
+});
+
+// Step 71 (3 Dec): the version 2 held-out file (~/firstline-heldout/heldout-v2.json,
+// or FIRSTLINE_HELDOUT_V2_FILE) is checked the same way as the first one.
+describe("npm run scan: the version 2 held-out file (Step 71)", () => {
+  it("scan: a clean repo checks both held-out files", () => {
+    const { code, out } = scan();
+    expect(code).toBe(0);
+    expect(out).toMatch(/\n  held-out text: none \(1 question checked in \d+ tracked files\)\n/);
+    expect(out).toMatch(/\n  held-out text \(version 2 file\): none \(1 question checked in \d+ tracked files\)\n/);
+    expect(out).toContain("Scan passed.");
+  });
+
+  it("scan: a planted question from the version 2 held-out file is found (file name only, never the question)", () => {
+    commit({ "docs/v2-notes.md": `Notes.\n${INVENTED_QUESTION_V2}\n` });
+    const { code, out } = scan();
+    expect(code).toBe(1);
+    expect(out).toContain("held-out text (version 2 file): 1 found in: docs/v2-notes.md");
+    expect(out).toContain("held-out text: none"); // the first file's question is not there
+    expect(out).toContain("Scan FAILED.");
+    expect(out).not.toContain(INVENTED_QUESTION_V2);
+  });
+
+  it("scan: a version 2 question in other letter case is found too", () => {
+    commit({ "lib/v2.ts": `// ${INVENTED_QUESTION_V2.toUpperCase()}\n` });
+    const { code, out } = scan();
+    expect(code).toBe(1);
+    expect(out).toContain("held-out text (version 2 file): 1 found in: lib/v2.ts");
+  });
+
+  it("scan: questions from both files in tracked files are both found, each on its own line", () => {
+    commit({ "docs/a.md": `${INVENTED_QUESTION}\n`, "docs/b.md": `${INVENTED_QUESTION_V2}\n` });
+    const { code, out } = scan();
+    expect(code).toBe(1);
+    expect(out).toContain("held-out text: 1 found in: docs/a.md");
+    expect(out).toContain("held-out text (version 2 file): 1 found in: docs/b.md");
+    expect(out).not.toContain(INVENTED_QUESTION);
+    expect(out).not.toContain(INVENTED_QUESTION_V2);
+  });
+
+  it("scan: no version 2 held-out file means its check is skipped, and the first file is still checked", () => {
+    commit({ "docs/notes.md": `${INVENTED_QUESTION}\n` });
+    const { code, out } = scan(heldout, join(root, "missing-v2.json"));
+    expect(out).toContain("version 2 held-out file not found: skipped");
+    expect(out).toContain("held-out text: 1 found in: docs/notes.md");
+    expect(code).toBe(1);
+  });
+
+  it("scan: a version 2 held-out file that is not valid JSON fails the scan, without printing it", () => {
+    writeFileSync(heldoutV2, `{ "cases": [ ${INVENTED_QUESTION_V2}`);
+    const { code, out } = scan();
+    expect(code).toBe(1);
+    expect(out).toContain("held-out text (version 2 file): the held-out file could not be read");
+    expect(out).toContain("Scan FAILED.");
+    expect(out).not.toContain(INVENTED_QUESTION_V2);
+  });
+
+  it("scan: without FIRSTLINE_HELDOUT_V2_FILE, it reads ~/firstline-heldout/heldout-v2.json", () => {
+    // A made-up home folder, so the real one is never read.
+    const home = join(root, "home");
+    mkdirSync(join(home, "firstline-heldout"), { recursive: true });
+    writeFileSync(
+      join(home, "firstline-heldout", "heldout-v2.json"),
+      JSON.stringify({ cases: [{ id: "H97", question: INVENTED_QUESTION_V2 }] }),
+    );
+    commit({ "docs/home.md": `${INVENTED_QUESTION_V2}\n` });
+    const { code, out } = scan(heldout, "", { FIRSTLINE_HELDOUT_V2_FILE: undefined, HOME: home });
+    expect(code).toBe(1);
+    expect(out).toContain("held-out text (version 2 file): 1 found in: docs/home.md");
+    expect(out).not.toContain(INVENTED_QUESTION_V2);
+  });
+
+  it("scan: the output never names or prints the held-out files' contents", () => {
+    commit({ "docs/notes.md": `${INVENTED_QUESTION}\n${INVENTED_QUESTION_V2}\n` });
+    const { out } = scan();
+    expect(out).not.toContain("llama");
+    expect(out).not.toContain("moon paper");
+    expect(out).not.toContain("H98");
+    expect(out).not.toContain("H99");
   });
 });
 

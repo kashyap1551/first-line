@@ -1,0 +1,103 @@
+// The E2E server's https front door (Step 74), so the suite can run in WebKit
+// (Safari's engine) as well as Chromium. Test-only: never used by the site.
+//
+// Why: on plain http://localhost, WebKit upgrades every request to https
+// (the production policy has upgrade-insecure-requests; Chrome exempts
+// localhost, WebKit doesn't) and refuses the site's Secure cookie. The live
+// site is https, so the test server is made https too, like production.
+//
+// How:
+// 1. A throwaway self-signed certificate for localhost is made with openssl in a
+//    new temporary folder, read into memory, and the folder is deleted at once.
+//    It is never written inside the repo and never committed.
+// 2. The built site runs unchanged with `next start` on an internal port, bound
+//    to 127.0.0.1 only. It inherits this process's environment (the invented
+//    values from e2e/env.ts that playwright.config.ts sets).
+// 3. This https server on the public test port passes every request through to
+//    it unchanged (method, path, headers, body) and every response back
+//    unchanged (status, headers, body). No x-forwarded-proto header: with it,
+//    next start sends its own internal rewrite (the gate) to itself over https,
+//    which fails.
+//
+// Usage: node e2e/https-server.mjs <https port> <internal http port>
+// Never logs a request's path, headers or body (CLAUDE.md: never log what a
+// visitor types); only error codes.
+
+import { execFileSync, spawn } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { request as httpRequest } from "node:http";
+import { createServer } from "node:https";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const [publicPort, internalPort] = process.argv.slice(2).map(Number);
+if (!Number.isInteger(publicPort) || !Number.isInteger(internalPort)) {
+  console.error("usage: node e2e/https-server.mjs <https port> <internal http port>");
+  process.exit(1);
+}
+
+/** A self-signed certificate for localhost, valid 1 day, kept only in memory. */
+function throwawayCertificate() {
+  const dir = mkdtempSync(join(tmpdir(), "firstline-e2e-cert-"));
+  try {
+    const keyFile = join(dir, "key.pem");
+    const certFile = join(dir, "cert.pem");
+    execFileSync(
+      "openssl",
+      [
+        "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-sha256", "-days", "1",
+        "-subj", "/CN=localhost",
+        "-addext", "subjectAltName=DNS:localhost,IP:127.0.0.1,IP:::1",
+        "-keyout", keyFile, "-out", certFile,
+      ],
+      { stdio: "ignore" },
+    );
+    return { key: readFileSync(keyFile), cert: readFileSync(certFile) };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+// The next command itself (not through npx), so stopping it stops the server.
+const nextBin = join(process.cwd(), "node_modules", "next", "dist", "bin", "next");
+const next = spawn(process.execPath, [nextBin, "start", "-p", String(internalPort), "-H", "127.0.0.1"], {
+  stdio: ["ignore", "ignore", "inherit"],
+});
+next.on("exit", (code) => {
+  console.error(`E2E: next start stopped (code ${code})`);
+  process.exit(code ?? 1);
+});
+
+const server = createServer(throwawayCertificate(), (req, res) => {
+  const upstream = httpRequest(
+    {
+      host: "127.0.0.1",
+      port: internalPort,
+      method: req.method,
+      path: req.url,
+      headers: req.headers,
+    },
+    (upstreamRes) => {
+      // rawHeaders keeps every header as sent, repeated ones (set-cookie) included.
+      res.writeHead(upstreamRes.statusCode ?? 502, upstreamRes.statusMessage, upstreamRes.rawHeaders);
+      upstreamRes.pipe(res);
+    },
+  );
+  upstream.on("error", (error) => {
+    // The site isn't up yet (Playwright polls until it is) or the connection broke.
+    if (!res.headersSent) res.writeHead(502).end();
+    else res.destroy();
+    if (error.code !== "ECONNREFUSED") console.error(`E2E proxy error: ${error.code ?? "unknown"}`);
+  });
+  req.pipe(upstream);
+});
+server.on("clientError", (_error, socket) => socket.destroy());
+server.listen(publicPort);
+
+const stop = () => {
+  server.close();
+  next.kill("SIGTERM");
+  process.exit(0);
+};
+process.on("SIGTERM", stop);
+process.on("SIGINT", stop);

@@ -71,6 +71,8 @@ const REASON_NOTES: Record<Reason, string> = {
     "Quote didn't match an article sentence, so it went to a person.",
   rule_in_reply:
     "Safety check: the AI's reply touched a topic that always goes to a person (like refunds or security), so code sent it to a person instead.",
+  ai_topic:
+    "Safety check: the AI marked this question as a topic that always goes to a person (like refunds or security), so code sent it to a person.",
   customer_said_no:
     "You clicked No, so this went to a person and won't be billed.",
 };

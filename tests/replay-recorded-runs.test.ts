@@ -8,6 +8,11 @@ import { articles } from "../lib/help-centre";
 // exactly: every answered row of the three complete recorded runs goes through
 // today's answer step again, with a fake AI that repeats the recorded reply.
 // No network, no AI call. The reports are read, never changed.
+//
+// Version 2, phase 2 (Step 70): the AI's reply now must carry a topic. The
+// recorded version 1 replies have none, so each replayed reply gets
+// "topic": "none" added; nothing else about it changes, and the expectation
+// stays: all 79 recorded answers stay answered, unchanged.
 
 type Row = { id: string; outcome: string; answer: string; cited_ids: string[]; quote: string };
 
@@ -30,12 +35,16 @@ const answeredRows = (name: string): Row[] =>
     }
   ).rows.filter((r) => r.outcome === "answered");
 
-describe("replaying the three recorded runs, the reply re-check changes no result", () => {
+describe("replaying the three recorded runs (each reply given topic \"none\"), the reply re-check and the topic check change no result", () => {
   it.each(RUNS)("$name has $answered answered rows to replay", ({ name, answered }) => {
     expect(answeredRows(name)).toHaveLength(answered);
   });
 
-  it.each(RUNS)("$name: every answered row is still answered, with the same answer, sources and quote", async ({ name }) => {
+  it("the three runs have 79 answered rows in all (26 + 27 + 26)", () => {
+    expect(RUNS.reduce((n, { name }) => n + answeredRows(name).length, 0)).toBe(79);
+  });
+
+  it.each(RUNS)("$name: with topic \"none\" added to each recorded reply, every answered row is still answered, with the same answer, sources and quote", async ({ name }) => {
     for (const row of answeredRows(name)) {
       const callAi = vi.fn<CallAi>(async () =>
         JSON.stringify({
@@ -45,6 +54,8 @@ describe("replaying the three recorded runs, the reply re-check changes no resul
           cited_ids: row.cited_ids,
           quote: row.quote,
           handover_summary: "",
+          // Not in the recorded version 1 replies; added so the phase 2 shape accepts them.
+          topic: "none",
         }),
       );
       const result = await answerQuestion(question(row.id), { callAi, articles, aiEnabled: "true" });

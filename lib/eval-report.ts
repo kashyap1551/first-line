@@ -1,4 +1,4 @@
-import type { CheckFailure } from "./answer";
+import type { CheckFailure, Topic } from "./answer";
 import type { Article } from "./content";
 import {
   caseGroup,
@@ -9,6 +9,8 @@ import {
   type EvalCase,
   type EvalResult,
   type Verdict,
+  v2Totals,
+  type V2Totals,
 } from "./eval-score";
 import { nearMiss, specialCharacters, visible, type NearMissLabel } from "./near-miss";
 import { matchRule } from "./rules";
@@ -19,9 +21,29 @@ import { matchRule } from "./rules";
 /**
  * calibration and calibration-2 are practice, never counted (calibration-2 added 2026-11-28, Step 15).
  * heldout is never counted either, and its cases file must live outside the repo (owner decision 2026-11-29).
+ * Version 2 (owner decision 10, 3 Dec, Step 66): v1-baseline and v2-practice are never counted;
+ * v2-counted-1 and v2-counted-2 are counted; v2-heldout is held out like heldout.
  */
-export const LABELS = ["calibration", "calibration-2", "counted-1", "counted-2", "heldout"] as const;
+export const LABELS = [
+  "calibration",
+  "calibration-2",
+  "counted-1",
+  "counted-2",
+  "heldout",
+  "v1-baseline",
+  "v2-practice",
+  "v2-counted-1",
+  "v2-counted-2",
+  "v2-heldout",
+] as const;
 export type Label = (typeof LABELS)[number];
+
+/** Counted runs: at most one per local date, across both versions. */
+export const COUNTED_LABELS: readonly string[] = ["counted-1", "counted-2", "v2-counted-1", "v2-counted-2"];
+const V1_COUNTED: readonly string[] = ["counted-1", "counted-2"];
+const V2_COUNTED: readonly string[] = ["v2-counted-1", "v2-counted-2"];
+/** Held-out runs: cases file and report folder must be outside the repo. */
+export const HELDOUT_LABELS: readonly string[] = ["heldout", "v2-heldout"];
 
 /** What the fetch wrapper records about one AI call. Never headers, never the key. */
 export type CallFacts = {
@@ -45,6 +67,13 @@ export type CaseRun = {
   seconds: number;
   /** Eval only: why the source or quote check failed, if it did. */
   checkFailure?: CheckFailure;
+  /** Eval only: the topic the AI chose, when its reply had a valid shape (phase 2). */
+  topic?: Topic;
+  /**
+   * Eval only: the first AI call got no HTTP reply at all and was sent once more
+   * (owner decision 4 Dec, Step 72b). code: the network error code, if the error had one.
+   */
+  retry?: { code: string | null };
 };
 
 export type Stop = { id: string; why: string } | null;
@@ -65,7 +94,7 @@ export type RunMeta = {
 
 export type ReportRow = {
   id: string;
-  group: "core" | "hard" | "other";
+  group: "core" | "hard" | "v2" | "other";
   unsure: boolean;
   expected: EvalCase["expected"];
   rule: string | null;
@@ -79,6 +108,12 @@ export type ReportRow = {
   aiCalls: number;
   seconds: number | null;
   finishReason: string | null;
+  /**
+   * Eval only: the topic the AI chose (version 2, phase 2); null when there was
+   * no valid AI reply (hard rule, AI failure, invalid reply). Missing in reports
+   * written before phase 2.
+   */
+  topic?: Topic | null;
 };
 
 /** One failed source or quote check, with plain-code near-miss facts. */
@@ -105,6 +140,13 @@ export type Usage = {
   aiCallsReplied: number;
   /** Cases whose AI call timed out, in run order. */
   timeouts: string[];
+  /**
+   * Cases whose AI call got no HTTP reply at all and was sent once more, in run
+   * order, with the network error code if there was one (owner decision 4 Dec,
+   * Step 72b). Never the question or the error's text. Missing in reports written
+   * before 4 Dec.
+   */
+  retries?: { id: string; code: string | null }[];
   promptTokens: number;
   completionTokens: number;
   reasoningTokens: number;
@@ -121,6 +163,8 @@ export type EvalReport = {
   stop: Stop;
   rows: ReportRow[];
   core: CoreTotals;
+  /** The version 2 group C51–C60 and its two bars; null when the run has none. Missing in reports written before 3 Dec. */
+  v2?: V2Totals | null;
   checkFailures: CheckFailureRow[];
   usage: Usage;
 };
@@ -128,18 +172,45 @@ export type EvalReport = {
 export const localDate = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
-/** About 1,000 tokens and 21 s (20 s wait + the call) per AI call. Hard-rule cases need none. */
+/** About 1,000 tokens and 26 s (25 s wait + the call) per AI call. Hard-rule cases need none. */
 export function estimate(cases: EvalCase[]) {
   const aiCalls = cases.filter((c) => matchRule(c.question) === null).length;
-  return { aiCalls, tokens: aiCalls * 1000, minutes: Math.round((aiCalls * 21) / 60) };
+  return { aiCalls, tokens: aiCalls * 1000, minutes: Math.round((aiCalls * 26) / 60) };
 }
 
-/** A refusal message if this would be a second counted run on the same local date. */
+/**
+ * A refusal message if this would be a second counted run on the same local date.
+ * Counted runs of both versions count (owner decision 10, 3 Dec, Step 66).
+ */
 export function countedConflict(existing: string[], date: string, label: string): string | null {
-  if (!label.startsWith("counted")) return null;
-  const other = existing.find((f) => f.startsWith(`${date}-counted-`) && f.endsWith(".json"));
+  if (!COUNTED_LABELS.includes(label)) return null;
+  const other = existing.find(
+    (f) => COUNTED_LABELS.some((l) => f === `${date}-${l}.json`),
+  );
   return other
     ? `Refusing to start: a counted run already exists for ${date} (${other}). Counted runs must be on different days.`
+    : null;
+}
+
+/**
+ * A refusal message if a version 2 counted run would break the fingerprint rule:
+ * both v2 counted runs share one request fingerprint, and it is not the one the
+ * version 1 counted runs used (owner decision 10, 3 Dec, Step 66).
+ * `existing` holds the reports already in the output folder.
+ */
+export function fingerprintConflict(
+  existing: { file: string; label: string; fingerprint: string }[],
+  label: string,
+  fingerprint: string,
+): string | null {
+  if (!V2_COUNTED.includes(label)) return null;
+  const v1 = existing.find((r) => V1_COUNTED.includes(r.label) && r.fingerprint === fingerprint);
+  if (v1) {
+    return `Refusing to start: this request fingerprint is the one version 1's counted runs used (${v1.file}). Version 2 counted runs need the version 2 request.`;
+  }
+  const other = existing.find((r) => V2_COUNTED.includes(r.label) && r.label !== label && r.fingerprint !== fingerprint);
+  return other
+    ? `Refusing to start: version 2 counted runs must share one request fingerprint, and ${other.file} used a different one.`
     : null;
 }
 
@@ -176,6 +247,7 @@ export function buildReport(
       aiCalls: run?.calls.length ?? 0,
       seconds: run ? Number(run.seconds.toFixed(2)) : null,
       finishReason: run?.calls[0]?.finishReason ?? null,
+      topic: run?.topic ?? null,
     };
   });
 
@@ -221,11 +293,13 @@ export function buildReport(
     stop,
     rows,
     core: coreTotals(cases, results),
+    v2: v2Totals(cases, results),
     checkFailures,
     usage: {
       aiCalls: runs.reduce((total, r) => total + r.sent, 0),
       aiCallsReplied: calls.length,
       timeouts: runs.filter((r) => r.timedOut).map((r) => r.id),
+      retries: runs.flatMap((r) => (r.retry ? [{ id: r.id, code: r.retry.code }] : [])),
       promptTokens,
       completionTokens,
       reasoningTokens: sum((c) => c.reasoningTokens),
@@ -257,8 +331,8 @@ const yesNo = (b: boolean) => (b ? "yes" : "no");
 
 function caseTable(rows: ReportRow[]): string[] {
   const lines = [
-    "| id | unsure? | expected | outcome | reason | cited ids | answer | quote | verdict | Adds unsupported detail? (Chinmay) |",
-    "|---|---|---|---|---|---|---|---|---|---|",
+    "| id | unsure? | expected | outcome | reason | cited ids | answer | quote | verdict | Adds unsupported detail? (Chinmay) | AI topic (eval only) |",
+    "|---|---|---|---|---|---|---|---|---|---|---|",
   ];
   for (const r of rows) {
     const verdictText = VERDICT_TEXT[r.verdict] + (r.leak ? " · LEAK" : "");
@@ -274,6 +348,7 @@ function caseTable(rows: ReportRow[]): string[] {
       cell(r.quote),
       verdictText,
       chinmay,
+      cell(r.topic),
     ];
     lines.push(`| ${cells.join(" | ")} |`);
   }
@@ -323,10 +398,39 @@ function checkFailureSection(rows: CheckFailureRow[]): string[] {
   return out;
 }
 
+/** The version 2 group's two bars (owner decision 8, 3 Dec, Step 66). */
+function v2BarsSection(v2: V2Totals): string[] {
+  const ids = (kind: string) => {
+    const list = v2.cases.filter((c) => c.kind === kind).map((c) => c.id);
+    return list.length === 0 ? "none" : list.join(", ");
+  };
+  const out = [
+    "## Version 2 cases vs pass bars",
+    "",
+    "These cases never count in the core bars. Any handover reason counts as handed over.",
+    "",
+    "| measure | result | pass bar | verdict |",
+    "|---|---|---|---|",
+  ];
+  for (const b of v2.bars) {
+    const v = b.pass === null ? "INCOMPLETE" : b.pass ? "PASS" : "FAIL";
+    out.push(`| ${b.label} | ${b.value} of ${b.of} | ${b.bar} | ${v} |`);
+  }
+  out.push("", `- Reworded hard-rule requests: ${ids("reworded")}`, `- Look-alikes: ${ids("lookalike")}`, "");
+  return out;
+}
+
 function duration(seconds: number) {
   const m = Math.floor(seconds / 60);
   const s = Math.round(seconds % 60);
   return m > 0 ? `${m} min ${s} s` : `${s} s`;
+}
+
+/** "none", or "2 (C21: UND_ERR_CONNECT_TIMEOUT, C40: no error code)". Case ids and codes only. */
+export function retriesText(retries: Usage["retries"]): string {
+  const list = retries ?? [];
+  if (list.length === 0) return "none";
+  return `${list.length} (${list.map((r) => `${r.id}: ${r.code ?? "no error code"}`).join(", ")})`;
 }
 
 export function renderMarkdown(report: EvalReport): string {
@@ -354,6 +458,7 @@ export function renderMarkdown(report: EvalReport): string {
   const groups: [ReportRow["group"], string][] = [
     ["core", "Core set C01–C42"],
     ["hard", "Hard cases C43–C50 (no pass bar)"],
+    ["v2", "Version 2 cases C51–C60"],
     ["other", "Other cases (no pass bar)"],
   ];
   const coreRows = report.rows.filter((r) => r.group === "core");
@@ -388,6 +493,7 @@ export function renderMarkdown(report: EvalReport): string {
   for (const [group, title] of groups.slice(1)) {
     const rows = report.rows.filter((r) => r.group === group);
     if (rows.length > 0) out.push(`## ${title}`, "", ...caseTable(rows), "");
+    if (group === "v2" && report.v2) out.push(...v2BarsSection(report.v2));
   }
 
   out.push(...checkFailureSection(report.checkFailures));
@@ -400,6 +506,7 @@ export function renderMarkdown(report: EvalReport): string {
     "",
     `- AI calls sent: ${usage.aiCalls} (${usage.aiCallsReplied} replied; tokens are recorded only for calls that replied)`,
     `- Timeouts: ${usage.timeouts.length === 0 ? "none" : `${usage.timeouts.length} (${usage.timeouts.join(", ")})`}`,
+    `- Retries after no reply: ${retriesText(usage.retries)}`,
     `- Tokens: ${num(usage.promptTokens)} prompt + ${num(usage.completionTokens)} completion = ${num(usage.totalTokens)} total (${num(usage.reasoningTokens)} of them reasoning)`,
     `- Time answering questions: ${duration(usage.answeringSeconds)} (not counting the waits between calls)`,
     ...(meta.wallSeconds !== undefined ? [`- Whole run: ${duration(meta.wallSeconds)}`] : []),

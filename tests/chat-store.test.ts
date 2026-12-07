@@ -114,6 +114,20 @@ describe("eventFromResponse: turns the /api/answer reply into a record", () => {
     });
   });
 
+  it("handover with the new reason ai_topic (3 Dec, Step 70) keeps reason and summary", () => {
+    expect(
+      make({ outcome: "handover", reason: "ai_topic", summary: "Customer wants their money back." }),
+    ).toEqual({
+      id: "x1",
+      at: at(28, 12),
+      question: "the question",
+      outcome: "handover",
+      reason: "ai_topic",
+      summary: "Customer wants their money back.",
+      feedback: null,
+    });
+  });
+
   it("handover keeps reason and summary", () => {
     expect(
       make({ outcome: "handover", reason: "billing_dispute", summary: "s" }),
@@ -349,6 +363,13 @@ describe("createEventStore: browser storage, with memory as the fallback", () =>
   it("a stored rule_in_reply handover loads back (3 Dec, Step 62)", () => {
     const { storage, data } = fakeStorage();
     const flagged: ChatEvent = { ...answered("r"), outcome: "handover", reason: "rule_in_reply" };
+    data.set(STORAGE_KEY, JSON.stringify([flagged]));
+    expect(createEventStore(() => storage).load()).toEqual([flagged]);
+  });
+
+  it("a stored ai_topic handover loads back (3 Dec, Step 70)", () => {
+    const { storage, data } = fakeStorage();
+    const flagged: ChatEvent = { ...answered("t"), outcome: "handover", reason: "ai_topic" };
     data.set(STORAGE_KEY, JSON.stringify([flagged]));
     expect(createEventStore(() => storage).load()).toEqual([flagged]);
   });

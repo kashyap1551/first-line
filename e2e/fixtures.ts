@@ -1,9 +1,13 @@
 import { test as base, expect, type BrowserContext, type Page } from "@playwright/test";
+import { BASE_URL } from "./env";
+import { isWebKitPreloadCancel, uncaughtErrorText } from "./page-errors";
 
 // The shared `test` for every E2E file (Step 42): a test fails when any page in its
 // browser has an uncaught JavaScript error, logs a console error or (Step 43) has
 // anything blocked by the Content Security Policy. Each problem is
 // listed with the page address, so the report says exactly where it happened.
+// One exception (Step 74b, Chinmay's decision): WebKit's cancelled background
+// preload of this site's own address (e2e/page-errors.ts); nothing else.
 
 /**
  * Starts collecting errors from every page in a browser, including pages opened later:
@@ -12,8 +16,13 @@ import { test as base, expect, type BrowserContext, type Page } from "@playwrigh
  */
 export async function watchErrors(context: BrowserContext): Promise<{ take: () => string[] }> {
   let errors: string[] = [];
+  const browser = context.browser()?.browserType().name() ?? "unknown";
+  const siteOrigin = new URL(BASE_URL).origin;
   const watch = (page: Page) => {
-    page.on("pageerror", (error) => errors.push(`${page.url()} · uncaught error: ${error.message}`));
+    page.on("pageerror", (error) => {
+      if (isWebKitPreloadCancel({ browser, kind: "uncaught", text: uncaughtErrorText(error) }, siteOrigin)) return;
+      errors.push(`${page.url()} · uncaught error: ${error.message}`);
+    });
     page.on("console", (message) => {
       if (message.type() === "error") errors.push(`${page.url()} · console error: ${message.text()}`);
       // Chromium reports a header it can't use (e.g. an unknown Permissions-Policy feature) only as a warning.
