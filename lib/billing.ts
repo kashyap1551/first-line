@@ -27,7 +27,7 @@ export const BILLING = {
 export type BillingSummary = {
   /** Customer questions: answered + handover + declined. */
   billable: number;
-  /** Paused and rejected (and busy replies saved before Step 80): not customer questions. */
+  /** Rejected input (and busy or paused replies saved before they became tickets). */
   notCounted: number;
   /** Answered and the customer clicked Yes. The only thing FirstLine bills. */
   resolved: number;

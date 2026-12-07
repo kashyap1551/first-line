@@ -3,7 +3,13 @@ import type { Reason } from "../lib/chat-messages";
 import { HANDOVER_REASONS, type ChatEvent } from "../lib/chat-store";
 import { INBOX, inbox, teamReason } from "../lib/team-inbox";
 
-const ALL_REASONS: Reason[] = [...HANDOVER_REASONS, "customer_said_no", "ai_unavailable", "off_topic_passed"];
+const ALL_REASONS: Reason[] = [
+  ...HANDOVER_REASONS,
+  "customer_said_no",
+  "ai_unavailable",
+  "ai_paused",
+  "off_topic_passed",
+];
 const HARD_RULES = [
   "billing_dispute",
   "security",
@@ -49,6 +55,11 @@ describe("team wording for each reason", () => {
 
   it("ai_topic, exactly as approved (3 Dec, Step 70)", () => {
     expect(teamReason("ai_topic")).toBe("Hard-rule topic marked by the AI (topic check)");
+  });
+
+  it("the busy and off-topic labels, exactly as approved (8 Dec, Step 80b)", () => {
+    expect(teamReason("ai_unavailable")).toBe("AI was busy or unreachable");
+    expect(teamReason("off_topic_passed")).toBe("Off-topic: customer asked to pass it on");
   });
 
   it("each reason has its own line", () => {

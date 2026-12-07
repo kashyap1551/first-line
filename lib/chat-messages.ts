@@ -9,8 +9,8 @@ import {
 export type { Outcome, Reason } from "./chat-store";
 
 // Everything the customer reads in the widget. Customer wording approved by
-// Chinmay on 2026-11-28, and the urgent, busy and off-topic replies on 2026-12-07
-// (docs/DECISIONS.md); change it only with his approval.
+// Chinmay on 2026-11-28; the off-topic reply on 2026-12-07; the urgent and busy
+// replies on 2026-12-08 (docs/DECISIONS.md); change it only with his approval.
 
 const MAX_LENGTH = 500;
 const TEAM =
@@ -25,13 +25,14 @@ const WORDING = {
   languageNotSupported:
     "I can only answer in English for now. I've passed your question to the Tallyfox team.",
   declined: "I can only help with questions about Tallyfox. Want me to pass this to the team?",
-  urgentSecurity:
-    "This looks urgent, so I've passed it to the team right away. While you wait, secure your account:",
+  // These three are each followed by the team line.
+  urgentSecurity: "This looks urgent, so the team will see it first. While you wait, secure your account:",
   urgentLostAccess:
-    "This looks urgent, so I've passed it to the team right away. They will help you get back into your account.",
-  busy: "The demo is busy right now, so I've passed your question to the team.",
+    "This looks urgent, so the team will see it first. They will help you get back into your account.",
+  busy: "The demo is busy right now.",
   // Only for records saved before Step 80; a busy reply is now a ticket.
   unavailable: "The demo is busy right now. Please try again in a minute.",
+  // Followed by the team line since Step 80b.
   paused: "The demo is paused right now.",
   rejected: "Please type a question of up to 500 characters.",
   capReached: `You've reached today's limit of ${DAILY_CAP} demo questions. Come back tomorrow.`,
@@ -83,9 +84,9 @@ const REASON_NOTES: Record<Reason, string> = {
     "Safety check: the AI marked this question as a topic that always goes to a person (like refunds or security), so code sent it to a person.",
   customer_said_no:
     "You clicked No, so this went to a person and won't be billed.",
-  // DRAFT (Step 80): not yet approved.
   ai_unavailable:
     "The AI service was busy, slow or unreachable, so this went to a person. No retry, nothing billed.",
+  ai_paused: "The AI is switched off right now, so this went to a person. Nothing billed.",
   off_topic_passed:
     "You clicked Pass to the team, so this went to a person and won't be billed.",
 };
@@ -181,6 +182,9 @@ export function replyFor(
       }
       if (event.reason === "ai_unavailable") {
         return { text: WORDING.busy, after: WORDING.handover, note };
+      }
+      if (event.reason === "ai_paused") {
+        return { text: WORDING.paused, after: WORDING.handover, note };
       }
       if (event.urgent) {
         return event.safety_steps

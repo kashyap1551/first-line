@@ -29,7 +29,7 @@ const Q4 = "How do I export my invoices?";
 
 const HANDOVER_TEXT =
   "I've passed your question to the Tallyfox team. They reply Monday to Friday, 9:00–17:00 CET, within 1 business day.";
-const BUSY_TEXT = "The demo is busy right now, so I've passed your question to the team.";
+const BUSY_TEXT = "The demo is busy right now.";
 
 test.describe.configure({ mode: "serial" });
 
@@ -100,7 +100,7 @@ test("a customer asks a normal question through the real server and gets the bus
   await ask(page, Q4);
   const response = await reply;
   expect(await response.json()).toEqual({ outcome: "unavailable", message: "Demo busy, try later" });
-  await expect(log().getByText(BUSY_TEXT)).toBeVisible();
+  await expect(log().getByText(BUSY_TEXT, { exact: true })).toBeVisible();
   // The team line again: once under Q3, once under the busy reply.
   await expect(log().getByText(HANDOVER_TEXT)).toHaveCount(2);
   // Still only the two intercepted answers: the real server gave no answer.

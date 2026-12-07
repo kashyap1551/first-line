@@ -22,13 +22,13 @@ import { expect, test } from "./fixtures";
 // browser; only hard-rule questions reach the real server (they never reach the AI).
 
 const SAID_NO_TEXT = `Sorry about that. ${HANDOVER_TEXT}`;
-// Step 80 wording, approved 7 Dec.
+// Step 80 wording: off-topic approved 7 Dec; busy and urgent approved 8 Dec (Step 80b).
 const OFF_TOPIC_TEXT = "I can only help with questions about Tallyfox. Want me to pass this to the team?";
-const BUSY_TEXT = "The demo is busy right now, so I've passed your question to the team.";
-const URGENT_SECURITY_TEXT =
-  "This looks urgent, so I've passed it to the team right away. While you wait, secure your account:";
+const BUSY_TEXT = "The demo is busy right now.";
+const PAUSED_TEXT = "The demo is paused right now.";
+const URGENT_SECURITY_TEXT = "This looks urgent, so the team will see it first. While you wait, secure your account:";
 const URGENT_ACCESS_TEXT =
-  "This looks urgent, so I've passed it to the team right away. They will help you get back into your account.";
+  "This looks urgent, so the team will see it first. They will help you get back into your account.";
 const A21_STEPS = [
   'If you forgot your password, click "Forgot password" on the sign-in page.',
   "To turn on two-factor authentication, go to Settings → Security and connect an authenticator app.",
@@ -261,7 +261,7 @@ test("a customer gets a busy reply, and the team gets a ticket that isn't billed
   const fake = await interceptAnswer(page, { outcome: "unavailable", message: "Demo busy, try later" });
   await askAndWait(page, "Can I pay with PayPal?", 19);
   await fake.stop();
-  await expect(chatLog(page).getByText(BUSY_TEXT)).toBeVisible();
+  await expect(chatLog(page).getByText(BUSY_TEXT, { exact: true })).toBeVisible();
   await expect(chatLog(page).getByText(HANDOVER_TEXT)).toBeVisible();
 
   // The network fails before any reply: the same ticket.
@@ -269,7 +269,7 @@ test("a customer gets a busy reply, and the team gets a ticket that isn't billed
     window.fetch = () => Promise.reject(new TypeError("offline"));
   });
   await askAndWait(page, "Can a client accept an estimate online?", 18);
-  await expect(chatLog(page).getByText(BUSY_TEXT)).toHaveCount(2);
+  await expect(chatLog(page).getByText(BUSY_TEXT, { exact: true })).toHaveCount(2);
 
   await page.goto("/team");
   await settled(page);
@@ -282,6 +282,29 @@ test("a customer gets a busy reply, and the team gets a ticket that isn't billed
   await settled(page);
   await expect(billingTile(page, "Handed over")).toHaveText("2");
   await expect(billingTile(page, "Not counted")).toHaveText("0");
+  await expect(billCards(page).nth(1)).toContainText("€0.00");
+});
+
+test("the AI is switched off, and the team still gets a ticket that isn't billed", async ({ page }) => {
+  await interceptAnswer(page, { outcome: "paused", message: "Demo paused" });
+  await askAndWait(page, "Can I pay with PayPal?", 19);
+  await expect(chatLog(page).getByText(PAUSED_TEXT, { exact: true })).toBeVisible();
+  await expect(chatLog(page).getByText(HANDOVER_TEXT)).toBeVisible();
+  await expect(
+    chatLog(page).getByText("The AI is switched off right now, so this went to a person. Nothing billed."),
+  ).toBeVisible();
+
+  await page.goto("/team");
+  await settled(page);
+  await expect(page.getByRole("button", { name: "Open (1)" })).toBeVisible();
+  await expect(page.locator("main li").first()).toContainText("AI is switched off");
+  await expect(page.locator("main li").first()).toContainText("Can I pay with PayPal?");
+
+  await page.goto("/team/billing");
+  await settled(page);
+  await expect(billingTile(page, "Handed over")).toHaveText("1");
+  await expect(billingTile(page, "Not counted")).toHaveText("0");
+  await expect(page.getByText("Paused or invalid input")).toBeVisible();
   await expect(billCards(page).nth(1)).toContainText("€0.00");
 });
 

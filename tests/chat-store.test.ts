@@ -142,9 +142,8 @@ describe("eventFromResponse: turns the /api/answer reply into a record", () => {
     });
   });
 
-  it("declined, paused and rejected keep just the outcome", () => {
+  it("declined and rejected keep just the outcome", () => {
     expect(make({ outcome: "declined" }).outcome).toBe("declined");
-    expect(make({ outcome: "paused", message: "Demo paused" }).outcome).toBe("paused");
     expect(make({ outcome: "rejected", message: "m" }).outcome).toBe("rejected");
   });
 
@@ -161,6 +160,11 @@ describe("eventFromResponse: turns the /api/answer reply into a record", () => {
 
   it("unavailable becomes a ticket with reason ai_unavailable", () => {
     expect(make({ outcome: "unavailable", message: "m" })).toEqual(ticket);
+  });
+
+  // Step 80b: switched off on purpose also reaches the team.
+  it("paused becomes a ticket with reason ai_paused", () => {
+    expect(make({ outcome: "paused", message: "Demo paused" })).toEqual({ ...ticket, reason: "ai_paused" });
   });
 
   it("anything it doesn't recognise becomes the same ticket", () => {

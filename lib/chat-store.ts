@@ -42,6 +42,8 @@ const BROWSER_REASONS = [
   "customer_said_no",
   /** The AI or the request failed (Step 80: no dead ends). */
   "ai_unavailable",
+  /** The AI is switched off on purpose (Step 80b). */
+  "ai_paused",
   /** The customer clicked "Pass to the team" on an off-topic reply (Step 80). */
   "off_topic_passed",
 ] as const;
@@ -117,7 +119,8 @@ const StoredEventSchema = z.object({
 
 /**
  * Turns the reply body from /api/answer into a record. "unavailable", no body at
- * all and anything unrecognised become a ticket for the team (Step 80).
+ * all and anything unrecognised become a ticket for the team (Step 80), and so
+ * does "paused" (Step 80b).
  */
 export function eventFromResponse(
   id: string,
@@ -126,11 +129,12 @@ export function eventFromResponse(
   body: unknown,
 ): ChatEvent {
   const base = { id, at, question, feedback: null };
-  const busy: ChatEvent = { ...base, outcome: "handover", reason: "ai_unavailable", summary: question };
+  const ticket = (reason: Reason): ChatEvent => ({ ...base, outcome: "handover", reason, summary: question });
   const parsed = ResponseSchema.safeParse(body);
-  if (!parsed.success) return busy;
+  if (!parsed.success) return ticket("ai_unavailable");
   const r = parsed.data;
-  if (r.outcome === "unavailable") return busy;
+  if (r.outcome === "unavailable") return ticket("ai_unavailable");
+  if (r.outcome === "paused") return ticket("ai_paused");
   if (r.outcome === "answered") {
     return {
       ...base,

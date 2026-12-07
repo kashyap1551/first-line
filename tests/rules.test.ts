@@ -168,10 +168,8 @@ const FORMS: Record<Exclude<HardRule, "account_recovery">, string[]> = {
     "stole",
     "stolen",
     // Step 80 (owner decision 7 Dec, from the outside review).
-    "logged in",
     "logged into",
     "login from",
-    "not me",
     "unknown device",
     "unauthorised",
     "unauthorized",
@@ -273,6 +271,31 @@ describe("account recovery needs a loss phrase and a two-factor word", () => {
 
   it("a loss phrase alone is not enough", () => {
     expect(matchingRules("I lost my receipt")).toEqual([]);
+  });
+});
+
+// Step 80b (owner decision 8 Dec): "logged in" and "not me" were too broad and are gone.
+describe("the two words removed in Step 80b", () => {
+  it.each(["How do I stay logged in?", "Why can my colleague see this but not me?"])("'%s' fires no rule", (question) => {
+    expect(matchingRules(question)).toEqual([]);
+  });
+
+  it("'Someone logged into my account' still fires security", () => {
+    expect(matchingRules("Someone logged into my account")).toEqual(["security"]);
+  });
+});
+
+// Step 80b, point 4: a stolen two-factor device is lost access as well as a security problem.
+describe("a stolen two-factor device is also lost access", () => {
+  it.each(["My phone with the authenticator app was stolen", "Someone stole the phone with my 2FA"])(
+    "'%s': security first, and account_recovery too",
+    (question) => {
+      expect(matchingRules(question)).toEqual(["security", "account_recovery"]);
+    },
+  );
+
+  it("asking whether codes can be stolen later is not lost access", () => {
+    expect(matchingRules("Can someone steal my authenticator codes?")).toEqual(["security"]);
   });
 });
 

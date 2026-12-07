@@ -36,6 +36,7 @@ export const A06_REPLY: Answered = {
 export type OtherReply =
   | { outcome: "declined" }
   | { outcome: "unavailable"; message: string }
+  | { outcome: "paused"; message: string }
   | { outcome: "handover"; reason: string; summary: string };
 
 /** Makes the browser's next /api/answer call return this reply, without reaching the server. Returns how many calls it caught. */

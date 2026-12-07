@@ -122,9 +122,7 @@ test.describe("screens with data", () => {
       chatLog(page).getByText("I can only help with questions about Tallyfox. Want me to pass this to the team?"),
     ).toBeVisible();
     await expect(chatLog(page).getByRole("button", { name: "Pass to the team" })).toBeVisible();
-    await expect(
-      chatLog(page).getByText("The demo is busy right now, so I've passed your question to the team."),
-    ).toBeVisible();
+    await expect(chatLog(page).getByText("The demo is busy right now.", { exact: true })).toBeVisible();
     await expect(chatLog(page).getByText(/^This looks urgent/)).toBeVisible();
     expect(await seriousViolations(page, "/demo with data")).toEqual([]);
   });

@@ -57,7 +57,13 @@ const HARD_RULES = [
   "legal_complaint",
 ] as const;
 
-const ALL_REASONS: Reason[] = [...HANDOVER_REASONS, "customer_said_no", "ai_unavailable", "off_topic_passed"];
+const ALL_REASONS: Reason[] = [
+  ...HANDOVER_REASONS,
+  "customer_said_no",
+  "ai_unavailable",
+  "ai_paused",
+  "off_topic_passed",
+];
 const ALL_OUTCOMES: Outcome[] = [
   "answered", "handover", "declined", "unavailable", "paused", "rejected",
 ];
@@ -204,6 +210,40 @@ describe("demo notes: every reason and outcome has one", () => {
     expect(yes.followUp?.note.trim().length).toBeGreaterThan(0);
     expect(no.followUp?.note).toBe(demoNote("handover", "customer_said_no"));
     expect(yes.followUp?.note).not.toBe(no.followUp?.note);
+  });
+});
+
+describe("demo notes approved on 8 Dec (Step 80b)", () => {
+  it.each([
+    ["ai_unavailable", "The AI service was busy, slow or unreachable, so this went to a person. No retry, nothing billed."],
+    ["ai_paused", "The AI is switched off right now, so this went to a person. Nothing billed."],
+    ["off_topic_passed", "You clicked Pass to the team, so this went to a person and won't be billed."],
+  ] as const)("%s, exactly as approved", (reason, note) => {
+    expect(demoNote("handover", reason)).toBe(note);
+  });
+});
+
+describe("no reply says 'passed' twice (Step 80b)", () => {
+  const ticket = (reason: Reason, extra: Partial<ChatEvent> = {}): ChatEvent => ({
+    ...base,
+    outcome: "handover",
+    reason,
+    summary: "s",
+    ...extra,
+  });
+  const events: [string, ChatEvent][] = [
+    ...ALL_REASONS.map((reason): [string, ChatEvent] => [reason, ticket(reason)]),
+    ["urgent security", ticket("security", { urgent: true, safety_steps: ["Step one.", "Step two."] })],
+    ["urgent lost access", ticket("account_recovery", { urgent: true })],
+    ["answered", answered],
+    ["answered, then No", setFeedback([answered], "e1", "no")[0]],
+    ...ALL_OUTCOMES.filter((o) => o !== "handover" && o !== "answered").map((o): [string, ChatEvent] => [o, only(o)]),
+  ];
+
+  it.each(events)("%s", (_name, event) => {
+    const reply = replyFor(event, TITLES);
+    const said = [reply.text, ...(reply.steps ?? []), reply.after, reply.followUp?.text].join(" ");
+    expect(said.match(/passed/gi)?.length ?? 0).toBeLessThanOrEqual(1);
   });
 });
 

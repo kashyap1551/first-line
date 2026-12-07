@@ -16,10 +16,10 @@ const STEPS = [RESET, TWO_FACTOR];
 
 const TEAM =
   "I've passed your question to the Tallyfox team. They reply Monday to Friday, 9:00–17:00 CET, within 1 business day.";
-const SECURITY_TEXT =
-  "This looks urgent, so I've passed it to the team right away. While you wait, secure your account:";
+// Wording approved 8 Dec (Step 80b).
+const SECURITY_TEXT = "This looks urgent, so the team will see it first. While you wait, secure your account:";
 const LOST_ACCESS_TEXT =
-  "This looks urgent, so I've passed it to the team right away. They will help you get back into your account.";
+  "This looks urgent, so the team will see it first. They will help you get back into your account.";
 
 const AT = "2026-12-07T10:00:00.000Z";
 // No hard-rule word, so these reach the AI.
@@ -99,6 +99,16 @@ describe("the answer step marks urgent handovers", () => {
   it("a security word and lost two-factor access together: urgent, without the steps", async () => {
     const question = "Someone accessed my account and I lost my 2FA.";
     expect(await ask(question)).toStrictEqual(handover("security", question, { urgent: true }));
+  });
+
+  it("a stolen authenticator phone gets the lost-access reply: urgent, no safety steps", async () => {
+    const question = "My phone with the authenticator app was stolen";
+    const result = await ask(question);
+    expect(result).toStrictEqual(handover("security", question, { urgent: true }));
+    const reply = replyFor(eventFromResponse("x", AT, question, result), {});
+    expect(reply.text).toBe(LOST_ACCESS_TEXT);
+    expect(reply.steps).toBeUndefined();
+    expect(reply.after).toBe(TEAM);
   });
 
   it("the steps are the product's A21_STEPS: whole sentences of article A21", () => {

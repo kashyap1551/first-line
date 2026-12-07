@@ -21,15 +21,15 @@ FirstLine is an AI support agent. It answers customers' questions from a company
 ## The flow (plain code decides, AI only reads and writes wording)
 1. **Hard rules (code, no AI call).** If the question matches a "must go to a human" rule, hand over at once:
    - `billing_dispute`: refund, money back, charged twice, charging twice, double charged, overcharged, chargeback (not "charge twice", which is about billing a client)
-   - `security`: hacked, someone accessed, suspicious login, fraud, stolen, logged in, logged into, login from, not me, unknown device, unauthorised, unauthorized
+   - `security`: hacked, someone accessed, suspicious login, fraud, stolen, logged into, login from, unknown device, unauthorised, unauthorized
    - `asked_for_human`: human, real person, agent, speak to someone, talk to someone, manager, supervisor, escalate, complaint
-   - `account_recovery`: a loss phrase (lost, can't get, cannot access, no longer have) together with a two-factor word (2FA, two-factor, two factor, authenticator)
+   - `account_recovery`: a loss phrase (lost, can't get, cannot access, no longer have, stole, stolen) together with a two-factor word (2FA, two-factor, two factor, authenticator)
    - `privacy_request`: GDPR, personal data you hold, my data request, delete my personal data, delete my data, what data do you have
    - `legal_complaint`: lawyer, sue, legal action, formal complaint
 
    When two rules match, the first in this list is the reason (so "formal complaint" goes in as `asked_for_human`).
 
-   **Urgent handovers (code, owner decision 2026-12-07).** A `security` handover (hard rule or the AI's topic) is marked urgent, and the customer sees A21's two safety steps at once (reset the password, turn on two-factor authentication), word for word. A lost two-factor access handover (`account_recovery`) is marked urgent without those steps, also when a security word matched too. No AI decides this (`lib/urgent.ts`).
+   **Urgent handovers (code, owner decision 2026-12-07).** A `security` handover (hard rule or the AI's topic) is marked urgent, and the customer sees A21's two safety steps at once (reset the password, turn on two-factor authentication), word for word. A lost two-factor access handover (`account_recovery`) is marked urgent without those steps, also when a security word matched too (a stolen authenticator phone counts as both). No AI decides this (`lib/urgent.ts`).
 2. **Search (code).** A keyword search over the articles (titles count double, plus a small synonym list) returns the top 3 articles.
 3. **AI step (one call).** The AI gets the question and only those 3 articles. It must return JSON:
    `{ status: "answered" | "needs_human" | "off_topic", language, topic: "none" | "billing_dispute" | "security" | "asked_for_human" | "account_recovery" | "privacy_request" | "legal_complaint", answer, cited_ids: string[], quote, handover_summary }`
@@ -47,7 +47,8 @@ FirstLine is an AI support agent. It answers customers' questions from a company
 6. **No dead ends (owner decision 2026-12-07).**
    - Off-topic: the reply asks "Want me to pass this to the team?" with a "Pass to the team" button, which makes a ticket (`off_topic_passed`).
    - A busy, slow, unreachable or unreadable AI reply, or a failed request: the widget says so and makes a ticket (`ai_unavailable`). The answer step still returns `unavailable`, so an eval run stops as before.
-   - Neither ticket is billed; both count as handed over.
+   - The AI switched off on purpose: the widget says the demo is paused and makes a ticket (`ai_paused`).
+   - None of these tickets is billed; all count as handed over.
 
 ## Definitions (the business-model decisions)
 - **Resolved:** the AI answered with a valid source and the customer clicked Yes. This is the only thing billed.
@@ -71,7 +72,7 @@ FirstLine is an AI support agent. It answers customers' questions from a company
 - The widget shows a notice: "Demo with a fictional company. Don't type personal information."
 
 ## Guardrails for a public demo
-- Kill switch: `AI_ENABLED=false` makes the widget answer "Demo paused" without any AI call.
+- Kill switch: `AI_ENABLED=false` makes the widget say the demo is paused and pass the question to the team, without any AI call.
 - Questions are capped at 500 characters, checked with zod on the server.
 - Each browser is soft-capped at 20 questions a day; the cap is shown in the widget.
 - Groq's free tier has no card attached, so it can't produce a bill. When the free limit is hit, the answer step returns "Demo busy, try later", and the widget says the demo is busy and passes the question to the team. It must not crash.

@@ -14,7 +14,9 @@ import { inbox } from "../lib/team-inbox";
 
 const TEAM =
   "I've passed your question to the Tallyfox team. They reply Monday to Friday, 9:00–17:00 CET, within 1 business day.";
-const BUSY_TEXT = "The demo is busy right now, so I've passed your question to the team.";
+const BUSY_TEXT = "The demo is busy right now.";
+const PAUSED_TEXT = "The demo is paused right now.";
+const PAUSED_NOTE = "The AI is switched off right now, so this went to a person. Nothing billed.";
 const DECLINED_TEXT = "I can only help with questions about Tallyfox. Want me to pass this to the team?";
 
 // No hard-rule word, so it reaches the AI.
@@ -101,13 +103,26 @@ describe("every failure ends in a ticket, and none is billed", () => {
     ticketChecks(event);
   });
 
-  it("paused and rejected are not AI errors: no ticket, and not billed", () => {
-    for (const outcome of ["paused", "rejected"] as const) {
-      const event = eventFromResponse("e1", AT, QUESTION, { outcome, message: "m" });
-      expect(event.outcome).toBe(outcome);
-      expect(inbox([event]).open).toEqual([]);
-      expect(billingSummary([event], NOW, 50)).toMatchObject({ notCounted: 1, firstLineBillCents: 0, marketBillCents: 0 });
-    }
+  // Step 80b: switched off on purpose is a dead end too.
+  it("the AI is switched off (paused): a ticket with reason ai_paused, never billed", async () => {
+    const callAi = vi.fn<CallAi>();
+    const result = await answerQuestion(QUESTION, { callAi, articles, aiEnabled: "false" });
+    expect(result).toEqual({ outcome: "paused", message: "Demo paused" });
+    expect(callAi).not.toHaveBeenCalled();
+    const event = eventFromResponse("e1", AT, QUESTION, result);
+    expect(event.reason).toBe("ai_paused");
+    ticketChecks(event);
+    const shown = replyFor(event, {});
+    expect(shown.text).toBe(PAUSED_TEXT);
+    expect(shown.after).toBe(TEAM);
+    expect(shown.note).toBe(PAUSED_NOTE);
+  });
+
+  it("rejected input is not a question for the team: no ticket, and not billed", () => {
+    const event = eventFromResponse("e1", AT, QUESTION, { outcome: "rejected", message: "m" });
+    expect(event.outcome).toBe("rejected");
+    expect(inbox([event]).open).toEqual([]);
+    expect(billingSummary([event], NOW, 50)).toMatchObject({ notCounted: 1, firstLineBillCents: 0, marketBillCents: 0 });
   });
 });
 
@@ -142,7 +157,7 @@ describe("off-topic: Pass to the team", () => {
     const once = passToTeam([declined], "e1");
     expect(passToTeam(once, "e1")).toBe(once);
     expect(passToTeam([declined], "nope")).toEqual([declined]);
-    const other = [eventFromResponse("e2", AT, QUESTION, { outcome: "paused" })];
+    const other = [eventFromResponse("e2", AT, QUESTION, { outcome: "rejected" })];
     expect(passToTeam(other, "e2")).toBe(other);
   });
 });

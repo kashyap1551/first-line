@@ -26,6 +26,9 @@ const LOSS = anyOf(
   `${CANT}${_}get`,
   `${CANT}${_}access`,
   `no${_}longer${_}ha(?:ve|s)`,
+  // Step 80b: a stolen two-factor device is lost access too (not "steal": that asks about a risk).
+  "stole",
+  "stolen",
 );
 const TWO_FACTOR = anyOf(
   "2fa",
@@ -60,10 +63,8 @@ const RULES: { rule: HardRule; test: (question: string) => boolean }[] = [
         "stole",
         "stolen",
         // Step 80 (owner decision 7 Dec): exactly these forms.
-        `logged${_}in`,
         `logged${_}into`,
         `login${_}from`,
-        `not${_}me`,
         `unknown${_}device`,
         "unauthorised",
         "unauthorized",
