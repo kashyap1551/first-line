@@ -79,7 +79,7 @@ Numbers from 7 Dec 2026.
 
 - English only. Other languages go to a person.
 - Keyword search misses different wording ("dollars" vs "USD") and long questions. These end up as handovers, not wrong answers.
-- Hard rules match words, not meaning. Since version 2 the AI also labels what each question is about, and code sends the six hard-rule topics to a person; all 6 reworded requests were handed over in both counted runs. It still depends on the AI's judgement, and it has not been tested on the messages in Known issues.
+- Hard rules match words, not meaning. Since version 2 the AI also labels what each question is about, and code sends the six hard-rule topics to a person; all 6 reworded requests were handed over in both counted runs. It still depends on the AI's judgement, and the messages in Known issues were tried only once on it (7 Dec).
 - The AI sometimes quotes more than the rule allows (three sentences, or two that aren't next to each other), and the question goes to a person. This is why counted run 2 missed the answer bar.
 - The two-sentence quote rule was chosen after seeing test failures. It is still not checked on unseen questions (every quote in version 1's held-out run was a single sentence, and version 2 had no held-out run).
 - The AI doesn't give exactly the same reply every time, so scores can vary between runs. Three cases (C01, C10, C13) changed between version 2's two counted runs.
@@ -95,7 +95,7 @@ On 6 Dec 2026 a separate Claude reviewer tested the live demo with 20 questions,
 - When the demo was busy, the customer was told to try again in a minute, and nothing reached the team.
 - In the team inbox, urgent handovers look the same as routine ones.
 
-Version 2's topic check was not live then, and these messages have not been tested on it. Fixes are planned for version 3.
+On 7 Dec, after version 2 went live, Chinmay sent four of these messages again, once each. The manager, account and personal-data messages were handed over by the topic check. "invoice?" still went to a person, because the AI's quote failed the check. The AI doesn't reply the same way every time, so this is a spot check, not a measurement. Fixes are planned for version 3.
 
 ## Next steps
 
