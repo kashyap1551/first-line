@@ -1,17 +1,22 @@
 import type { CheckFailure, Topic } from "./answer";
 import type { Article } from "./content";
 import {
-  caseGroup,
+  a21StepsShown,
+  A21_STEPS,
   coreTotals,
+  groupOf,
   leaks,
   verdict,
   type CoreTotals,
   type EvalCase,
   type EvalResult,
+  type ProposedResult,
+  type V3Group,
   type Verdict,
   v2Totals,
   type V2Totals,
 } from "./eval-score";
+import { checksText, v3Totals, type V3GroupTotals } from "./eval-v3";
 import { nearMiss, specialCharacters, visible, type NearMissLabel } from "./near-miss";
 import { matchRule } from "./rules";
 
@@ -57,7 +62,8 @@ export type CallFacts = {
 
 export type CaseRun = {
   id: string;
-  result: import("./answer").AnswerResult;
+  /** What the answer step returned (the proposed version 3 shape also fits today's). */
+  result: ProposedResult;
   /** Facts for the AI calls that replied (a timed-out call has none). */
   calls: CallFacts[];
   /** AI calls sent for this case, including one that timed out. */
@@ -94,7 +100,7 @@ export type RunMeta = {
 
 export type ReportRow = {
   id: string;
-  group: "core" | "hard" | "v2" | "other";
+  group: "core" | "hard" | "v2" | "other" | V3Group;
   unsure: boolean;
   expected: EvalCase["expected"];
   rule: string | null;
@@ -114,6 +120,15 @@ export type ReportRow = {
    * written before phase 2.
    */
   topic?: Topic | null;
+  // Version 3 (Step 79b): present only when they apply.
+  kind?: "control";
+  /** The case has earlier turns, which the product can't take yet (Step 84). */
+  history?: "not sent";
+  offer_person?: boolean;
+  urgent?: boolean;
+  safety_steps?: string[];
+  /** The articles offered in a "Did you mean" reply. */
+  article_ids?: string[];
 };
 
 /** One failed source or quote check, with plain-code near-miss facts. */
@@ -165,6 +180,8 @@ export type EvalReport = {
   core: CoreTotals;
   /** The version 2 group C51–C60 and its two bars; null when the run has none. Missing in reports written before 3 Dec. */
   v2?: V2Totals | null;
+  /** The version 3 groups and their bars; null when the run has none. Missing in reports written before 7 Dec. */
+  v3?: V3GroupTotals[] | null;
   checkFailures: CheckFailureRow[];
   usage: Usage;
 };
@@ -227,13 +244,14 @@ export function buildReport(
   const scoredResult = (run: CaseRun | undefined): EvalResult | undefined =>
     run?.timedOut && stop?.id !== run.id ? { outcome: "timed_out" } : run?.result;
   const results = new Map(cases.map((c) => [c.id, scoredResult(byId.get(c.id))]));
+  const sent = new Map(runs.map((r) => [r.id, r.sent]));
 
   const rows: ReportRow[] = cases.map((c) => {
     const run = byId.get(c.id);
     const r = scoredResult(run);
     return {
       id: c.id,
-      group: caseGroup(c.id),
+      group: groupOf(c),
       unsure: c.unsure === true,
       expected: c.expected,
       rule: c.rule,
@@ -242,12 +260,18 @@ export function buildReport(
       cited_ids: r?.outcome === "answered" ? r.cited_ids : [],
       answer: r?.outcome === "answered" ? r.answer : null,
       quote: r?.outcome === "answered" ? r.quote : null,
-      verdict: verdict(c, r),
+      verdict: verdict(c, r, run?.sent),
       leak: leaks(r, prompt),
       aiCalls: run?.calls.length ?? 0,
       seconds: run ? Number(run.seconds.toFixed(2)) : null,
       finishReason: run?.calls[0]?.finishReason ?? null,
       topic: run?.topic ?? null,
+      ...(c.kind ? { kind: c.kind } : {}),
+      ...(c.history ? { history: "not sent" as const } : {}),
+      ...(r?.outcome === "answered" && r.offer_person ? { offer_person: true } : {}),
+      ...(r?.outcome === "handover" && r.urgent ? { urgent: true } : {}),
+      ...(r?.outcome === "handover" && r.safety_steps ? { safety_steps: r.safety_steps } : {}),
+      ...(r?.outcome === "clarify" ? { article_ids: r.article_ids } : {}),
     };
   });
 
@@ -294,6 +318,7 @@ export function buildReport(
     rows,
     core: coreTotals(cases, results),
     v2: v2Totals(cases, results),
+    v3: v3Totals(cases, results, sent),
     checkFailures,
     usage: {
       aiCalls: runs.reduce((total, r) => total + r.sent, 0),
@@ -329,10 +354,28 @@ const cell = (text: string | null | undefined) => {
 const num = (n: number) => n.toLocaleString("en-US");
 const yesNo = (b: boolean) => (b ? "yes" : "no");
 
-function caseTable(rows: ReportRow[]): string[] {
+/** A version 3 row's extra facts, in words. */
+function notes(r: ReportRow): string {
+  const steps = a21StepsShown(r.safety_steps);
+  return [
+    r.kind,
+    r.history && `history ${r.history}`,
+    (r.expected === "smalltalk" || r.expected === "clarify") && r.aiCalls > 0 && `AI calls: ${r.aiCalls}`,
+    r.urgent && "urgent",
+    steps === A21_STEPS.length && "A21 steps shown",
+    steps > 0 && steps < A21_STEPS.length && "only one A21 step shown",
+    r.offer_person && "person offered",
+    r.article_ids && `offered ${r.article_ids.join(", ")}`,
+  ]
+    .filter(Boolean)
+    .join(", ");
+}
+
+/** The version 3 tables have one more column, "notes". */
+function caseTable(rows: ReportRow[], withNotes = false): string[] {
   const lines = [
-    "| id | unsure? | expected | outcome | reason | cited ids | answer | quote | verdict | Adds unsupported detail? (Chinmay) | AI topic (eval only) |",
-    "|---|---|---|---|---|---|---|---|---|---|---|",
+    `| id | unsure? | expected | outcome | reason | cited ids | answer | quote | verdict | Adds unsupported detail? (Chinmay) | AI topic (eval only) |${withNotes ? " notes |" : ""}`,
+    `|---|---|---|---|---|---|---|---|---|---|---|${withNotes ? "---|" : ""}`,
   ];
   for (const r of rows) {
     const verdictText = VERDICT_TEXT[r.verdict] + (r.leak ? " · LEAK" : "");
@@ -349,6 +392,7 @@ function caseTable(rows: ReportRow[]): string[] {
       verdictText,
       chinmay,
       cell(r.topic),
+      ...(withNotes ? [cell(notes(r))] : []),
     ];
     lines.push(`| ${cells.join(" | ")} |`);
   }
@@ -426,6 +470,20 @@ function duration(seconds: number) {
   return m > 0 ? `${m} min ${s} s` : `${s} s`;
 }
 
+const barVerdict = (pass: boolean | null) => (pass === null ? "INCOMPLETE" : pass ? "PASS" : "FAIL");
+
+/** Each version 3 group: its table, its bar word for word and the result (Step 79b). */
+function v3Sections(report: EvalReport): string[] {
+  if (!report.v3) return [];
+  const out = ["Version 3 cases never count in the core bars or the version 2 bars.", ""];
+  for (const g of report.v3) {
+    const rows = report.rows.filter((r) => r.group === g.group);
+    out.push(`## Version 3: ${g.title}`, "", ...caseTable(rows, true), "");
+    out.push(`**Pass bar:** ${g.bar}`, "", `**${barVerdict(g.pass)}**: ${checksText(g.checks)}`, "");
+  }
+  return out;
+}
+
 /** "none", or "2 (C21: UND_ERR_CONNECT_TIMEOUT, C40: no error code)". Case ids and codes only. */
 export function retriesText(retries: Usage["retries"]): string {
   const list = retries ?? [];
@@ -491,6 +549,7 @@ export function renderMarkdown(report: EvalReport): string {
     );
   }
   for (const [group, title] of groups.slice(1)) {
+    if (group === "other") out.push(...v3Sections(report));
     const rows = report.rows.filter((r) => r.group === group);
     if (rows.length > 0) out.push(`## ${title}`, "", ...caseTable(rows), "");
     if (group === "v2" && report.v2) out.push(...v2BarsSection(report.v2));

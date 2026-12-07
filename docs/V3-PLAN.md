@@ -67,7 +67,7 @@ The outside review's 20 questions are added as a separate regression set (not he
 
 - "Asks for a person" rule: add manager, supervisor, escalate, complaint, and the review's sentences, each with a test.
 - Security rule: add "logged in", "logged into", "login from", "not me", "unknown device", "unauthorised"/"unauthorized", each with a test. Privacy rule: add "delete my personal data", "delete my data", "what data do you have".
-- Security and lost-access replies quote A21's two steps (reset the password through "Forgot password", turn on two-factor authentication) straight away, with no AI. Wording DRAFT.
+- Security replies quote A21's two steps (reset the password through "Forgot password", turn on two-factor authentication) straight away, with no AI. Wording DRAFT. The two steps go only with security handovers: lost two-factor access is marked urgent and goes to the team, without them (corrected 7 Dec, Step 79b).
 - **No dead ends:** off-topic replies offer a person: "I can only help with questions about Tallyfox. Want me to pass this to the team?" (DRAFT). "Busy", a timeout or any error creates a ticket and tells the customer (DRAFT wording). A test proves every failure path ends in a ticket.
 - Inbox: hard-rule and security items on top with a label, and a "Waiting" time on each item.
 

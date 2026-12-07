@@ -25,7 +25,7 @@ import {
   localDate,
   type RunMeta,
 } from "../lib/eval-report";
-import type { EvalCase } from "../lib/eval-score";
+import { readCases } from "../lib/eval-cases";
 import { groqCall } from "../lib/groq";
 import { GROQ_MODEL, REQUEST_FINGERPRINT } from "../lib/groq-request";
 import { articles } from "../lib/help-centre";
@@ -56,8 +56,10 @@ async function main() {
 
   const casesPath = resolve(args.cases);
   if (!existsSync(casesPath)) fail(`Cases file not found: ${args.cases}`);
-  const cases: EvalCase[] = JSON.parse(readFileSync(casesPath, "utf8")).cases;
-  if (!Array.isArray(cases) || cases.length === 0) fail("The cases file has no \"cases\" list.");
+  // An unknown field or value stops here, before any AI call (Step 79b).
+  const loaded = readCases(readFileSync(casesPath, "utf8"));
+  if ("error" in loaded) fail(`${loaded.error} No calls made.`);
+  const { cases } = loaded;
 
   const now = new Date();
   const meta: RunMeta = {

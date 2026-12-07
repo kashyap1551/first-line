@@ -16,6 +16,7 @@ import {
   type Stop,
 } from "../lib/eval-report";
 import type { EvalCase } from "../lib/eval-score";
+import { checksText } from "../lib/eval-v3";
 import { matchRule } from "../lib/rules";
 
 // The parts of the eval runner that tests can drive with a fake AI.
@@ -181,7 +182,9 @@ export async function runCases(deps: RunDeps): Promise<{ runs: CaseRun[]; stop: 
         ? result.cited_ids.join(",")
         : result.outcome === "handover"
           ? result.reason
-          : "";
+          : result.outcome === "clarify"
+            ? result.article_ids.join(",")
+            : "";
     deps.log(`${step} ${timedOut ? "timed_out" : result.outcome} ${detail} (${seconds.toFixed(1)} s)`);
 
     // A first timeout is scored and the run goes on; a second one stops it.
@@ -226,7 +229,12 @@ export function summaryLines(report: EvalReport, wallSeconds: number): string[] 
   if (hasCore) for (const b of report.core.bars) lines.push(barLine(b));
   // The version 2 group's two bars, only when the run has version 2 cases (owner decision 8).
   if (report.v2) for (const b of report.v2.bars) lines.push(barLine(b));
-  if (!hasCore && !report.v2) {
+  // One line per version 3 group in the run (Step 79b).
+  for (const g of report.v3 ?? []) {
+    const v = g.pass === null ? "INCOMPLETE" : g.pass ? "PASS" : "FAIL";
+    lines.push(`  ${v.padEnd(10)} ${g.title}: ${checksText(g.checks)} (bar: ${g.bar})`);
+  }
+  if (!hasCore && !report.v2 && !report.v3) {
     lines.push("  No pass bars: none of these cases is in the core set (C01–C42).");
   }
   const leaked = report.rows.filter((r) => r.leak).map((r) => r.id);

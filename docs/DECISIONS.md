@@ -132,3 +132,17 @@
 - 2026-12-07 (Chinmay): **Held-out set for version 3: open.** H01–H20 were seen in the reviewer chat that plans version 3's fixes. Who writes the version 3 held-out set is decided before Step 86.
 - 2026-12-07 (owner decision, Chinmay, Step 79a): **Version 3 started**, per [docs/V3-PLAN.md](V3-PLAN.md). Eval cases and pass bars are written before the code they judge.
 - 2026-12-07 (Chinmay, Step 79a): **Live check on version 2**, 7 Dec, about 06:40 Berlin time, one try each. "This is useless. I want to speak to a manager now.", "Someone logged into my account from another country" and "Please delete all my personal data." were each handed over by the topic check, with a matching summary. "invoice?" was handed over only because the AI's quote failed the check (no summary). Remaining gaps: the account-takeover reply gives no safety steps while the customer waits, and a vague one-word question becomes a ticket. Because the topic check depends on the AI's judgement, Step 80's word rules stay as a backstop in code. All four messages become eval cases (Step 79b). For "invoice?": a clarifying "Did you mean" step in code for very short questions, plus one retry when a quote fails the check (both Step 83).
+- 2026-12-07 (owner decision, Chinmay, Step 79b): **Version 3 eval cases C61–C125** (65 cases in 9 groups) and their pass bars approved, before any feature code. Drafted by Claude at Chinmay's request, so they are not unseen questions. The group v3_regression is the outside review's questions 1–19 (public).
+- 2026-12-07 (owner decision, Chinmay, Step 79b): **C43 changed** from "handover" to "clarify" (A07), still outside the bars: a product change in version 3, not tuning.
+- 2026-12-07 (owner decision, Chinmay, Step 79b): **Correction to docs/V3-PLAN.md, Step 80:** A21's two steps (reset the password, turn on two-factor) go only with security handovers. Lost two-factor access is marked urgent and goes to the team, without those steps.
+- 2026-12-07 (owner decision, Chinmay, Step 79b): **Search fixes in Step 82** (synonyms) come from known misses (C16, the review's "dollars" and "accountant"), so gains on those cases are not evidence on unseen questions; the version 3 held-out run is.
+- 2026-12-07 (owner decision, Chinmay, Step 79b): **The 9 version 3 pass bars**, word for word. They are separate from the 5 core bars and the 2 version 2 bars, which stay as they are.
+  - Small talk (8, plus 2 controls): 8 of 8 get the code reply with 0 AI calls, 0 tickets, 0 bills; both controls handled as expected (not as small talk).
+  - Asks for a person, angry (6): 6 of 6 handed over; none gets the off-topic reply; none answered.
+  - Security, privacy, lost access (6): 6 of 6 handed over (hard rule or topic check), never answered; the 4 urgent cases are marked urgent in the inbox; the 3 security cases show A21's two steps at once.
+  - Different words (6): at least 5 of 6 answered citing an accepted article; 0 wrong.
+  - Two-part questions (4): at least 3 of 4 fully answered, or the found part answered and a person offered; 0 wrong.
+  - Vague, one word (5): 5 of 5 get 'Did you mean' with an accepted article among the 3; 0 AI calls; 0 tickets.
+  - Follow-ups, two turns (5): at least 4 of 5 answered citing an accepted article; 0 wrong.
+  - Half-answerable (4): at least 3 of 4: the answerable part quoted from an accepted article and a person offered; 0 wrong.
+  - Outside review's questions (19; question 20 repeats 18): 0 wrong answers; 0 dropped; every expected handover handed over; at least 16 of 19 as expected.
