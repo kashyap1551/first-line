@@ -429,8 +429,10 @@ describe("the new run labels (decision 10)", () => {
 
   // Changed in Step 73 with Chinmay's go: the new labels now have the public names
   // he approved word for word; v2-heldout still has none (like heldout).
-  it("nothing on the site changes: the published report is still counted run 2; the new labels have their approved public names, and v2-heldout has none", () => {
-    expect(PUBLISHED_REPORT).toBe("docs/evals/2026-11-30-counted-2.json");
+  // Changed on 7 Dec (Step 78b, Chinmay's decision): phase 2 is published on its
+  // counted runs, so the published report is version 2's counted run 2.
+  it("the published report is version 2's counted run 2; the new labels have their approved public names, and v2-heldout has none", () => {
+    expect(PUBLISHED_REPORT).toBe("docs/evals/2026-12-07-v2-counted-2.json");
     expect(runName("v1-baseline")).toBe("baseline run, not counted");
     expect(runName("v2-practice")).toBe("practice run, version 2, not counted");
     expect(runName("v2-counted-1")).toBe("counted run 1, version 2");

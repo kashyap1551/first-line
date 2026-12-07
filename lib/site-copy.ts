@@ -1,6 +1,7 @@
 // Site-wide wording approved by Chinmay on 28 Nov (Step 17); the footer wording
 // was approved by Chinmay on 30 Nov. The /how-it-works re-check step and the
-// "Added 3 Dec" line were approved by Chinmay on 3 Dec (Step 63). The Impressum (final) and the privacy page
+// "Added 3 Dec" line were approved by Chinmay on 3 Dec (Step 63). The version 2 lines were approved
+// by Chinmay on 7 Dec (Step 78). The Impressum (final) and the privacy page
 // (draft, final read in Step 40) were approved by Chinmay on 30 Nov (Step 38).
 // Pinned word for word in tests/how-it-works.test.tsx, tests/site-pages.test.tsx
 // and tests/access-gate.test.tsx.
@@ -45,6 +46,7 @@ export const HOW_IT_WORKS: { title: string; sections: CopySection[]; credit: str
             "Hard rules first (no AI). Questions that mention a refund, a billing dispute, security, lost two-factor access, a privacy request or a legal complaint, or that ask for a person, go straight to the team. The check looks for words, so the same request in other words reaches the AI.",
             "Search. Plain code picks the 3 most relevant help articles.",
             "One AI call. The AI may answer only from those 3 articles, and must copy its evidence word for word.",
+            "Code checks the topic. The AI also says whether the question is about one of the hard-rule topics, even when it avoids the hard-rule words. If it is, the question goes to a person.",
             "Code re-checks the reply. If the AI's answer or quote uses a hard-rule word, the question goes to a person.",
             "Code checks the evidence. The quote must be one or two whole sentences of the cited article. If it isn't, the question goes to a person.",
             'The customer decides. "Did this solve it?" Yes is the only thing that counts as resolved.',
@@ -67,7 +69,11 @@ export const HOW_IT_WORKS: { title: string; sections: CopySection[]; credit: str
         { kind: "measured" },
         {
           kind: "p",
-          text: "Added 3 Dec: a code re-check of the AI's reply. Replaying all 79 recorded answers through it changed none of them, so these numbers still apply.",
+          text: "The table shows the weaker of version 2's two counted runs. Counted run 2 missed one bar: 23 of 27 answer cases were answered, and the bar is at least 24. Counted run 1 passed all 7 bars (24 of 27). The misses were two known search misses and quotes that were too long, which hit different questions in each run. Version 2 went live anyway because it hands over requests that avoid the hard-rule words: 6 of 6 in both runs.",
+        },
+        {
+          kind: "p",
+          text: "No held-out run was made on version 2. One is planned for version 3.",
         },
         {
           kind: "p",
@@ -83,6 +89,7 @@ export const HOW_IT_WORKS: { title: string; sections: CopySection[]; credit: str
           items: [
             "English only. Other languages go to a person.",
             'Keyword search misses different wording ("dollars" vs "USD") and long questions. These end up as handovers, not wrong answers.',
+            "The AI sometimes quotes more than the rule allows (three sentences, or two that aren't next to each other). The question then goes to a person. This is why counted run 2 missed a bar.",
             "The two-sentence quote rule was chosen after seeing test failures. It is still not checked on unseen questions.",
             "The AI doesn't give exactly the same reply every time, so scores can vary between runs.",
           ],

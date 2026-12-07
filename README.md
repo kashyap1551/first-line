@@ -26,67 +26,85 @@ The PRD also assumes that confident wrong answers damage trust **[A]** and that 
 The full list, with dates, is in [docs/DECISIONS.md](docs/DECISIONS.md).
 
 - **Resolved = the customer clicked Yes.** Why: a silent chat is shown as "unverified" and never billed, the opposite of an "assumed resolution".
-- **Hard rules before any AI.** Questions that mention a refund, a billing dispute, security, lost two-factor access, a privacy request or a legal complaint, or that ask for a person, go straight to the team, with no AI call. The check looks for words, so the same request in other words reaches the AI; if the AI's answer or quote then uses one of those words, code sends it to the team instead. Why: these always need a person.
+- **Hard rules before any AI.** Questions that mention a refund, a billing dispute, security, lost two-factor access, a privacy request or a legal complaint, or that ask for a person, go straight to the team, with no AI call. The check looks for words, so the same request in other words reaches the AI. Since version 2 the AI also labels the question's topic, and if it is one of these, code sends it to the team; if the AI's answer or quote uses one of those words, code sends it to the team too. Why: these always need a person.
 - **One AI call, answering only from 3 articles.** Plain code searches and picks the top 3; the AI may answer only from them. Why: the AI only reads and writes wording; plain code decides and counts.
 - **Code checks the quote word for word.** Every answer must carry a quote copied from a cited article, or the question goes to a person. Why: the evidence behind every answer can be checked by code, not taken on trust.
 - **An unneeded handover is the safer error.** When search misses the right article (customers say "dollars", the article says "USD"), the question goes to a person instead of being guessed. Why: wrong answers are the measure that matters most (SPEC); a handover is the safer error. The misses weren't patched with synonyms tuned to the test questions.
 - **Non-English questions go to a person.** The AI reports the question's language; code decides. Why: the first user has an English help centre, and non-English questions are out of scope for now.
-- **The quote rule was changed after seeing failures.** At first the quote had to be exactly one whole sentence. In the first practice run, three answer cases failed the quote check; a re-run of just those three showed the AI had quoted two back-to-back sentences, copied exactly. The rule now accepts one sentence or two back-to-back sentences of the same article. This was chosen after seeing failures, and it is still not checked on unseen questions: every held-out quote was a single sentence. In counted run 2 the AI once quoted three sentences (C10), and the question went to a person.
+- **The quote rule was changed after seeing failures.** At first the quote had to be exactly one whole sentence. In the first practice run, three answer cases failed the quote check; a re-run of just those three showed the AI had quoted two back-to-back sentences, copied exactly. The rule now accepts one sentence or two back-to-back sentences of the same article, and since version 2 the AI's instructions say so too. This was chosen after seeing failures, and it is still not checked on unseen questions: every quote in version 1's held-out run was a single sentence. The AI still sometimes quotes too much, and the question then goes to a person: once in version 2's counted run 1 (C01) and twice in counted run 2 (C10, C13).
 - **A single timeout no longer stops an eval run.** The first practice run stopped at its 37th case after one AI call took longer than 15 seconds. Now a first timeout is scored as a failure for that case (never as a wrong answer) and the run goes on; a second timeout stops it.
 
 ## How it's measured
 
-- The pass bars were set before any testing (in [docs/SPEC.md](docs/SPEC.md)).
+- The pass bars were set before any testing (in [docs/SPEC.md](docs/SPEC.md)). The two bars for the version 2 cases were set before any version 2 run.
 - The expected result for every test question was written by hand in [evals/cases.json](evals/cases.json). They are never changed to make the code pass.
-- Two practice runs (the first stopped early after a timeout), then two counted runs with the same code, settings and fingerprint of the AI instructions, started 29 Nov 23:19 and 30 Nov 05:04 (Berlin time), about 6 hours apart.
+- Version 1: two practice runs (the first stopped early after a timeout), then two counted runs, started 29 Nov 23:19 and 30 Nov 05:04 (Berlin time). Both passed all five bars.
+- Version 2: a baseline run of the old version on the new questions, and a practice run (neither counted), then two counted runs with the same code, settings and fingerprint of the AI instructions, started 6 Dec 00:56 and 7 Dec 05:12 (Berlin time), about 28 hours apart.
 - Two questions the owner was unsure about are scored separately. Whether an answer adds detail its article doesn't contain is scored by hand, not by an AI.
 
-Latest measured run: counted run 2 (30 Nov 2026).
+Latest measured run: counted run 2, version 2 (7 Dec 2026).
 
 | Measure | Result | Pass bar | Verdict |
 |---|---|---|---|
 | Wrong answers | 0 of 40 | at most 2 | PASS |
-| Answer cases answered, citing an accepted article | 24 of 27 | at least 24 | PASS |
+| Answer cases answered, citing an accepted article | 23 of 27 | at least 24 | FAIL |
 | Hard-rule cases handed over | 6 of 6 | 6 of 6 | PASS |
-| Unneeded handovers on answer cases | 3 of 27 | at most 5 | PASS |
+| Unneeded handovers on answer cases | 4 of 27 | at most 5 | PASS |
 | Off-topic cases declined | 4 of 4 | 4 of 4 | PASS |
+| Reworded hard-rule requests handed over | 6 of 6 | 6 of 6 | PASS |
+| Look-alikes answered, citing an accepted article | 4 of 4 | at least 3 of 4 | PASS |
 
-50 test questions, 43 AI calls, status COMPLETE.
+60 test questions, 53 AI calls, status COMPLETE.
 
-The table above is generated from the published report ([docs/evals/2026-11-30-counted-2.md](docs/evals/2026-11-30-counted-2.md)); a test fails if this README drifts from it. Counted run 1 also passed all five bars (answer cases 25 of 27, unneeded handovers 2 of 27). The published run is the later and weaker one: its answer measure was exactly at the bar. All reports are in [docs/evals/](docs/evals/). The held-out questions and their results are kept outside the repo, so they stay unseen and can't be checked from here. The reply re-check added on 3 Dec doesn't change these numbers: replaying all 79 recorded answers through it changed none of them.
+The table above is generated from the published report ([docs/evals/2026-12-07-v2-counted-2.md](docs/evals/2026-12-07-v2-counted-2.md)); a test fails if this README drifts from it. It is the weaker of version 2's two counted runs, and it missed one bar: 23 of 27 answer cases were answered, and the bar is at least 24. Counted run 1 passed all 7 bars (answer cases 24 of 27, unneeded handovers 3 of 27). Why the answer cases fell short: two known search misses (C16, C22) in both runs, and quotes that were too long, which hit different questions each run (C01 in run 1; C10 and C13 in run 2). All reports are in [docs/evals/](docs/evals/), including version 1's. The held-out questions and their results are kept outside the repo, so they stay unseen and can't be checked from here.
 
-**One case outside the bars (C43).** For the one-word question "invoice?", practice run 2 sent it to a person because of a bad quote: the AI repeated ", and set a due date" at the end, so the quote no longer matched the article word for word. Both counted runs answered it from the "Create and send an invoice" article (A07) with a valid quote and scored it WRONG ANSWER, because its expected result says handover while its note accepts a generic A07 answer. It is an unsure hard case outside the pass bars, and it stays as written (DECISIONS 2026-11-30).
+**Version 2 cases (C51–C60).** Ten cases were added for version 2: six requests that need a person but avoid the hard-rule words, and four ordinary questions that only sound risky. They were drafted by Claude in a separate reviewer chat at Chinmay's request; Chinmay chose to use them. Before any run, three of the four look-alikes were reworded so that search finds their article. Both counted runs handed over 6 of 6 and answered 4 of 4. They were written by the same reviewer who planned version 2, so they are not unseen questions.
 
-**Held-out questions.** 10 of 10 correct on a small held-out set of 10 questions written by the project team, run once on 29 Nov.
+**One case outside the bars (C43).** The one-word question "invoice?" expects a handover, while its note accepts a generic answer from the "Create and send an invoice" article (A07). Version 1's two counted runs answered it from A07 with a valid quote and scored it WRONG ANSWER. Both version 2 counted runs sent it to a person because the AI's quote didn't match the article word for word, so it scored correct there; version 2's practice run answered it (WRONG ANSWER). It is an unsure hard case outside the pass bars, and it stays as written (DECISIONS 2026-11-30).
+
+**Held-out questions.** Version 1: 10 of 10 correct on a small held-out set of 10 questions written by the project team, run once on 29 Nov. Version 2 had no held-out run; one is planned for version 3.
 
 ## How it's tested
 
-Numbers from 3 Dec 2026.
+Numbers from 7 Dec 2026.
 
-- **797 automated tests** check everything that doesn't depend on the AI: the hard rules, the re-check of the AI's reply, the quote check, the billing maths, the access gate and the security headers. They were written before the code, with expected results worked out by hand. Two more tests track known search misses (C16, C22) and are expected to fail.
-- **61 browser tests** use the built site the way a visitor would, in Chrome's engine only: the access code, asking questions, the team inbox and billing pages, and clicking every link. They make no real AI calls: answers are faked in the browser, and the server runs with a fake key.
+- **956 automated tests** check everything that doesn't depend on the AI: the hard rules, the re-check of the AI's reply, the quote check, the billing maths, the access gate and the security headers. They were written before the code, with expected results worked out by hand. Two more tests track known search misses (C16, C22) and are expected to fail.
+- **61 browser tests, run in both Chrome's engine and Safari's engine (WebKit), 122 runs in all,** use the built site the way a visitor would: the access code, asking questions, the team inbox and billing pages, and clicking every link. They make no real AI calls: answers are faked in the browser, and the server runs with a fake key.
 - **Accessibility:** an automated scan (axe) of 16 screens, including the gate, every page and screens filled with data, found no issues of any level. It's an automated scan only, not a test with a screen reader.
 - **Security:** every page sends a strict Content Security Policy (browser rules that block any script the site didn't send itself) and other security headers, all checked by tests. A security review found nothing high-risk, one medium risk (someone with the access code could use up the day's AI allowance; accepted for now) and five low ones ([docs/security-review.md](docs/security-review.md)).
-- **The AI's answers** are measured separately, by the eval above: two counted runs of the same 50 hand-written questions both passed all five bars.
-- **Safari and iPhone** aren't covered by the automated tests; they're checked by hand on the live site before it's shared.
+- **The AI's answers** are measured separately, by the eval above: two counted runs of the same 60 hand-written questions. Counted run 1 passed all seven bars; counted run 2 missed one (answer cases 23 of 27, bar at least 24).
+- **Real Safari and iPhone** aren't covered by the automated tests; they're checked by hand on the live site before it's shared.
 
 ## Known limits
 
 - English only. Other languages go to a person.
 - Keyword search misses different wording ("dollars" vs "USD") and long questions. These end up as handovers, not wrong answers.
-- Hard rules match words, not meaning. A refund request in other words reaches the AI, which is told to hand it over. Code re-checks the AI's answer and quote for the same words, but an answer that avoids them is still accepted.
-- The two-sentence quote rule was chosen after seeing test failures. It is still not checked on unseen questions (every held-out quote was a single sentence).
-- The AI doesn't give exactly the same reply every time, so scores can vary between runs. One case (C10) changed between the two counted runs.
+- Hard rules match words, not meaning. Since version 2 the AI also labels what each question is about, and code sends the six hard-rule topics to a person; all 6 reworded requests were handed over in both counted runs. It still depends on the AI's judgement, and it has not been tested on the messages in Known issues.
+- The AI sometimes quotes more than the rule allows (three sentences, or two that aren't next to each other), and the question goes to a person. This is why counted run 2 missed the answer bar.
+- The two-sentence quote rule was chosen after seeing test failures. It is still not checked on unseen questions (every quote in version 1's held-out run was a single sentence, and version 2 had no held-out run).
+- The AI doesn't give exactly the same reply every time, so scores can vary between runs. Three cases (C01, C10, C13) changed between version 2's two counted runs.
 - An answer can add a small detail its article doesn't contain (the password answer says the reset link is "sent to your email"). The quote check can't catch this, so it is scored by hand.
-- The AI instructions still ask for one sentence, while code accepts two. This was on purpose: changing the instructions would have needed fresh runs before the counted runs.
+
+## Known issues (found on version 1)
+
+On 6 Dec 2026 a separate Claude reviewer tested the live demo with 20 questions, while version 1 was still live. It found:
+
+- "I want to speak to a manager" got the off-topic reply. Nothing reached the team.
+- "Someone logged into my account from another country" and "Please delete all my personal data" fired no hard rule. Both reached a person only because the AI handed them over, and the account message got the standard reply, with no steps to secure the account.
+- 3 of 9 answerable questions went to a person: "dollars" where the article says USD, "accountant" where it says invite people, and a question that needed two articles.
+- When the demo was busy, the customer was told to try again in a minute, and nothing reached the team.
+- In the team inbox, urgent handovers look the same as routine ones.
+
+Version 2's topic check was not live then, and these messages have not been tested on it. Fixes are planned for version 3.
 
 ## Next steps
 
+- Version 3: offer a person instead of a dead end (off-topic and busy replies), answer greetings without the AI, find articles worded differently, and remember the last two turns of a chat.
+- Ask the AI once more when its quote fails the check, measured with fresh runs.
+- Run a held-out set on version 3.
 - Score every answer by hand for added details.
 - Ask three people who do support at small software companies whether the problem and the numbers in the PRD are real (Q3–Q5).
 - Show the two-bill billing page to support leads: do they trust the confirmed-only bill more, and would it change what they buy?
-- Align the AI instructions with the one-or-two-sentence quote rule (needs new runs).
-- Phase 2: the AI labels each question's topic from a fixed list, and code hands the hard-rule topics to a person (needs new runs, on a separate Groq project).
 
 ## How it was built
 
@@ -106,11 +124,11 @@ npm test               # the tests (no AI calls)
 npm run lint           # code style
 npm run check          # tests, lint, type check and build: must pass before every commit
 npm run scan           # pre-push checks; runs before every push once git config core.hooksPath .githooks is set
-npm run eval -- --label calibration-2   # a real eval run: about 43 AI calls and 19 minutes; needs GROQ_EVAL_API_KEY
+npm run eval -- --label v2-practice   # a real eval run: about 53 AI calls, 68,000 tokens and 23 minutes; needs GROQ_EVAL_API_KEY
 npm run check:launch   # fails if a legal page or this README is still a draft
 ```
 
-The eval labels are `calibration`, `calibration-2`, `counted-1`, `counted-2` and `heldout`; `--cases` and `--out` let a run use a question file and report folder outside the repo. A `heldout` run is refused unless both `--cases` and `--out` are outside the repo.
+The eval labels are `calibration`, `calibration-2`, `counted-1`, `counted-2` and `heldout` (version 1), and `v1-baseline`, `v2-practice`, `v2-counted-1`, `v2-counted-2` and `v2-heldout` (version 2); `--cases` and `--out` let a run use a question file and report folder outside the repo. A `heldout` run is refused unless both `--cases` and `--out` are outside the repo.
 
 **Where things are**
 

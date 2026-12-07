@@ -7,20 +7,23 @@ import { loadPublishedReport, measuredBlock, measuredMarkdown } from "../lib/pub
 
 const README = readFileSync(new URL("../README.md", import.meta.url), "utf8");
 
-// Worked out by hand by Chinmay from docs/evals/2026-11-30-counted-2.md and approved
-// on 30 Nov (same numbers as the hand-worked /how-it-works block in
-// tests/how-it-works.test.tsx).
-const EXPECTED = `Latest measured run: counted run 2 (30 Nov 2026).
+// Worked out by hand from docs/evals/2026-12-07-v2-counted-2.md and hand-checked and
+// approved by Chinmay on 7 Dec, Step 78b (same numbers as the hand-worked
+// /how-it-works block in tests/how-it-works.test.tsx). Until 7 Dec: version 1's
+// counted run 2 (30 Nov).
+const EXPECTED = `Latest measured run: counted run 2, version 2 (7 Dec 2026).
 
 | Measure | Result | Pass bar | Verdict |
 |---|---|---|---|
 | Wrong answers | 0 of 40 | at most 2 | PASS |
-| Answer cases answered, citing an accepted article | 24 of 27 | at least 24 | PASS |
+| Answer cases answered, citing an accepted article | 23 of 27 | at least 24 | FAIL |
 | Hard-rule cases handed over | 6 of 6 | 6 of 6 | PASS |
-| Unneeded handovers on answer cases | 3 of 27 | at most 5 | PASS |
+| Unneeded handovers on answer cases | 4 of 27 | at most 5 | PASS |
 | Off-topic cases declined | 4 of 4 | 4 of 4 | PASS |
+| Reworded hard-rule requests handed over | 6 of 6 | 6 of 6 | PASS |
+| Look-alikes answered, citing an accepted article | 4 of 4 | at least 3 of 4 | PASS |
 
-50 test questions, 43 AI calls, status COMPLETE.`;
+60 test questions, 53 AI calls, status COMPLETE.`;
 
 describe("README.md results", () => {
   it("the Markdown block for the published report, as worked out by hand", () => {

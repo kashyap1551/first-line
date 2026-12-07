@@ -6,8 +6,8 @@ import { join } from "node:path";
 import type { EvalReport } from "./eval-report";
 
 /** The one report the site shows. Change it only on purpose (and log it in DECISIONS). */
-/** Counted run 2 since 30 Nov (DECISIONS 2026-11-30). */
-export const PUBLISHED_REPORT = "docs/evals/2026-11-30-counted-2.json";
+/** Version 2's counted run 2 since 7 Dec (DECISIONS 2026-12-07, Step 78b): the weaker of the two version 2 counted runs, with its FAIL. */
+export const PUBLISHED_REPORT = "docs/evals/2026-12-07-v2-counted-2.json";
 
 const RUN_NAMES: Record<string, string> = {
   calibration: "practice run 1, not counted",
