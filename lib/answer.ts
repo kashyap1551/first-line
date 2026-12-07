@@ -3,8 +3,9 @@ import { AiInvalidOutputError, failureFacts, type AiFailure } from "./ai-errors"
 import type { Article } from "./content";
 import { buildUserMessage, PROMPT } from "./prompt";
 import { isValidQuote } from "./quote";
-import { matchRule } from "./rules";
+import { matchingRules, matchRule } from "./rules";
 import { search } from "./search";
+import { urgency } from "./urgent";
 
 export type AiRequest = { system: string; user: string; signal: AbortSignal };
 /** Sends one request to the AI and returns its raw reply text. */
@@ -80,7 +81,15 @@ export type AnswerResult =
   | { outcome: "rejected"; message: string }
   | { outcome: "paused"; message: string }
   | { outcome: "unavailable"; message: string }
-  | { outcome: "handover"; reason: HandoverReason; summary: string }
+  | {
+      outcome: "handover";
+      reason: HandoverReason;
+      summary: string;
+      /** Security and lost two-factor access (Step 80, lib/urgent.ts). Never false. */
+      urgent?: true;
+      /** Article sentences shown at once with a security handover, added by code. */
+      safety_steps?: string[];
+    }
   | { outcome: "declined" }
   | {
       outcome: "answered";
@@ -160,17 +169,18 @@ export async function answerQuestion(
     };
   }
   const question = parsed.data;
-  const handover = (reason: HandoverReason, summary = question) =>
-    ({ outcome: "handover", reason, summary }) as const;
+  // topics: the hard rules or the AI topic behind it, which decide urgency.
+  const handover = (reason: HandoverReason, summary = question, topics: readonly string[] = []) =>
+    ({ outcome: "handover", reason, summary, ...urgency(topics) }) as const;
 
   // b) Kill switch.
   if (deps.aiEnabled !== "true") {
     return { outcome: "paused", message: "Demo paused" };
   }
 
-  // c) Hard rules.
-  const rule = matchRule(question);
-  if (rule) return handover(rule);
+  // c) Hard rules. The first match is the reason; every match counts for urgency.
+  const rules = matchingRules(question);
+  if (rules.length > 0) return handover(rules[0], question, rules);
 
   // d) Top 3 articles.
   const given = search(question, deps.articles).map(
@@ -220,7 +230,7 @@ export async function answerQuestion(
   // Step 66). Any topic but "none" goes to a person, whatever status the AI
   // chose, before off-topic, needs_human and the answer checks.
   if (ai.topic !== "none") {
-    return handover("ai_topic", ai.handover_summary.trim() || question);
+    return handover("ai_topic", ai.handover_summary.trim() || question, [ai.topic]);
   }
 
   // h) Off topic.

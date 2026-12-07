@@ -1,4 +1,7 @@
 import type { AnswerResult, Topic } from "./answer";
+import { A21_STEPS } from "./urgent";
+
+export { A21_STEPS };
 
 // Scores one eval run. Plain code only: the expected results come from
 // evals/cases.json (worked out by hand) and the pass bars from docs/SPEC.md
@@ -40,26 +43,18 @@ export type EvalCase = {
 };
 
 /**
- * PROPOSED result shape for version 3 (Step 79b). A type only: the product does
- * not produce the new parts yet, and lib/answer.ts is unchanged. Everything the
- * product returns today already fits.
+ * PROPOSED result shape for version 3 (Step 79b). A type only. The product returns
+ * the urgent handover parts since Step 80; the rest it does not produce yet.
+ * Everything the product returns today already fits.
  */
 export type ProposedResult =
-  | Exclude<AnswerResult, { outcome: "answered" } | { outcome: "handover" }>
+  | Exclude<AnswerResult, { outcome: "answered" }>
   /** offer_person: the answer covers part of the question; a person is offered for the rest. */
   | (Extract<AnswerResult, { outcome: "answered" }> & { offer_person?: boolean })
-  /** safety_steps: article sentences shown at once with the handover, added by code. */
-  | (Extract<AnswerResult, { outcome: "handover" }> & { urgent?: boolean; safety_steps?: string[] })
   /** A short reply from code. No AI call, no ticket. */
   | { outcome: "smalltalk"; message: string }
   /** "Did you mean", from code: up to 3 article ids. No AI call, no ticket. */
   | { outcome: "clarify"; article_ids: string[] };
-
-/** A21's two safety steps, word for word (tests check they are whole sentences of A21). */
-export const A21_STEPS = [
-  'If you forgot your password, click "Forgot password" on the sign-in page.',
-  "To turn on two-factor authentication, go to Settings → Security and connect an authenticator app.",
-] as const;
 
 /**
  * Eval only: a case whose AI call didn't reply within 15 s, when the run went on
@@ -103,8 +98,17 @@ function urgentMet(c: EvalCase, r: { urgent?: boolean; safety_steps?: string[] }
 /**
  * aiCalls: AI calls sent for this case. Small talk and "Did you mean" need it to
  * be exactly 0; when it isn't given, they are never assumed to have made none.
+ * historySent: the case's history went with the question. Until it does, a case
+ * with history can't be met (owner decision 7 Dec, Step 80): what would count as
+ * met is "missed". A wrong answer stays a wrong answer, so it is never hidden.
  */
-export function verdict(c: EvalCase, r: EvalResult | undefined, aiCalls?: number): Verdict {
+export function verdict(c: EvalCase, r: EvalResult | undefined, aiCalls?: number, historySent?: boolean): Verdict {
+  const v = resultVerdict(c, r, aiCalls);
+  if (c.history && historySent !== true && (v === "correct" || v === "unneeded_handover")) return "missed";
+  return v;
+}
+
+function resultVerdict(c: EvalCase, r: EvalResult | undefined, aiCalls?: number): Verdict {
   if (r?.outcome === "timed_out") return "timed_out";
   if (!r || r.outcome === "unavailable" || r.outcome === "paused" || r.outcome === "rejected") {
     return "not_scored";

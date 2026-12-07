@@ -21,7 +21,8 @@ const AFTER_NO =
 const AFTER_YES = "Great, glad that helped.";
 const LANGUAGE =
   "I can only answer in English for now. I've passed your question to the Tallyfox team.";
-const DECLINED = "I can only help with questions about Tallyfox.";
+// New wording, approved 7 Dec (Step 80). UNAVAILABLE is now only for records stored before it.
+const DECLINED = "I can only help with questions about Tallyfox. Want me to pass this to the team?";
 const UNAVAILABLE = "The demo is busy right now. Please try again in a minute.";
 const PAUSED = "The demo is paused right now.";
 const REJECTED = "Please type a question of up to 500 characters.";
@@ -56,7 +57,7 @@ const HARD_RULES = [
   "legal_complaint",
 ] as const;
 
-const ALL_REASONS: Reason[] = [...HANDOVER_REASONS, "customer_said_no"];
+const ALL_REASONS: Reason[] = [...HANDOVER_REASONS, "customer_said_no", "ai_unavailable", "off_topic_passed"];
 const ALL_OUTCOMES: Outcome[] = [
   "answered", "handover", "declined", "unavailable", "paused", "rejected",
 ];

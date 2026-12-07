@@ -10,17 +10,17 @@ import { A04_QUOTE, A04_REPLY, A06_QUOTE, A06_REPLY, ask, enterCode, interceptAn
 //   Q1 "How do I cancel my subscription?"  intercepted answer from A06, clicks Yes → resolved
 //   Q2 "Can I pay with PayPal?"            intercepted answer from A04, no click   → unconfirmed (silent)
 //   Q3 "I want a refund for last month"    real server, hard rule                  → handover, billing_dispute
-//   Q4 "How do I export my invoices?"      real server, fake AI key                → busy (not counted)
+//   Q4 "How do I export my invoices?"      real server, fake AI key                → busy, so a ticket (Step 80)
 // Questions left today: 20 − 4 = 16.
-// Billing tiles: Resolved 1, Unconfirmed 1, Handed over 1 (1 · billing dispute),
-//   Off-topic 0, Not counted 1 (the busy one).
+// Billing tiles: Resolved 1, Unconfirmed 1, Handed over 2 (billing dispute, AI busy),
+//   Off-topic 0, Not counted 0.
 //   Resolution rate = resolved ÷ (answered + handed over + off-topic − off-topic)
-//                   = 1 ÷ (1 + 1 + 1 + 0 − 0) = 1 ÷ 3 = 33% (rounded), "1 resolved of 3".
+//                   = 1 ÷ (2 + 2 + 0 − 0) = 1 ÷ 4 = 25%, "1 resolved of 4".
 // Bills at the default €0.50:
 //   Confirmed only (FirstLine): 1 resolved × €0.50 = €0.50
 //   Silence counts too: (1 resolved + 1 unconfirmed) × €0.50 = €1.00
 //   Unverified part: 1 × €0.50 = €0.50, which is 50% of €1.00.
-// Team inbox: only Q3 (answers and busy replies are not handovers): Open (1), Done (0).
+// Team inbox: Q4 (newest) and Q3; answers are not handovers: Open (2), Done (0).
 
 const Q1 = "How do I cancel my subscription?";
 const Q2 = "Can I pay with PayPal?";
@@ -29,7 +29,7 @@ const Q4 = "How do I export my invoices?";
 
 const HANDOVER_TEXT =
   "I've passed your question to the Tallyfox team. They reply Monday to Friday, 9:00–17:00 CET, within 1 business day.";
-const BUSY_TEXT = "The demo is busy right now. Please try again in a minute.";
+const BUSY_TEXT = "The demo is busy right now, so I've passed your question to the team.";
 
 test.describe.configure({ mode: "serial" });
 
@@ -101,21 +101,25 @@ test("a customer asks a normal question through the real server and gets the bus
   const response = await reply;
   expect(await response.json()).toEqual({ outcome: "unavailable", message: "Demo busy, try later" });
   await expect(log().getByText(BUSY_TEXT)).toBeVisible();
+  // The team line again: once under Q3, once under the busy reply.
+  await expect(log().getByText(HANDOVER_TEXT)).toHaveCount(2);
   // Still only the two intercepted answers: the real server gave no answer.
   await expect(log().locator("blockquote")).toHaveCount(2);
   await expect(log().getByText("Did this solve it?")).toHaveCount(2);
   await expect(page.getByText("16 of 20 demo questions left today")).toBeVisible();
 });
 
-test("the support team opens /team and sees the refund handover with its reason", async () => {
+test("the support team opens /team and sees the busy ticket and the refund handover with their reasons", async () => {
   await page.goto("/team");
   await settled(page);
-  await expect(page.getByRole("button", { name: "Open (1)" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Open (2)" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Done (0)" })).toBeVisible();
   const cards = page.locator("main li");
-  await expect(cards).toHaveCount(1);
-  await expect(cards.first()).toContainText("Hard rule: billing dispute (no AI used)");
-  await expect(cards.first()).toContainText(Q3);
+  await expect(cards).toHaveCount(2);
+  await expect(cards.nth(0)).toContainText("AI was busy or unreachable");
+  await expect(cards.nth(0)).toContainText(Q4);
+  await expect(cards.nth(1)).toContainText("Hard rule: billing dispute (no AI used)");
+  await expect(cards.nth(1)).toContainText(Q3);
 });
 
 test("the team opens /team/billing and sees the confirmed answer billed, and both bills", async () => {
@@ -129,12 +133,13 @@ test("the team opens /team/billing and sees the confirmed answer billed, and bot
       .nth(1);
   await expect(tile("Resolved (billed)")).toHaveText("1");
   await expect(tile("Unconfirmed (silent)")).toHaveText("1");
-  await expect(tile("Handed over")).toHaveText("1");
+  await expect(tile("Handed over")).toHaveText("2");
   await expect(page.getByText("1 · Hard rule: billing dispute (no AI used)")).toBeVisible();
+  await expect(page.getByText("1 · AI was busy or unreachable")).toBeVisible();
   await expect(tile("Off-topic")).toHaveText("0");
-  await expect(tile("Not counted")).toHaveText("1");
-  await expect(tile("Resolution rate")).toHaveText("33%");
-  await expect(page.getByText("1 resolved of 3 (off-topic left out)")).toBeVisible();
+  await expect(tile("Not counted")).toHaveText("0");
+  await expect(tile("Resolution rate")).toHaveText("25%");
+  await expect(page.getByText("1 resolved of 4 (off-topic left out)")).toBeVisible();
 
   const bills = page.locator('section[aria-labelledby="bill-heading"] .grid > div');
   await expect(bills).toHaveCount(2);

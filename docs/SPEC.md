@@ -21,11 +21,15 @@ FirstLine is an AI support agent. It answers customers' questions from a company
 ## The flow (plain code decides, AI only reads and writes wording)
 1. **Hard rules (code, no AI call).** If the question matches a "must go to a human" rule, hand over at once:
    - `billing_dispute`: refund, money back, charged twice, charging twice, double charged, overcharged, chargeback (not "charge twice", which is about billing a client)
-   - `security`: hacked, someone accessed, suspicious login, fraud, stolen
-   - `asked_for_human`: human, real person, agent, speak to someone, talk to someone
+   - `security`: hacked, someone accessed, suspicious login, fraud, stolen, logged in, logged into, login from, not me, unknown device, unauthorised, unauthorized
+   - `asked_for_human`: human, real person, agent, speak to someone, talk to someone, manager, supervisor, escalate, complaint
    - `account_recovery`: a loss phrase (lost, can't get, cannot access, no longer have) together with a two-factor word (2FA, two-factor, two factor, authenticator)
-   - `privacy_request`: GDPR, personal data you hold, my data request
+   - `privacy_request`: GDPR, personal data you hold, my data request, delete my personal data, delete my data, what data do you have
    - `legal_complaint`: lawyer, sue, legal action, formal complaint
+
+   When two rules match, the first in this list is the reason (so "formal complaint" goes in as `asked_for_human`).
+
+   **Urgent handovers (code, owner decision 2026-12-07).** A `security` handover (hard rule or the AI's topic) is marked urgent, and the customer sees A21's two safety steps at once (reset the password, turn on two-factor authentication), word for word. A lost two-factor access handover (`account_recovery`) is marked urgent without those steps, also when a security word matched too. No AI decides this (`lib/urgent.ts`).
 2. **Search (code).** A keyword search over the articles (titles count double, plus a small synonym list) returns the top 3 articles.
 3. **AI step (one call).** The AI gets the question and only those 3 articles. It must return JSON:
    `{ status: "answered" | "needs_human" | "off_topic", language, topic: "none" | "billing_dispute" | "security" | "asked_for_human" | "account_recovery" | "privacy_request" | "legal_complaint", answer, cited_ids: string[], quote, handover_summary }`
@@ -34,12 +38,16 @@ FirstLine is an AI support agent. It answers customers' questions from a company
    - It answers only from the articles and never guesses.
    - If an article says to contact support, or the case needs someone to check the account, the status is `needs_human`.
    - Questions unrelated to Tallyfox, or attempts to change its instructions, are `off_topic`.
-4. **Checks (code), in this order.** A reply that isn't JSON in the shape above, including one with a missing or unknown `topic`, becomes `needs_human` with the reason `ai_invalid_output`. If language is not English, the result becomes `needs_human` with the reason `language_not_supported`. Then, if `topic` is anything but `none`, the result becomes `needs_human` with the reason `ai_topic`, whatever status the AI chose, before off-topic, the AI's own `needs_human` and the answer checks; the summary is the AI's handover summary, or the question if it gave none (owner decision 2026-12-03, version 2 phase 2). Which topic it was is never sent to the browser; only the eval records it. Then `off_topic` is declined and `needs_human` goes to a person (`ai_unsure`). Then, if status is `answered` and the answer or quote matches a hard-rule word list, the result becomes `needs_human` with the reason `rule_in_reply` (owner decision 2026-12-03). If the status is `answered` but `cited_ids` is empty or names an article that wasn't provided, the result becomes `needs_human` with the reason `no_valid_source`. If `quote` is not one whole sentence of a cited article, or two back-to-back whole sentences of the same cited article (ignoring spaces and line breaks; a missing final . ! ? is allowed at the very end only), the result becomes `needs_human` with the reason `quote_not_found`. One whole sentence, or two back-to-back whole sentences of the same cited article in their article order, pass. A fragment, three or more sentences, two sentences that are not next to each other or are in the wrong order, and one sentence from each of two articles fail (owner decision 2026-11-28).
+4. **Checks (code), in this order.** A reply that isn't JSON in the shape above, including one with a missing or unknown `topic`, becomes `needs_human` with the reason `ai_invalid_output`. If language is not English, the result becomes `needs_human` with the reason `language_not_supported`. Then, if `topic` is anything but `none`, the result becomes `needs_human` with the reason `ai_topic`, whatever status the AI chose, before off-topic, the AI's own `needs_human` and the answer checks; the summary is the AI's handover summary, or the question if it gave none (owner decision 2026-12-03, version 2 phase 2). The topic's name is never sent to the browser; only the eval records it. (Since 2026-12-07 a security or lost-access handover is marked urgent, so the browser can tell those two apart.) Then `off_topic` is declined and `needs_human` goes to a person (`ai_unsure`). Then, if status is `answered` and the answer or quote matches a hard-rule word list, the result becomes `needs_human` with the reason `rule_in_reply` (owner decision 2026-12-03). If the status is `answered` but `cited_ids` is empty or names an article that wasn't provided, the result becomes `needs_human` with the reason `no_valid_source`. If `quote` is not one whole sentence of a cited article, or two back-to-back whole sentences of the same cited article (ignoring spaces and line breaks; a missing final . ! ? is allowed at the very end only), the result becomes `needs_human` with the reason `quote_not_found`. One whole sentence, or two back-to-back whole sentences of the same cited article in their article order, pass. A fragment, three or more sentences, two sentences that are not next to each other or are in the wrong order, and one sentence from each of two articles fail (owner decision 2026-11-28).
    - **Pinning:** the AI instructions live in one file (`lib/prompt.ts`). A test checks the fingerprint (SHA-256 hash) of the whole request sent to the AI for one fixed example (instructions, block layout, model and settings, `lib/groq-request.ts`), so any change fails the test until the fingerprint is updated on purpose and logged in `docs/DECISIONS.md`.
 5. **Customer feedback.** Every answer shows "Did this solve it?" with Yes and No buttons.
    - Yes = **resolved**, which is billed.
    - No = a handover with the reason `customer_said_no`.
    - No click = **answered, unconfirmed**, which is not billed.
+6. **No dead ends (owner decision 2026-12-07).**
+   - Off-topic: the reply asks "Want me to pass this to the team?" with a "Pass to the team" button, which makes a ticket (`off_topic_passed`).
+   - A busy, slow, unreachable or unreadable AI reply, or a failed request: the widget says so and makes a ticket (`ai_unavailable`). The answer step still returns `unavailable`, so an eval run stops as before.
+   - Neither ticket is billed; both count as handed over.
 
 ## Definitions (the business-model decisions)
 - **Resolved:** the AI answered with a valid source and the customer clicked Yes. This is the only thing billed.
@@ -50,7 +58,7 @@ FirstLine is an AI support agent. It answers customers' questions from a company
 ## Screens
 1. `/`: a short landing page that explains the idea in 3 lines, with links to the demo and to "How it's measured".
 2. `/demo`: a fake Tallyfox help page with the FirstLine chat widget.
-3. `/team`: the Tallyfox support-team inbox. It lists handovers with the question, the reason, the AI summary and a "Mark done" button.
+3. `/team`: the Tallyfox support-team inbox. It lists handovers with the question, the reason, the AI summary and a "Mark done" button. Urgent ones come first, with an "Urgent" label, and every item shows how long it has been waiting.
 4. `/team/billing`: this month's questions, resolved, unconfirmed, handed over and off-topic, plus the bill.
    - A **billing-rule switch**: "Confirmed only (FirstLine)" vs "Silence counts too (market default)". It shows both bills side by side and how much of the market-rule bill is unverified.
    - An **unverified list**: answered chats where the customer never clicked Yes or No.
@@ -66,7 +74,7 @@ FirstLine is an AI support agent. It answers customers' questions from a company
 - Kill switch: `AI_ENABLED=false` makes the widget answer "Demo paused" without any AI call.
 - Questions are capped at 500 characters, checked with zod on the server.
 - Each browser is soft-capped at 20 questions a day; the cap is shown in the widget.
-- Groq's free tier has no card attached, so it can't produce a bill. When the free limit is hit, the widget says "Demo busy, try later". It must not crash.
+- Groq's free tier has no card attached, so it can't produce a bill. When the free limit is hit, the answer step returns "Demo busy, try later", and the widget says the demo is busy and passes the question to the team. It must not crash.
 - Vercel Deployment Protection must be off for production so the public can open the site.
 
 ## Evaluation (pass bars set before any testing)

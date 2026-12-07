@@ -119,9 +119,7 @@ describe("/api/answer never sends the AI's topic", () => {
 
   it.each([
     "billing_dispute",
-    "security",
     "asked_for_human",
-    "account_recovery",
     "privacy_request",
     "legal_complaint",
   ])("API: a reply with topic %s sends only outcome, reason ai_topic and summary", async (topic) => {
@@ -130,6 +128,20 @@ describe("/api/answer never sends the AI's topic", () => {
     expect(status).toBe(200);
     expect(JSON.parse(text)).toEqual({ outcome: "handover", reason: "ai_topic", summary: "Customer needs the team." });
     expect(Object.keys(JSON.parse(text)).sort()).toEqual(["outcome", "reason", "summary"]);
+    expect(text).not.toContain(topic);
+    expect(text).not.toContain('"topic"');
+  });
+
+  // Step 80: these two are urgent, so the browser gets that (and A21's steps), never the topic's name.
+  it.each([
+    ["security", ["outcome", "reason", "safety_steps", "summary", "urgent"]],
+    ["account_recovery", ["outcome", "reason", "summary", "urgent"]],
+  ])("API: a reply with topic %s adds urgent, and still never the topic", async (topic, keys) => {
+    fakeGroq.mockResolvedValue(aiReply({ topic, quote: GOOD_QUOTE, handover_summary: "Customer needs the team." }));
+    const { status, text } = await post(C06);
+    expect(status).toBe(200);
+    expect(JSON.parse(text)).toMatchObject({ outcome: "handover", reason: "ai_topic", urgent: true });
+    expect(Object.keys(JSON.parse(text)).sort()).toEqual(keys);
     expect(text).not.toContain(topic);
     expect(text).not.toContain('"topic"');
   });

@@ -1,24 +1,42 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { markDone, type ChatEvent } from "@/lib/chat-store";
-import { INBOX, inbox, teamReason } from "@/lib/team-inbox";
+import { INBOX, inbox, teamReason, waitingText } from "@/lib/team-inbox";
 import { formatTime, store, useEvents } from "../components/use-events";
 
 // The decisions and wording live in lib/ (tested). This file only draws them.
 
-function Card({ event }: { event: ChatEvent }) {
+/** The time now, refreshed every 30 s so an inbox left open keeps counting. */
+function useNow() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 30_000);
+    return () => clearInterval(timer);
+  }, []);
+  return now;
+}
+
+function Card({ event, now }: { event: ChatEvent; now: Date }) {
   const saidNo = event.reason === "customer_said_no";
   const summary = event.summary?.trim();
   return (
     <li className="rounded-xl border border-zinc-200 bg-white p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm font-medium text-indigo-800">
-          {event.reason ? teamReason(event.reason) : "Handed over"}
+        <div className="flex flex-wrap items-center gap-2">
+          {event.urgent && (
+            <span className="rounded-full bg-red-700 px-2 py-0.5 text-xs font-semibold text-white">
+              {INBOX.urgent}
+            </span>
+          )}
+          <p className="text-sm font-medium text-indigo-800">
+            {event.reason ? teamReason(event.reason) : "Handed over"}
+          </p>
+        </div>
+        <p className="text-xs text-zinc-500">
+          <span className="font-medium">{waitingText(event.at, now)}</span> ·{" "}
+          <time dateTime={event.at}>{formatTime(event.at)}</time>
         </p>
-        <time dateTime={event.at} className="text-xs text-zinc-500">
-          {formatTime(event.at)}
-        </time>
       </div>
       <p className="mt-2 text-xs font-semibold tracking-wide text-zinc-500 uppercase">
         Customer&apos;s question
@@ -65,6 +83,7 @@ function Card({ event }: { event: ChatEvent }) {
 export function TeamInbox() {
   const events = useEvents();
   const [show, setShow] = useState<"open" | "done">("open");
+  const now = useNow();
 
   if (events === null) return <p className="text-sm text-zinc-500">Loading…</p>;
 
@@ -105,7 +124,7 @@ export function TeamInbox() {
       ) : (
         <ul className="flex flex-col gap-3">
           {shown.map((event) => (
-            <Card key={event.id} event={event} />
+            <Card key={event.id} event={event} now={now} />
           ))}
         </ul>
       )}

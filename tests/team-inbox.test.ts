@@ -3,7 +3,7 @@ import type { Reason } from "../lib/chat-messages";
 import { HANDOVER_REASONS, type ChatEvent } from "../lib/chat-store";
 import { INBOX, inbox, teamReason } from "../lib/team-inbox";
 
-const ALL_REASONS: Reason[] = [...HANDOVER_REASONS, "customer_said_no"];
+const ALL_REASONS: Reason[] = [...HANDOVER_REASONS, "customer_said_no", "ai_unavailable", "off_topic_passed"];
 const HARD_RULES = [
   "billing_dispute",
   "security",

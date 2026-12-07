@@ -107,10 +107,18 @@ describe("never logs what a visitor types", () => {
   it("never logs what a visitor types: topic check handover (ai_topic)", async () => {
     // The question has no hard-rule word; the AI labels it security, with no summary.
     fakeGroq.mockResolvedValue(aiReply({ topic: "security" }));
+    // Step 80: a security handover is urgent and carries A21's two steps.
+    const urgent = {
+      urgent: true,
+      safety_steps: [
+        'If you forgot your password, click "Forgot password" on the sign-in page.',
+        "To turn on two-factor authentication, go to Settings → Security and connect an authenticator app.",
+      ],
+    };
     const { status, json } = await post(PAYPAL);
     expect(fakeGroq).toHaveBeenCalledTimes(1);
     expect(status).toBe(200);
-    expect(json).toEqual({ outcome: "handover", reason: "ai_topic", summary: PAYPAL });
+    expect(json).toEqual({ outcome: "handover", reason: "ai_topic", summary: PAYPAL, ...urgent });
     expectMarkerNeverLogged();
   });
 

@@ -77,7 +77,7 @@ export function BillingView() {
         </Tile>
         <Tile label={BILLING.tiles.offTopic} value={String(s.offTopic)} />
         <Tile label={BILLING.tiles.notCounted} value={String(s.notCounted)}>
-          <p className="mt-2 text-xs text-zinc-600">Busy, paused or invalid input</p>
+          <p className="mt-2 text-xs text-zinc-600">Paused or invalid input</p>
         </Tile>
         <Tile label="Resolution rate" value={formatPercent(s.resolutionRate)}>
           <p className="mt-2 text-xs text-zinc-600">

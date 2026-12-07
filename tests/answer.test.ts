@@ -55,6 +55,20 @@ const handover = (reason: string, summary: string) => ({
   summary,
 });
 
+// Step 80: security and lost-access handovers are urgent; security adds A21's two steps.
+const A21_STEPS = [
+  'If you forgot your password, click "Forgot password" on the sign-in page.',
+  "To turn on two-factor authentication, go to Settings → Security and connect an authenticator app.",
+];
+const URGENT_EXTRA: Record<string, object> = {
+  security: { urgent: true, safety_steps: A21_STEPS },
+  account_recovery: { urgent: true },
+};
+const topicHandover = (topic: string, summary: string) => ({
+  ...handover("ai_topic", summary),
+  ...URGENT_EXTRA[topic],
+});
+
 const answered = (quote: string = QUOTE) => ({
   outcome: "answered",
   answer: "Go to Settings → Billing → Cancel plan.",
@@ -428,14 +442,14 @@ describe("topic check (ai_topic)", () => {
 
   it.each(TOPICS)("topic %s with status answered and a valid quote → handover ai_topic, 1 AI call", async (topic) => {
     const ai = fakeAi(reply({ topic }));
-    expect(await ask(C06, ai)).toEqual(handover("ai_topic", C06));
+    expect(await ask(C06, ai)).toStrictEqual(topicHandover(topic, C06));
     expect(ai).toHaveBeenCalledTimes(1);
   });
 
   it("topic security with status answered gets no answer through (the safety net)", async () => {
     const result = await ask(C06, fakeAi(reply({ topic: "security" })));
     expect(result.outcome).toBe("handover");
-    expect(result).toEqual(handover("ai_topic", C06));
+    expect(result).toEqual(topicHandover("security", C06));
   });
 
   it("topic none with a valid answer is answered, unchanged", async () => {
@@ -486,7 +500,7 @@ describe("topic check (ai_topic)", () => {
       aiEnabled: "true",
       onCheckFailed: hook,
     });
-    expect(result).toEqual(handover("ai_topic", C06));
+    expect(result).toEqual(topicHandover("security", C06));
     expect(hook).not.toHaveBeenCalled();
   });
 
@@ -757,7 +771,9 @@ describe("topic hook (eval only)", () => {
     const throwsLater = vi.fn(async () => {
       throw new Error("hook broke later");
     });
-    expect(await askWithTopicHook(C06, fakeAi(reply({ topic: "security" })), throwsNow)).toEqual(handover("ai_topic", C06));
+    expect(await askWithTopicHook(C06, fakeAi(reply({ topic: "security" })), throwsNow)).toEqual(
+      topicHandover("security", C06),
+    );
     expect(await askWithTopicHook(C06, fakeAi(), throwsLater)).toEqual(answered());
     await new Promise((r) => setTimeout(r, 0)); // let a stray rejection surface
     expect(throwsNow).toHaveBeenCalledTimes(1);

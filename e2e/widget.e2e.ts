@@ -6,6 +6,8 @@ import {
   HANDOVER_TEXT,
   ask,
   askAndWait,
+  billCards,
+  billingTile,
   chatLog,
   countAnswerRequests,
   enterCode,
@@ -20,6 +22,17 @@ import { expect, test } from "./fixtures";
 // browser; only hard-rule questions reach the real server (they never reach the AI).
 
 const SAID_NO_TEXT = `Sorry about that. ${HANDOVER_TEXT}`;
+// Step 80 wording, approved 7 Dec.
+const OFF_TOPIC_TEXT = "I can only help with questions about Tallyfox. Want me to pass this to the team?";
+const BUSY_TEXT = "The demo is busy right now, so I've passed your question to the team.";
+const URGENT_SECURITY_TEXT =
+  "This looks urgent, so I've passed it to the team right away. While you wait, secure your account:";
+const URGENT_ACCESS_TEXT =
+  "This looks urgent, so I've passed it to the team right away. They will help you get back into your account.";
+const A21_STEPS = [
+  'If you forgot your password, click "Forgot password" on the sign-in page.',
+  "To turn on two-factor authentication, go to Settings → Security and connect an authenticator app.",
+];
 const SAID_NO_NOTE = "You clicked No, so this went to a person and won't be billed.";
 
 test.beforeEach(async ({ page }) => {
@@ -212,4 +225,97 @@ test("a keyboard user reaches a long conversation and scrolls it with the keyboa
   await conversation.click();
   await expect(conversation).toBeFocused();
   expect(await conversation.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe("none");
+});
+
+test("a customer asks something off-topic, clicks Pass to the team, and the team gets a ticket that isn't billed", async ({ page }) => {
+  const question = "What's the capital of Australia?";
+  await interceptAnswer(page, { outcome: "declined" });
+  await askAndWait(page, question, 19);
+  await expect(chatLog(page).getByText(OFF_TOPIC_TEXT)).toBeVisible();
+  await expect(chatLog(page).getByText(HANDOVER_TEXT)).toHaveCount(0);
+
+  await chatLog(page).getByRole("button", { name: "Pass to the team" }).click();
+  await expect(chatLog(page).getByText(HANDOVER_TEXT)).toBeVisible();
+  await expect(chatLog(page).getByRole("button", { name: "Pass to the team" })).toHaveCount(0);
+
+  await page.reload();
+  await settled(page);
+  await expect(chatLog(page).getByText(HANDOVER_TEXT)).toBeVisible();
+  await expect(chatLog(page).getByRole("button", { name: "Pass to the team" })).toHaveCount(0);
+
+  await page.goto("/team");
+  await settled(page);
+  await expect(page.getByRole("button", { name: "Open (1)" })).toBeVisible();
+  const card = page.locator("main li").first();
+  await expect(card).toContainText("Off-topic: customer asked to pass it on");
+  await expect(card).toContainText(question);
+
+  await page.goto("/team/billing");
+  await settled(page);
+  await expect(billingTile(page, "Handed over")).toHaveText("1");
+  await expect(billingTile(page, "Off-topic")).toHaveText("0");
+  await expect(billCards(page).nth(1)).toContainText("€0.00");
+});
+
+test("a customer gets a busy reply, and the team gets a ticket that isn't billed", async ({ page }) => {
+  const fake = await interceptAnswer(page, { outcome: "unavailable", message: "Demo busy, try later" });
+  await askAndWait(page, "Can I pay with PayPal?", 19);
+  await fake.stop();
+  await expect(chatLog(page).getByText(BUSY_TEXT)).toBeVisible();
+  await expect(chatLog(page).getByText(HANDOVER_TEXT)).toBeVisible();
+
+  // The network fails before any reply: the same ticket.
+  await page.evaluate(() => {
+    window.fetch = () => Promise.reject(new TypeError("offline"));
+  });
+  await askAndWait(page, "Can a client accept an estimate online?", 18);
+  await expect(chatLog(page).getByText(BUSY_TEXT)).toHaveCount(2);
+
+  await page.goto("/team");
+  await settled(page);
+  await expect(page.getByRole("button", { name: "Open (2)" })).toBeVisible();
+  await expect(page.locator("main li").nth(0)).toContainText("Can a client accept an estimate online?");
+  await expect(page.locator("main li").nth(1)).toContainText("Can I pay with PayPal?");
+  await expect(page.locator("main li").getByText("AI was busy or unreachable")).toHaveCount(2);
+
+  await page.goto("/team/billing");
+  await settled(page);
+  await expect(billingTile(page, "Handed over")).toHaveText("2");
+  await expect(billingTile(page, "Not counted")).toHaveText("0");
+  await expect(billCards(page).nth(1)).toContainText("€0.00");
+});
+
+test("urgent handovers show what to do, and sit on top of the team inbox with an Urgent label", async ({ page }) => {
+  // Three hard rules: the real server, no AI. The newest one is not urgent.
+  await askAndWait(page, "I lost my authenticator app", 19);
+  await expect(chatLog(page).getByText(URGENT_ACCESS_TEXT)).toBeVisible();
+  await expect(chatLog(page).getByRole("listitem")).toHaveCount(0);
+
+  await askAndWait(page, "I think someone hacked my account", 18);
+  await expect(chatLog(page).getByText(URGENT_SECURITY_TEXT)).toBeVisible();
+  await expect(chatLog(page).getByRole("listitem")).toHaveText(A21_STEPS);
+
+  await askAndWait(page, "I want a refund", 17);
+  // The team line under all three.
+  await expect(chatLog(page).getByText(HANDOVER_TEXT)).toHaveCount(3);
+
+  // A controlled clock, so the waiting time can move on.
+  await page.clock.install();
+  await page.goto("/team");
+  await settled(page);
+  const cards = page.locator("main li");
+  await expect(cards).toHaveCount(3);
+  await expect(cards.nth(0)).toContainText("I think someone hacked my account");
+  await expect(cards.nth(1)).toContainText("I lost my authenticator app");
+  await expect(cards.nth(2)).toContainText("I want a refund");
+  await expect(cards.nth(0).getByText("Urgent", { exact: true })).toBeVisible();
+  await expect(cards.nth(1).getByText("Urgent", { exact: true })).toBeVisible();
+  await expect(cards.nth(2).getByText("Urgent", { exact: true })).toHaveCount(0);
+  await expect(cards.nth(0)).toContainText(/Waiting [01] min/);
+
+  // The inbox keeps counting while it is left open.
+  await page.clock.fastForward("05:00");
+  await expect(cards.nth(0)).toContainText(/Waiting [56] min/);
+  await page.clock.fastForward("02:00:00");
+  await expect(cards.nth(2)).toContainText("Waiting 2 h");
 });

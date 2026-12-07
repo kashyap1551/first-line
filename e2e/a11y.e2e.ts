@@ -70,7 +70,8 @@ test.describe("after entering the code", () => {
 });
 
 // Screens filled with data (Step 42). One browser, in order. Answered, off-topic and
-// busy replies are intercepted; the refund question goes to the real server (hard rule).
+// busy replies are intercepted; the refund and hacked-account questions go to the real
+// server (hard rules). Step 80: the off-topic button, the urgent reply and its label.
 test.describe("screens with data", () => {
   test.describe.configure({ mode: "serial" });
 
@@ -94,7 +95,7 @@ test.describe("screens with data", () => {
     await context.close();
   });
 
-  test("a customer gets an answer they confirm, one they reject, a handover, an off-topic and a busy reply, and axe finds no serious or critical problem on /demo", async () => {
+  test("a customer gets an answer they confirm, one they reject, a handover, an off-topic, a busy and an urgent reply, and axe finds no serious or critical problem on /demo", async () => {
     let fake = await interceptAnswer(page, A04_REPLY);
     await askAndWait(page, "Can I pay with PayPal?", 19);
     await chatLog(page).getByRole("button", { name: "Yes, this solved it" }).click();
@@ -115,8 +116,16 @@ test.describe("screens with data", () => {
     await askAndWait(page, "Can a client accept an estimate online?", 15);
     await fake.stop();
 
-    await expect(chatLog(page).getByText("I can only help with questions about Tallyfox.")).toBeVisible();
-    await expect(chatLog(page).getByText("The demo is busy right now. Please try again in a minute.")).toBeVisible();
+    await askAndWait(page, "I think someone hacked my account", 14); // real server, hard rule
+
+    await expect(
+      chatLog(page).getByText("I can only help with questions about Tallyfox. Want me to pass this to the team?"),
+    ).toBeVisible();
+    await expect(chatLog(page).getByRole("button", { name: "Pass to the team" })).toBeVisible();
+    await expect(
+      chatLog(page).getByText("The demo is busy right now, so I've passed your question to the team."),
+    ).toBeVisible();
+    await expect(chatLog(page).getByText(/^This looks urgent/)).toBeVisible();
     expect(await seriousViolations(page, "/demo with data")).toEqual([]);
   });
 
@@ -130,7 +139,9 @@ test.describe("screens with data", () => {
   test("the team opens the Open view on /team, and axe finds no serious or critical problem", async () => {
     await page.goto("/team");
     await settled(page);
-    await expect(page.getByRole("button", { name: "Open (2)" })).toBeVisible();
+    // The No click, the refund, the busy ticket and the urgent one.
+    await expect(page.getByRole("button", { name: "Open (4)" })).toBeVisible();
+    await expect(page.locator("main li").first().getByText("Urgent", { exact: true })).toBeVisible();
     expect(await seriousViolations(page, "/team, Open view")).toEqual([]);
   });
 

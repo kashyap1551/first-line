@@ -35,8 +35,18 @@ const _allReasons: [Exclude<HandoverReason, (typeof HANDOVER_REASONS)[number]>] 
 void _allReasons;
 
 export type Outcome = AnswerResult["outcome"];
-/** A handover reason, or the customer clicking No on an answer. */
-export type Reason = HandoverReason | "customer_said_no";
+
+// Tickets the browser makes itself; /api/answer never sends these reasons.
+const BROWSER_REASONS = [
+  /** The customer clicked No on an answer. */
+  "customer_said_no",
+  /** The AI or the request failed (Step 80: no dead ends). */
+  "ai_unavailable",
+  /** The customer clicked "Pass to the team" on an off-topic reply (Step 80). */
+  "off_topic_passed",
+] as const;
+/** A handover reason from the server, or one the browser adds. */
+export type Reason = HandoverReason | (typeof BROWSER_REASONS)[number];
 export type Feedback = null | "yes" | "no";
 
 export type ChatEvent = {
@@ -50,6 +60,10 @@ export type ChatEvent = {
   cited_ids?: string[];
   quote?: string;
   summary?: string;
+  /** Security or lost two-factor access (Step 80). */
+  urgent?: boolean;
+  /** Article sentences shown with a security handover. */
+  safety_steps?: string[];
   feedback: Feedback;
   /** The team marked this handover as handled. Missing on older records. */
   done?: boolean;
@@ -64,7 +78,7 @@ const OUTCOMES = [
   "rejected",
 ] as const satisfies readonly Outcome[];
 
-// What /api/answer may send back. Anything else counts as "unavailable".
+// What /api/answer may send back. Anything else is treated like "unavailable".
 const ResponseSchema = z.discriminatedUnion("outcome", [
   z.object({
     outcome: z.literal("answered"),
@@ -76,6 +90,8 @@ const ResponseSchema = z.discriminatedUnion("outcome", [
     outcome: z.literal("handover"),
     reason: z.enum(HANDOVER_REASONS),
     summary: z.string(),
+    urgent: z.boolean().optional(),
+    safety_steps: z.array(z.string()).optional(),
   }),
   z.object({ outcome: z.literal("declined") }),
   z.object({ outcome: z.literal("paused") }),
@@ -88,16 +104,21 @@ const StoredEventSchema = z.object({
   at: z.string(),
   question: z.string(),
   outcome: z.enum(OUTCOMES),
-  reason: z.enum([...HANDOVER_REASONS, "customer_said_no"]).optional(),
+  reason: z.enum([...HANDOVER_REASONS, ...BROWSER_REASONS]).optional(),
   answer: z.string().optional(),
   cited_ids: z.array(z.string()).optional(),
   quote: z.string().optional(),
   summary: z.string().optional(),
+  urgent: z.boolean().optional(),
+  safety_steps: z.array(z.string()).optional(),
   feedback: z.union([z.null(), z.literal("yes"), z.literal("no")]),
   done: z.boolean().optional(),
 });
 
-/** Turns the reply body from /api/answer into a record. Unknown replies become "unavailable". */
+/**
+ * Turns the reply body from /api/answer into a record. "unavailable", no body at
+ * all and anything unrecognised become a ticket for the team (Step 80).
+ */
 export function eventFromResponse(
   id: string,
   at: string,
@@ -105,9 +126,11 @@ export function eventFromResponse(
   body: unknown,
 ): ChatEvent {
   const base = { id, at, question, feedback: null };
+  const busy: ChatEvent = { ...base, outcome: "handover", reason: "ai_unavailable", summary: question };
   const parsed = ResponseSchema.safeParse(body);
-  if (!parsed.success) return { ...base, outcome: "unavailable" };
+  if (!parsed.success) return busy;
   const r = parsed.data;
+  if (r.outcome === "unavailable") return busy;
   if (r.outcome === "answered") {
     return {
       ...base,
@@ -118,7 +141,14 @@ export function eventFromResponse(
     };
   }
   if (r.outcome === "handover") {
-    return { ...base, outcome: "handover", reason: r.reason, summary: r.summary };
+    return {
+      ...base,
+      outcome: "handover",
+      reason: r.reason,
+      summary: r.summary,
+      ...(r.urgent ? { urgent: true } : {}),
+      ...(r.safety_steps ? { safety_steps: r.safety_steps } : {}),
+    };
   }
   return { ...base, outcome: r.outcome };
 }
@@ -152,6 +182,22 @@ export function setFeedback(
           feedback: "no",
         };
   return events.map((e) => (e === target ? updated : e));
+}
+
+/**
+ * "Pass to the team" on an off-topic reply: makes it a ticket with the customer's
+ * question. Only on a declined question, so only once; otherwise the same list comes back.
+ */
+export function passToTeam(events: ChatEvent[], id: string): ChatEvent[] {
+  const target = events.find((e) => e.id === id);
+  if (!target || target.outcome !== "declined") return events;
+  const ticket: ChatEvent = {
+    ...target,
+    outcome: "handover",
+    reason: "off_topic_passed",
+    summary: target.question,
+  };
+  return events.map((e) => (e === target ? ticket : e));
 }
 
 /** The team marks a handover as handled: only on a handover, only once. Otherwise the same list comes back. */

@@ -9,7 +9,8 @@ import {
 export type { Outcome, Reason } from "./chat-store";
 
 // Everything the customer reads in the widget. Customer wording approved by
-// Chinmay on 2026-11-28 (docs/DECISIONS.md); change it only with his approval.
+// Chinmay on 2026-11-28, and the urgent, busy and off-topic replies on 2026-12-07
+// (docs/DECISIONS.md); change it only with his approval.
 
 const MAX_LENGTH = 500;
 const TEAM =
@@ -23,7 +24,13 @@ const WORDING = {
   handover: TEAM,
   languageNotSupported:
     "I can only answer in English for now. I've passed your question to the Tallyfox team.",
-  declined: "I can only help with questions about Tallyfox.",
+  declined: "I can only help with questions about Tallyfox. Want me to pass this to the team?",
+  urgentSecurity:
+    "This looks urgent, so I've passed it to the team right away. While you wait, secure your account:",
+  urgentLostAccess:
+    "This looks urgent, so I've passed it to the team right away. They will help you get back into your account.",
+  busy: "The demo is busy right now, so I've passed your question to the team.",
+  // Only for records saved before Step 80; a busy reply is now a ticket.
   unavailable: "The demo is busy right now. Please try again in a minute.",
   paused: "The demo is paused right now.",
   rejected: "Please type a question of up to 500 characters.",
@@ -43,6 +50,7 @@ export const UI = {
   no: "No",
   yesLabel: "Yes, this solved it",
   noLabel: "No, this didn't solve it",
+  passToTeam: "Pass to the team",
   demoNote: "Demo note",
   loading: "Loading…",
 } as const;
@@ -75,6 +83,11 @@ const REASON_NOTES: Record<Reason, string> = {
     "Safety check: the AI marked this question as a topic that always goes to a person (like refunds or security), so code sent it to a person.",
   customer_said_no:
     "You clicked No, so this went to a person and won't be billed.",
+  // DRAFT (Step 80): not yet approved.
+  ai_unavailable:
+    "The AI service was busy, slow or unreachable, so this went to a person. No retry, nothing billed.",
+  off_topic_passed:
+    "You clicked Pass to the team, so this went to a person and won't be billed.",
 };
 
 const OUTCOME_NOTES: Record<Outcome, string> = {
@@ -105,6 +118,12 @@ export function demoNote(outcome: Outcome, reason?: Reason): string {
 
 export type BotReply = {
   text: string;
+  /** Safety steps, shown as a list under the text. */
+  steps?: string[];
+  /** A second paragraph, after the text and any steps. */
+  after?: string;
+  /** Label of the button that makes a ticket from an off-topic reply. */
+  passButton?: string;
   evidence?: {
     label: string;
     quote: string;
@@ -152,6 +171,22 @@ export function replyFor(
   const note = demoNote(event.outcome, event.reason);
   switch (event.outcome) {
     case "handover":
+      // The off-topic reply stays, and the team line follows the customer's click.
+      if (event.reason === "off_topic_passed") {
+        return {
+          text: WORDING.declined,
+          note: demoNote("declined"),
+          followUp: { text: WORDING.handover, note },
+        };
+      }
+      if (event.reason === "ai_unavailable") {
+        return { text: WORDING.busy, after: WORDING.handover, note };
+      }
+      if (event.urgent) {
+        return event.safety_steps
+          ? { text: WORDING.urgentSecurity, steps: event.safety_steps, after: WORDING.handover, note }
+          : { text: WORDING.urgentLostAccess, after: WORDING.handover, note };
+      }
       return {
         text:
           event.reason === "language_not_supported"
@@ -160,7 +195,7 @@ export function replyFor(
         note,
       };
     case "declined":
-      return { text: WORDING.declined, note };
+      return { text: WORDING.declined, passButton: UI.passToTeam, note };
     case "paused":
       return { text: WORDING.paused, note };
     case "rejected":

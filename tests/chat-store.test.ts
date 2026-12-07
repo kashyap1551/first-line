@@ -142,14 +142,28 @@ describe("eventFromResponse: turns the /api/answer reply into a record", () => {
     });
   });
 
-  it("declined, paused, unavailable and rejected keep just the outcome", () => {
+  it("declined, paused and rejected keep just the outcome", () => {
     expect(make({ outcome: "declined" }).outcome).toBe("declined");
     expect(make({ outcome: "paused", message: "Demo paused" }).outcome).toBe("paused");
-    expect(make({ outcome: "unavailable", message: "m" }).outcome).toBe("unavailable");
     expect(make({ outcome: "rejected", message: "m" }).outcome).toBe("rejected");
   });
 
-  it("anything it doesn't recognise becomes unavailable", () => {
+  // Step 80: no dead ends. A busy reply, or one the browser can't read, is a ticket.
+  const ticket = {
+    id: "x1",
+    at: at(28, 12),
+    question: "the question",
+    outcome: "handover",
+    reason: "ai_unavailable",
+    summary: "the question",
+    feedback: null,
+  };
+
+  it("unavailable becomes a ticket with reason ai_unavailable", () => {
+    expect(make({ outcome: "unavailable", message: "m" })).toEqual(ticket);
+  });
+
+  it("anything it doesn't recognise becomes the same ticket", () => {
     for (const body of [
       null,
       "text",
@@ -158,13 +172,7 @@ describe("eventFromResponse: turns the /api/answer reply into a record", () => {
       { outcome: "handover", reason: "made_up", summary: "s" },
       { outcome: "answered", answer: "a" },
     ]) {
-      expect(make(body)).toEqual({
-        id: "x1",
-        at: at(28, 12),
-        question: "the question",
-        outcome: "unavailable",
-        feedback: null,
-      });
+      expect(make(body)).toEqual(ticket);
     }
   });
 });

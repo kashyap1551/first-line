@@ -167,6 +167,14 @@ const FORMS: Record<Exclude<HardRule, "account_recovery">, string[]> = {
     "stealing",
     "stole",
     "stolen",
+    // Step 80 (owner decision 7 Dec, from the outside review).
+    "logged in",
+    "logged into",
+    "login from",
+    "not me",
+    "unknown device",
+    "unauthorised",
+    "unauthorized",
   ],
   asked_for_human: [
     "human",
@@ -185,12 +193,21 @@ const FORMS: Record<Exclude<HardRule, "account_recovery">, string[]> = {
     "talks to someone",
     "talked to someone",
     "talking to someone",
+    // Step 80 (owner decision 7 Dec, from the outside review).
+    "manager",
+    "supervisor",
+    "escalate",
+    "complaint",
   ],
   privacy_request: [
     "GDPR",
     "personal data you hold",
     "my data request",
     "my data requests",
+    // Step 80 (owner decision 7 Dec, from the outside review).
+    "delete my personal data",
+    "delete my data",
+    "what data do you have",
   ],
   legal_complaint: [
     "lawyer",
@@ -201,7 +218,6 @@ const FORMS: Record<Exclude<HardRule, "account_recovery">, string[]> = {
     "suing",
     "legal action",
     "legal actions",
-    "formal complaint",
     "formal complaints",
   ],
 };
@@ -281,6 +297,17 @@ describe("whole words only, in any letter case", () => {
     expect(matchingRules("I want my money \n  back")).toEqual([
       "billing_dispute",
     ]);
+  });
+
+  // Step 80: the new word "complaint" also sits inside the legal phrase "formal complaint".
+  it("'formal complaint' matches both rules, and asked_for_human wins because it comes first", () => {
+    const question = "Well, formal complaint.";
+    expect(matchingRules(question)).toEqual(["asked_for_human", "legal_complaint"]);
+    expect(matchRule(question)).toBe("asked_for_human");
+  });
+
+  it("only the listed forms: 'managers', 'escalated', 'complaints' and 'unknown devices' trigger nothing", () => {
+    expect(matchingRules("Do managers get escalated complaints about unknown devices?")).toEqual([]);
   });
 
   it("lists several rules in SPEC order and uses the first", () => {

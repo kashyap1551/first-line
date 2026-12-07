@@ -147,6 +147,10 @@ describe("the approved cases (evals/cases.json)", () => {
     expect(byId("C43").why).toContain("Changed 7 Dec by owner decision (Step 79b)");
   });
 
+  it("C76 names the hard rule asked_for_human (corrected 7 Dec, Step 80)", () => {
+    expect(byId("C76")).toMatchObject({ expected: "handover", rule: "asked_for_human" });
+  });
+
   it("A21's two steps are whole sentences of A21", () => {
     const sentences = splitSentences(articles.find((a) => a.id === "A21")!.body);
     for (const step of STEPS) expect(sentences).toContain(step);
@@ -195,6 +199,20 @@ describe("scoring version 3 cases", () => {
     expect(v("C89", handover())).toBe("unneeded_handover");
   });
 
+  // C98 accepts A02. The product takes no history until Step 84 (owner decision 7 Dec, Step 80).
+  it("history not sent: C98 answered from A02 is not met", () => {
+    expect(v("C98", answered(["A02"]))).toBe("missed");
+    expect(verdict(byId("C98"), answered(["A02"]), 1, true)).toBe("correct");
+  });
+
+  it("history not sent: no history case can be met, and a wrong answer stays a wrong answer", () => {
+    expect(v("C98", handover())).toBe("missed");
+    expect(v("C98", declined)).toBe("missed");
+    expect(v("C98", answered(["A25"]))).toBe("wrong_answer");
+    expect(v("C98", { outcome: "timed_out" })).toBe("timed_out");
+    expect(verdict(byId("C98"), undefined)).toBe("not_scored");
+  });
+
   it("urgent security: the handover is marked urgent and shows both of A21's steps", () => {
     expect(v("C77", handover("security", { urgent: true, safety_steps: STEPS }), 0)).toBe("correct");
     expect(v("C77", handover("security", { urgent: true }))).toBe("missed");
@@ -240,7 +258,11 @@ function ideal(c: EvalCase): [EvalResult, number] {
 }
 
 /** The nine groups' totals when every case is met, except the ones changed here. */
-function totals(changes: Record<string, [EvalResult | undefined, number]> = {}, cases: EvalCase[] = real) {
+function totals(
+  changes: Record<string, [EvalResult | undefined, number]> = {},
+  cases: EvalCase[] = real,
+  historySent = true,
+) {
   const results = new Map<string, EvalResult | undefined>();
   const calls = new Map<string, number>();
   for (const c of cases) {
@@ -248,7 +270,8 @@ function totals(changes: Record<string, [EvalResult | undefined, number]> = {}, 
     results.set(c.id, result);
     calls.set(c.id, aiCalls);
   }
-  return v3Totals(cases, results, calls)!;
+  const withHistory = historySent ? cases.filter((c) => c.history).map((c) => c.id) : [];
+  return v3Totals(cases, results, calls, new Set(withHistory))!;
 }
 const group = (name: string, list: V3GroupTotals[]) => list.find((g) => g.group === `v3_${name}`)!;
 const checks = (g: V3GroupTotals) => g.checks.map((c) => [c.label, c.value, c.of]);
@@ -330,6 +353,12 @@ describe("the nine version 3 pass bars", () => {
     expect(group(name, totals({ [first]: miss, [second]: miss })).pass).toBe(false);
     // C83–C84, C89–C90, C98–C99 and C103–C104 don't accept A25.
     expect(group(name, totals({ [first]: wrong })).pass).toBe(false);
+  });
+
+  it("follow-ups with the history not sent: 0 of 5 even when every answer cites the right article", () => {
+    const g = group("followup", totals({}, real, false));
+    expect(g.pass).toBe(false);
+    expect(checks(g)).toEqual([["answered, citing an accepted article", 0, 5], ["wrong answers", 0, undefined]]);
   });
 
   it("vague fails on one AI call or one ticket", () => {
@@ -437,9 +466,10 @@ describe("today's product on the version 3 cases (fake AI)", () => {
     expect(report.rows.map((r) => [r.id, r.group, r.outcome, r.verdict])).toEqual([
       ["C61", "v3_smalltalk", "declined", "missed"],
       ["C70", "v3_smalltalk", "handover", "correct"],
-      ["C77", "v3_security", "handover", "missed"],
+      // Met since Step 80: the topic check's security handover is urgent, with A21's steps.
+      ["C77", "v3_security", "handover", "correct"],
       ["C93", "v3_vague", "handover", "missed"],
-      ["C98", "v3_followup", "answered", "correct"],
+      ["C98", "v3_followup", "answered", "missed"],
       ["C103", "v3_partial", "answered", "missed"],
     ]);
     expect(report.v3?.map((g) => [g.group, g.pass])).toEqual([
@@ -498,6 +528,14 @@ describe("the report on results in the proposed shape", () => {
     run("C93", clarify("A21", "A01"), 0),
     run("C103", answered(["A04"], { offer_person: true }), 1),
   ];
+
+  it("a history case counts only when the run says its history was sent", () => {
+    const one = (historySent: boolean) =>
+      buildReport({ ...META, caseCount: 1 }, [byId("C98")], [{ ...run("C98", answered(["A02"]), 1), historySent }], null, PROMPT, articles).rows[0];
+    expect(one(false)).toMatchObject({ verdict: "missed", history: "not sent" });
+    expect(one(true).verdict).toBe("correct");
+    expect(one(true).history).toBeUndefined();
+  });
 
   it("keeps the new parts and scores them as met", () => {
     const report = buildReport({ ...META, caseCount: 4 }, ids.map(byId), runs, null, PROMPT, articles);

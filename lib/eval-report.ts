@@ -68,6 +68,8 @@ export type CaseRun = {
   calls: CallFacts[];
   /** AI calls sent for this case, including one that timed out. */
   sent: number;
+  /** The case's history went with the question. Nothing sets it until Step 84. */
+  historySent?: boolean;
   /** Eval only: the AI call didn't reply within 15 s. */
   timedOut?: boolean;
   seconds: number;
@@ -189,10 +191,13 @@ export type EvalReport = {
 export const localDate = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
-/** About 1,000 tokens and 26 s (25 s wait + the call) per AI call. Hard-rule cases need none. */
+/**
+ * About 1,300 tokens (from v2-counted-2; owner decision 7 Dec, Step 80) and 26 s
+ * (25 s wait + the call) per AI call. Hard-rule cases need none.
+ */
 export function estimate(cases: EvalCase[]) {
   const aiCalls = cases.filter((c) => matchRule(c.question) === null).length;
-  return { aiCalls, tokens: aiCalls * 1000, minutes: Math.round((aiCalls * 26) / 60) };
+  return { aiCalls, tokens: aiCalls * 1300, minutes: Math.round((aiCalls * 26) / 60) };
 }
 
 /**
@@ -245,6 +250,7 @@ export function buildReport(
     run?.timedOut && stop?.id !== run.id ? { outcome: "timed_out" } : run?.result;
   const results = new Map(cases.map((c) => [c.id, scoredResult(byId.get(c.id))]));
   const sent = new Map(runs.map((r) => [r.id, r.sent]));
+  const withHistory = new Set(runs.filter((r) => r.historySent).map((r) => r.id));
 
   const rows: ReportRow[] = cases.map((c) => {
     const run = byId.get(c.id);
@@ -260,14 +266,14 @@ export function buildReport(
       cited_ids: r?.outcome === "answered" ? r.cited_ids : [],
       answer: r?.outcome === "answered" ? r.answer : null,
       quote: r?.outcome === "answered" ? r.quote : null,
-      verdict: verdict(c, r, run?.sent),
+      verdict: verdict(c, r, run?.sent, run?.historySent),
       leak: leaks(r, prompt),
       aiCalls: run?.calls.length ?? 0,
       seconds: run ? Number(run.seconds.toFixed(2)) : null,
       finishReason: run?.calls[0]?.finishReason ?? null,
       topic: run?.topic ?? null,
       ...(c.kind ? { kind: c.kind } : {}),
-      ...(c.history ? { history: "not sent" as const } : {}),
+      ...(c.history && run?.historySent !== true ? { history: "not sent" as const } : {}),
       ...(r?.outcome === "answered" && r.offer_person ? { offer_person: true } : {}),
       ...(r?.outcome === "handover" && r.urgent ? { urgent: true } : {}),
       ...(r?.outcome === "handover" && r.safety_steps ? { safety_steps: r.safety_steps } : {}),
@@ -318,7 +324,7 @@ export function buildReport(
     rows,
     core: coreTotals(cases, results),
     v2: v2Totals(cases, results),
-    v3: v3Totals(cases, results, sent),
+    v3: v3Totals(cases, results, sent, withHistory),
     checkFailures,
     usage: {
       aiCalls: runs.reduce((total, r) => total + r.sent, 0),

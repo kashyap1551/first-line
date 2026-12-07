@@ -219,3 +219,30 @@ describe("billing page wording, exactly as approved", () => {
     expect(unverifiedLine(s)).toBe("€0.00 of this bill (–) is for chats nobody confirmed.");
   });
 });
+
+// Step 80: busy and passed-on off-topic tickets are handovers, never billed.
+describe("billing: the two Step 80 ticket reasons", () => {
+  // By hand: 1 resolved + 2 handovers. Rate 1 of 3 = 33%. Bill 1 × 50 = 50 cents.
+  const s = billingSummary(
+    [
+      ev({ ...answer, feedback: "yes" }),
+      ev({ outcome: "handover", reason: "ai_unavailable", summary: "s" }),
+      ev({ outcome: "handover", reason: "off_topic_passed", summary: "s" }),
+    ],
+    NOW,
+    50,
+  );
+
+  it("are counted as handed over, not as not counted or off-topic", () => {
+    expect(s.handedOver).toBe(2);
+    expect(s.notCounted).toBe(0);
+    expect(s.offTopic).toBe(0);
+    expect(s.byReason).toEqual({ ai_unavailable: 1, off_topic_passed: 1 });
+  });
+
+  it("are not billed", () => {
+    expect(s.firstLineBillCents).toBe(50);
+    expect(s.marketBillCents).toBe(50);
+    expect(s.resolutionRate).toBe(33);
+  });
+});

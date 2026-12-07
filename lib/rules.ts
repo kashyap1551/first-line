@@ -59,6 +59,14 @@ const RULES: { rule: HardRule; test: (question: string) => boolean }[] = [
         "steal(?:s|ing)?",
         "stole",
         "stolen",
+        // Step 80 (owner decision 7 Dec): exactly these forms.
+        `logged${_}in`,
+        `logged${_}into`,
+        `login${_}from`,
+        `not${_}me`,
+        `unknown${_}device`,
+        "unauthorised",
+        "unauthorized",
       ).test(q),
   },
   {
@@ -70,6 +78,11 @@ const RULES: { rule: HardRule; test: (question: string) => boolean }[] = [
         "agents?",
         `(?:speak|speaks|speaking|spoke|spoken)${_}to${_}someone`,
         `(?:talk|talks|talked|talking)${_}to${_}someone`,
+        // Step 80 (owner decision 7 Dec): exactly these forms.
+        "manager",
+        "supervisor",
+        "escalate",
+        "complaint",
       ).test(q),
   },
   {
@@ -83,6 +96,10 @@ const RULES: { rule: HardRule; test: (question: string) => boolean }[] = [
         "gdpr",
         `personal${_}data${_}you${_}hold`,
         `my${_}data${_}requests?`,
+        // Step 80 (owner decision 7 Dec): exactly these forms.
+        `delete${_}my${_}personal${_}data`,
+        `delete${_}my${_}data`,
+        `what${_}data${_}do${_}you${_}have`,
       ).test(q),
   },
   {

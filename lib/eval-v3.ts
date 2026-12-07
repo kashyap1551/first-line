@@ -166,19 +166,22 @@ const CHECKS: Record<V3Group, (list: Scored[]) => V3Check[]> = {
 
 /**
  * Each version 3 group in the run against its bar, in report order. null when the
- * run has none. `aiCalls` holds the AI calls sent per case.
+ * run has none. `aiCalls` holds the AI calls sent per case, `historySent` the
+ * cases whose history went with the question.
  */
 export function v3Totals(
   cases: EvalCase[],
   results: Map<string, EvalResult | undefined>,
   aiCalls: Map<string, number>,
+  historySent: Set<string> = new Set(),
 ): V3GroupTotals[] | null {
   const totals = V3_GROUPS.flatMap((group) => {
     const list: Scored[] = cases
       .filter((c) => c.group === group)
       .map((c) => {
         const r = results.get(c.id);
-        return { c, r, v: verdict(c, r, aiCalls.get(c.id)), calls: aiCalls.get(c.id) ?? 0 };
+        const v = verdict(c, r, aiCalls.get(c.id), historySent.has(c.id));
+        return { c, r, v, calls: aiCalls.get(c.id) ?? 0 };
       });
     if (list.length === 0) return [];
     const checks = CHECKS[group](list);

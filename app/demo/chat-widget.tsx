@@ -14,6 +14,7 @@ import {
   addEvent,
   capReached,
   eventFromResponse,
+  passToTeam,
   questionsLeft,
   setFeedback,
   type ChatEvent,
@@ -56,14 +57,24 @@ function Bubble({ from, children }: { from: "customer" | "bot"; children: React.
 function BotMessage({
   reply,
   onFeedback,
+  onPass,
 }: {
   reply: BotReply;
   onFeedback: (feedback: "yes" | "no") => void;
+  onPass: () => void;
 }) {
   return (
     <>
       <Bubble from="bot">
         <p className="whitespace-pre-wrap">{reply.text}</p>
+        {reply.steps && (
+          <ul className="mt-2 list-disc pl-5">
+            {reply.steps.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ul>
+        )}
+        {reply.after && <p className="mt-2">{reply.after}</p>}
         {reply.evidence && (
           <div className="mt-3">
             <p className="text-xs font-semibold text-zinc-600">{reply.evidence.label}</p>
@@ -118,6 +129,15 @@ function BotMessage({
             )}
           </div>
         )}
+        {reply.passButton && (
+          <button
+            type="button"
+            onClick={onPass}
+            className="mt-3 rounded-full border border-zinc-300 px-3 py-1 text-sm hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-indigo-600"
+          >
+            {reply.passButton}
+          </button>
+        )}
         <DemoNote>{reply.note}</DemoNote>
       </Bubble>
       {reply.followUp && (
@@ -168,7 +188,7 @@ export function ChatWidget({ titles }: { titles: Record<string, string> }) {
       });
       body = await response.json().catch(() => null);
     } catch {
-      body = null; // shown as "busy"
+      body = null; // shown as "busy", and passed to the team
     }
     const event = eventFromResponse(newId(), new Date().toISOString(), question, body);
     store.save(addEvent(store.load(), event));
@@ -218,6 +238,7 @@ export function ChatWidget({ titles }: { titles: Record<string, string> }) {
               <BotMessage
                 reply={replyFor(event, titles)}
                 onFeedback={(fb) => store.save(setFeedback(store.load(), event.id, fb))}
+                onPass={() => store.save(passToTeam(store.load(), event.id))}
               />
             </div>
           ))}
