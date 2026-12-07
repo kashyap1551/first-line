@@ -44,15 +44,13 @@ export type EvalCase = {
 
 /**
  * PROPOSED result shape for version 3 (Step 79b). A type only. The product returns
- * the urgent handover parts since Step 80; the rest it does not produce yet.
- * Everything the product returns today already fits.
+ * the urgent handover parts since Step 80 and "smalltalk" since Step 81; the rest
+ * it does not produce yet. Everything the product returns today already fits.
  */
 export type ProposedResult =
   | Exclude<AnswerResult, { outcome: "answered" }>
   /** offer_person: the answer covers part of the question; a person is offered for the rest. */
   | (Extract<AnswerResult, { outcome: "answered" }> & { offer_person?: boolean })
-  /** A short reply from code. No AI call, no ticket. */
-  | { outcome: "smalltalk"; message: string }
   /** "Did you mean", from code: up to 3 article ids. No AI call, no ticket. */
   | { outcome: "clarify"; article_ids: string[] };
 

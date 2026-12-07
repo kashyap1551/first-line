@@ -84,6 +84,14 @@ describe("never logs what a visitor types", () => {
     expectMarkerNeverLogged();
   });
 
+  it("never logs what a visitor types: small talk answered by code", async () => {
+    const { status, json } = await post("hello there");
+    expect(fakeGroq).not.toHaveBeenCalled();
+    expect(status).toBe(200);
+    expect(json.outcome).toBe("smalltalk");
+    expect(consoleCalls).toEqual([]);
+  });
+
   it("never logs what a visitor types: hard-rule handover", async () => {
     const { status, json } = await post(REFUND);
     expect(fakeGroq).not.toHaveBeenCalled();

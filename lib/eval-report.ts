@@ -18,7 +18,7 @@ import {
 } from "./eval-score";
 import { checksText, v3Totals, type V3GroupTotals } from "./eval-v3";
 import { nearMiss, specialCharacters, visible, type NearMissLabel } from "./near-miss";
-import { matchRule } from "./rules";
+import { needsAi } from "./smalltalk";
 
 // Builds the eval report (Markdown and JSON) from a finished or stopped run.
 // Plain functions; scripts/eval-runner.ts does the waiting, calling and writing.
@@ -193,10 +193,10 @@ export const localDate = (d: Date) =>
 
 /**
  * About 1,300 tokens (from v2-counted-2; owner decision 7 Dec, Step 80) and 26 s
- * (25 s wait + the call) per AI call. Hard-rule cases need none.
+ * (25 s wait + the call) per AI call. Hard-rule and small-talk cases need none.
  */
 export function estimate(cases: EvalCase[]) {
-  const aiCalls = cases.filter((c) => matchRule(c.question) === null).length;
+  const aiCalls = cases.filter((c) => needsAi(c.question)).length;
   return { aiCalls, tokens: aiCalls * 1300, minutes: Math.round((aiCalls * 26) / 60) };
 }
 

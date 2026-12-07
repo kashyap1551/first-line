@@ -62,6 +62,8 @@ export type ChatEvent = {
   cited_ids?: string[];
   quote?: string;
   summary?: string;
+  /** The reply to small talk (Step 81). */
+  message?: string;
   /** Security or lost two-factor access (Step 80). */
   urgent?: boolean;
   /** Article sentences shown with a security handover. */
@@ -78,6 +80,7 @@ const OUTCOMES = [
   "unavailable",
   "paused",
   "rejected",
+  "smalltalk",
 ] as const satisfies readonly Outcome[];
 
 // What /api/answer may send back. Anything else is treated like "unavailable".
@@ -96,6 +99,7 @@ const ResponseSchema = z.discriminatedUnion("outcome", [
     safety_steps: z.array(z.string()).optional(),
   }),
   z.object({ outcome: z.literal("declined") }),
+  z.object({ outcome: z.literal("smalltalk"), message: z.string() }),
   z.object({ outcome: z.literal("paused") }),
   z.object({ outcome: z.literal("unavailable") }),
   z.object({ outcome: z.literal("rejected") }),
@@ -111,6 +115,7 @@ const StoredEventSchema = z.object({
   cited_ids: z.array(z.string()).optional(),
   quote: z.string().optional(),
   summary: z.string().optional(),
+  message: z.string().optional(),
   urgent: z.boolean().optional(),
   safety_steps: z.array(z.string()).optional(),
   feedback: z.union([z.null(), z.literal("yes"), z.literal("no")]),
@@ -135,6 +140,7 @@ export function eventFromResponse(
   const r = parsed.data;
   if (r.outcome === "unavailable") return ticket("ai_unavailable");
   if (r.outcome === "paused") return ticket("ai_paused");
+  if (r.outcome === "smalltalk") return { ...base, outcome: "smalltalk", message: r.message };
   if (r.outcome === "answered") {
     return {
       ...base,
@@ -226,9 +232,9 @@ const sameLocalDay = (a: Date, b: Date) =>
   a.getMonth() === b.getMonth() &&
   a.getDate() === b.getDate();
 
-/** Questions sent on the local date of `now`, whatever their outcome. */
+/** Questions sent on the local date of `now`, whatever their outcome. Small talk is not a question. */
 export function questionsToday(events: ChatEvent[], now: Date): number {
-  return events.filter((e) => sameLocalDay(new Date(e.at), now)).length;
+  return events.filter((e) => e.outcome !== "smalltalk" && sameLocalDay(new Date(e.at), now)).length;
 }
 
 export function questionsLeft(events: ChatEvent[], now: Date): number {

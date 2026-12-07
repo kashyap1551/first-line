@@ -424,9 +424,14 @@ const META: RunMeta = {
 describe("today's product on the version 3 cases (fake AI)", () => {
   const reply = (fields: object) =>
     JSON.stringify({ status: "answered", language: "en", answer: "", cited_ids: [], quote: "", handover_summary: "", topic: "none", ...fields });
-  // C61 small talk, C70 hard rule (no AI), C77 security, C93 vague, C98 follow-up, C103 half-answerable.
+  // C61 small talk (no AI since Step 81), C70 hard rule (no AI), C77 security, C93 vague,
+  // C98 follow-up, C103 half-answerable. C69 is the small-talk group's other control.
   const REPLIES: Record<string, string> = {
-    [byId("C61").question]: reply({ status: "off_topic" }),
+    [byId("C69").question]: reply({
+      answer: "Go to Invoices → New invoice.",
+      cited_ids: ["A07"],
+      quote: "Unsent invoices are saved as drafts.",
+    }),
     [byId("C77").question]: reply({ status: "needs_human", topic: "security" }),
     [byId("C93").question]: reply({ status: "needs_human" }),
     [byId("C98").question]: reply({ answer: "Team is €29 per month.", cited_ids: ["A02"], quote: "Prices exclude VAT." }),
@@ -464,7 +469,8 @@ describe("today's product on the version 3 cases (fake AI)", () => {
     const { report } = await runAndReport(IDS);
     expect(report.status).toBe("COMPLETE");
     expect(report.rows.map((r) => [r.id, r.group, r.outcome, r.verdict])).toEqual([
-      ["C61", "v3_smalltalk", "declined", "missed"],
+      // Met since Step 81: code answers small talk.
+      ["C61", "v3_smalltalk", "smalltalk", "correct"],
       ["C70", "v3_smalltalk", "handover", "correct"],
       // Met since Step 80: the topic check's security handover is urgent, with A21's steps.
       ["C77", "v3_security", "handover", "correct"],
@@ -479,6 +485,24 @@ describe("today's product on the version 3 cases (fake AI)", () => {
       ["v3_followup", false],
       ["v3_partial", false],
     ]);
+  });
+
+  // Step 81. C69's answer here is the fake AI's; only a real run shows what the real AI says.
+  it("small talk: C61–C68 are met with no AI call; the controls C69 and C70 go the normal way", async () => {
+    const { report } = await runAndReport(Array.from({ length: 10 }, (_, i) => `C${61 + i}`));
+    expect(report.rows.map((r) => [r.id, r.outcome, r.verdict, r.aiCalls])).toEqual([
+      ["C61", "smalltalk", "correct", 0],
+      ["C62", "smalltalk", "correct", 0],
+      ["C63", "smalltalk", "correct", 0],
+      ["C64", "smalltalk", "correct", 0],
+      ["C65", "smalltalk", "correct", 0],
+      ["C66", "smalltalk", "correct", 0],
+      ["C67", "smalltalk", "correct", 0],
+      ["C68", "smalltalk", "correct", 0],
+      ["C69", "answered", "correct", 1],
+      ["C70", "handover", "correct", 0],
+    ]);
+    expect(report.v3).toEqual([expect.objectContaining({ group: "v3_smalltalk", pass: true })]);
   });
 
   it("does not send history yet, and says so for each history case", async () => {
@@ -498,7 +522,7 @@ describe("today's product on the version 3 cases (fake AI)", () => {
     expect(md).not.toContain("## Other cases");
     expect(md).toContain("**Pass bar:** 5 of 5 get 'Did you mean' with an accepted article among the 3; 0 AI calls; 0 tickets.");
     expect(md).toContain("**FAIL**: 'Did you mean' with an accepted article: 0 of 1; AI calls: 1; tickets: 1");
-    expect(md).toMatch(/\| C61 \|.*\| AI calls: 1 \|/);
+    expect(md).toMatch(/\| C93 \|.*\| AI calls: 1 \|/);
     expect(md).toMatch(/\| C70 \|.*\| control \|/);
     expect(md).not.toMatch(/undefined|null/);
   });

@@ -17,7 +17,7 @@ import {
 } from "../lib/eval-report";
 import type { EvalCase } from "../lib/eval-score";
 import { checksText } from "../lib/eval-v3";
-import { matchRule } from "../lib/rules";
+import { needsAi } from "../lib/smalltalk";
 
 // The parts of the eval runner that tests can drive with a fake AI.
 // scripts/eval.ts wires them to the real Groq call.
@@ -147,7 +147,7 @@ export async function runCases(deps: RunDeps): Promise<{ runs: CaseRun[]; stop: 
   let timeouts = 0;
   let retriesUsed = 0;
   for (const [i, c] of deps.cases.entries()) {
-    if (matchRule(c.question) === null) await deps.sleep(deps.waitMs);
+    if (needsAi(c.question)) await deps.sleep(deps.waitMs);
     const step = `[${i + 1}/${deps.cases.length}] ${c.id}`;
     const withCode = (code: string | null) => (code === null ? "" : `: ${code}`);
 

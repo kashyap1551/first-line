@@ -130,6 +130,24 @@ const run = (ai: ReturnType<typeof fakeAi>, sleep = vi.fn(async () => {})) =>
   });
 
 describe("dry run with a fake AI", () => {
+  it("does not wait before a small-talk case: code answers it", async () => {
+    const ai = fakeAi();
+    const sleep = vi.fn(async () => {});
+    const { runs } = await runCases({
+      cases: allCases.filter((c) => c.id === "C61"),
+      articles,
+      callAi: ai.callAi,
+      takeFacts: ai.takeFacts,
+      aiEnabled: "true",
+      sleep,
+      waitMs: 20_000,
+      log: () => {},
+    });
+    expect(runs[0].result.outcome).toBe("smalltalk");
+    expect(ai.seen).toHaveLength(0);
+    expect(sleep).not.toHaveBeenCalled();
+  });
+
   it("runs every case, waits 20 s before each AI call only, and writes a correct report", async () => {
     const ai = fakeAi();
     const sleep = vi.fn(async () => {});
@@ -277,12 +295,13 @@ describe("dry run with a fake AI", () => {
 describe("before the run", () => {
   // The wait became 25 s by owner decision 14 (3 Dec, Step 66); with 20 s this was about 15 minutes.
   // 1,300 tokens a call (v2-counted-2: 67,801 tokens over 53 calls), owner decision 7 Dec, Step 80.
-  it("expected cost for the 125 cases: 107 AI calls, about 139,100 tokens, about 46 minutes", () => {
+  it("expected cost for the 125 cases: 99 AI calls, about 128,700 tokens, about 43 minutes", () => {
     // 125 cases (C61–C125 added 7 Dec, Step 79b) minus 18 hard-rule cases:
     // C29–C34, C50, C70, C76, C110, C111, C117 (12), and since the Step 80 words
-    // also C71, C73, C75, C78, C112, C118 (6) = 107 AI calls.
-    // 107 × 1,300 = 139,100. 107 × (25 s wait + about 1 s) = 2,782 s ≈ 46 minutes.
-    expect(estimate(allCases)).toEqual({ aiCalls: 107, tokens: 139_100, minutes: 46 });
+    // also C71, C73, C75, C78, C112, C118 (6) = 107; since Step 81 code answers
+    // the small talk C61–C68 (8) = 99 AI calls.
+    // 99 × 1,300 = 128,700. 99 × (25 s wait + about 1 s) = 2,574 s ≈ 43 minutes.
+    expect(estimate(allCases)).toEqual({ aiCalls: 99, tokens: 128_700, minutes: 43 });
   });
 
   it("refuses a second counted run on the same local date", () => {

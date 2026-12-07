@@ -65,7 +65,7 @@ const ALL_REASONS: Reason[] = [
   "off_topic_passed",
 ];
 const ALL_OUTCOMES: Outcome[] = [
-  "answered", "handover", "declined", "unavailable", "paused", "rejected",
+  "answered", "handover", "declined", "unavailable", "paused", "rejected", "smalltalk",
 ];
 
 const TITLES = { A04: "Payment methods for your Tallyfox subscription" };

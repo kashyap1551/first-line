@@ -5,6 +5,7 @@ import { buildUserMessage, PROMPT } from "./prompt";
 import { isValidQuote } from "./quote";
 import { matchingRules, matchRule } from "./rules";
 import { search } from "./search";
+import { smallTalk } from "./smalltalk";
 import { urgency } from "./urgent";
 
 export type AiRequest = { system: string; user: string; signal: AbortSignal };
@@ -91,6 +92,8 @@ export type AnswerResult =
       safety_steps?: string[];
     }
   | { outcome: "declined" }
+  /** A short reply from code (Step 81). No AI call, no ticket, no bill. */
+  | { outcome: "smalltalk"; message: string }
   | {
       outcome: "answered";
       answer: string;
@@ -173,13 +176,19 @@ export async function answerQuestion(
   const handover = (reason: HandoverReason, summary = question, topics: readonly string[] = []) =>
     ({ outcome: "handover", reason, summary, ...urgency(topics) }) as const;
 
+  const rules = matchingRules(question);
+
+  // a2) Small talk (Step 81). It needs no AI, so it comes before the kill switch:
+  // a greeting never becomes a ticket. A hard rule always wins.
+  const talk = rules.length === 0 ? smallTalk(question) : null;
+  if (talk !== null) return { outcome: "smalltalk", message: talk };
+
   // b) Kill switch.
   if (deps.aiEnabled !== "true") {
     return { outcome: "paused", message: "Demo paused" };
   }
 
   // c) Hard rules. The first match is the reason; every match counts for urgency.
-  const rules = matchingRules(question);
   if (rules.length > 0) return handover(rules[0], question, rules);
 
   // d) Top 3 articles.

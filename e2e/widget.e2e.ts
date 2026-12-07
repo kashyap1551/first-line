@@ -342,3 +342,29 @@ test("urgent handovers show what to do, and sit on top of the team inbox with an
   await page.clock.fastForward("02:00:00");
   await expect(cards.nth(2)).toContainText("Waiting 2 h");
 });
+
+test("a customer says Hi and gets the greeting from code: nothing for the team, nothing counted", async ({ page }) => {
+  const greeting = "Hi! I'm Tallyfox's help assistant. What can I help you with?";
+  const reply = page.waitForResponse("**/api/answer");
+  await ask(page, "Hi");
+  expect(await (await reply).json()).toEqual({ outcome: "smalltalk", message: greeting });
+  await expect(chatLog(page).getByText(greeting)).toBeVisible();
+  await expect(chatLog(page).getByText(HANDOVER_TEXT)).toHaveCount(0);
+  await expect(chatLog(page).getByRole("button")).toHaveCount(0);
+  await expect(questionsLeft(page, 20)).toBeVisible();
+
+  await page.reload();
+  await settled(page);
+  await expect(chatLog(page).getByText(greeting)).toBeVisible();
+  await expect(questionsLeft(page, 20)).toBeVisible();
+
+  await page.goto("/team");
+  await settled(page);
+  await expect(page.getByText(/^No handovers yet\./)).toBeVisible();
+
+  await page.goto("/team/billing");
+  await settled(page);
+  for (const tile of ["Resolved (billed)", "Unconfirmed (silent)", "Handed over", "Off-topic", "Not counted"]) {
+    await expect(billingTile(page, tile)).toHaveText("0");
+  }
+});

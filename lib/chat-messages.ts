@@ -101,6 +101,8 @@ const OUTCOME_NOTES: Record<Outcome, string> = {
   paused: "The demo's kill switch is on, so no AI was used.",
   rejected:
     "The question was empty or longer than 500 characters, so it wasn't sent to the AI.",
+  // DRAFT (Step 81): not yet approved.
+  smalltalk: "Small talk: code replied, no AI used. Not counted or billed.",
 };
 
 const YES_NOTE =
@@ -200,6 +202,8 @@ export function replyFor(
       };
     case "declined":
       return { text: WORDING.declined, passButton: UI.passToTeam, note };
+    case "smalltalk":
+      return { text: event.message ?? "", note };
     case "paused":
       return { text: WORDING.paused, note };
     case "rejected":

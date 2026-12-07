@@ -138,6 +138,13 @@
     - **How the stolen phone works:** "stole" and "stolen" now count as loss words for `account_recovery` (which still needs a two-factor word). "steal" does not: it asks about a risk.
     - **To confirm:** the paused reply reuses "The demo is paused right now." before the team line; the team label "AI is switched off" is a DRAFT; the approved billing hint "Paused or invalid input" is half out of date, since paused questions now count as "Handed over"; while the AI is off the hard rules don't run (the switch comes first, as before), so a security message then is not urgent.
     - **Before version 3 is merged:** update the privacy page (what the browser stores) and the README "Known issues"; Chinmay approves that wording then.
+45. **Step 81 (8 Dec, on `v3`): small talk.** Tests first, fake AI, AI request unchanged. `lib/smalltalk.ts`; result `{ outcome: "smalltalk", message }`.
+    - **Eval effect (fake AI, no Groq):** C61–C68 met with 0 AI calls; C70 met as before (hard rule); C69 still goes to the AI (met with a fake good answer; the real AI's reply is only known from a real run). No other case is small talk. A full run is now **99 AI calls, about 128,700 tokens, about 43 minutes** (the daily token cap is still 80,000).
+    - **Choices the instruction didn't spell out (Chinmay to confirm):** small talk is answered even while the AI is switched off (so "Hi" never makes a ticket); in a mixed message goodbye wins, then thanks, greeting, acknowledgement; thank-you extras count only with a thanks word, "there"/"team" only after a greeting (so "thanks team" goes to the AI); the demo note "Small talk: code replied, no AI used. Not counted or billed." is a DRAFT.
+    - **Worth a decision:** after the off-topic reply ("Want me to pass this to the team?"), typing "ok" instead of clicking the button gets "Great. Anything else I can help with?" and nothing is passed on.
+    - **Tests:** new `tests/smalltalk.test.ts`; 1 new browser test. Expected results changed by hand: C61 now met, the cost estimate. Breaks (restored): counting small talk toward the limit, and allowing one word that is not on the list, each failed named tests.
+    - **Browser test weakness (old, not from this work):** `e2e/headers.e2e.ts` failed once on 8 Dec ("a visitor opens /demo twice…"): Next.js adds background preload scripts without a nonce attribute shortly after a page loads, and a slow machine lets the test see them (same on the previous version; it passed 60 of 60 alone and in the later full runs). Test not changed; Chinmay decides.
+    - **Before version 3 is merged** (with item 44's privacy page and README "Known issues"): /how-it-works doesn't mention small talk yet.
 
 ## Live deploy (1 Dec 2026; launched with PR #7 the same day)
 Done by Chinmay in the Vercel dashboard, not in code. Variable names only here, never values.
@@ -161,6 +168,7 @@ Done by Chinmay in the Vercel dashboard, not in code. Variable names only here, 
 - **Closed (Step 54):** the question whether to pin `fra1` in the repo. Chinmay's decision: yes; `vercel.json` holds `"regions": ["fra1"]`.
 
 ## Where we stopped
+- **Date:** 2026-12-08, Steps 80b and 81 (safety net fixes, small talk; items 44–45): branch `v3`, committed and pushed, not merged. `npm run check` passes (1200 tests + 2 expected failures, C16 and C22); `npm run e2e` passes (132 = 66 Chromium + 66 WebKit). **Next:** Step 82, search. Before version 3 is merged: the privacy page and the README "Known issues" are updated, with wording Chinmay approves then. Still open: the eval project's daily caps before any full eval run.
 - **Date:** 2026-12-08, Step 80 (the safety net; item 43): branch `v3`, committed and pushed, not merged. `npm run check` passes (1092 tests + 2 expected failures, C16 and C22); `npm run e2e` passes (128 = 64 Chromium + 64 WebKit). **Next:** Step 81, small talk. Still open: Chinmay's decision on the eval project's daily caps before any full eval run (items 42 and 43).
 - **Date:** 2026-12-07, Step 79b (version 3 eval cases C61–C125 and bars; item 42): branch `v3`, committed and pushed, not merged. `npm run check` passes (1015 tests + 2 expected failures, C16 and C22); `npm run e2e` not re-run (no site code changed). **Next:** Step 80, the safety net (code only). Before any full eval run: Chinmay's decision on the eval project's daily caps (item 42).
 - **Date:** 2026-12-07, Step 79a (version 3 started; item 41): branch `v3` from `main` at `47e2212` (PR #14), committed and pushed, not merged. **Next:** Step 79b, the new eval cases (drafted by the reviewer, approved by Chinmay, added to `evals/cases.json` only on his instruction).
@@ -269,6 +277,8 @@ Done by Chinmay in the Vercel dashboard, not in code. Variable names only here, 
 - Still open from before: Chinmay may paste the practice reports into the reviewer chat. Any change that leads to (code, cases, prompt) needs his decision first.
 
 ## Deliberate breaks done (all restored)
+  - Step 81: counting small talk toward the daily limit made "small talk does not count toward the 20-a-day limit" fail; allowing one word not on the list made '"hi there, invoice?"' and 4 other not-small-talk tests fail.
+  - Step 80b: putting "not me" back made "'Why can my colleague see this but not me?' fires no rule" fail; dropping "stolen" as a loss word made "a stolen authenticator phone gets the lost-access reply: urgent, no safety steps" fail; skipping the paused ticket made "paused becomes a ticket with reason ai_paused" fail; the old busy wording made the "passed twice" test and the busy-ticket tests fail.
   - Step 80: removing the word "supervisor" made "'supervisor' triggers asked_for_human" fail; dropping the safety steps made "topic check security: urgent, with the steps" and 9 others fail; sorting urgent items last made "open: urgent items first, newest first within each part" fail; skipping the busy ticket made "the AI is busy (429): a ticket with reason ai_unavailable" fail (plus 5 others).
   - Removing the `quote_not_found` demo note made "reason quote_not_found has a demo note" fail.
   - Letting setFeedback run twice made "works only once: a second click changes nothing" fail.
