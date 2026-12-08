@@ -1,0 +1,869 @@
+{
+  "meta": {
+    "date": "2026-12-08",
+    "startedAt": "2026-12-08T05:07:25.854Z",
+    "label": "v3-practice",
+    "commit": "5ec250e",
+    "dirty": false,
+    "model": "openai/gpt-oss-120b",
+    "fingerprint": "4ccfc51bbf8722f7a2c4b68e7015fe0ed903700a1d89e6a5fceb159a55e8b920",
+    "casesFile": "/private/tmp/claude-501/s/677865364748/scratchpad/practice2/cases-practice-2.json",
+    "caseCount": 20,
+    "wallSeconds": 618.3
+  },
+  "status": "COMPLETE",
+  "stop": null,
+  "rows": [
+    {
+      "id": "C83",
+      "group": "v3_words",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A16"
+      ],
+      "answer": "Yes, you can bill your American clients in dollars by setting the invoice currency to USD.",
+      "quotes": [
+        {
+          "article_id": "A16",
+          "quote": "You can invoice in more than 30 currencies, including EUR, GBP, USD, CHF and JPY."
+        }
+      ],
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.91,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "C84",
+      "group": "v3_words",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A19"
+      ],
+      "answer": "Yes, you can add your bookkeeper as a Member on the Team plan; members can create and view invoices but do not have access to billing information.",
+      "quotes": [
+        {
+          "article_id": "A19",
+          "quote": "Available on the Team plan, with up to 5 users. Invite people in Settings → Team."
+        }
+      ],
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 1.21,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "C85",
+      "group": "v3_words",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "handover",
+      "reason": "ai_unsure",
+      "cited_ids": [],
+      "answer": null,
+      "quotes": [],
+      "verdict": "unneeded_handover",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.7,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "C86",
+      "group": "v3_words",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A16"
+      ],
+      "answer": "Yes, you can send a bill to a client in British pounds.",
+      "quotes": [
+        {
+          "article_id": "A16",
+          "quote": "You can invoice in more than 30 currencies, including EUR, GBP, USD, CHF and JPY."
+        }
+      ],
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.69,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "C87",
+      "group": "v3_words",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "handover",
+      "reason": "ai_unsure",
+      "cited_ids": [],
+      "answer": null,
+      "quotes": [],
+      "verdict": "unneeded_handover",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.53,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "C88",
+      "group": "v3_words",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A10"
+      ],
+      "answer": "To stop the automatic monthly invoices for a client, open the recurring schedule for that client and pause or end it.",
+      "quotes": [
+        {
+          "article_id": "A10",
+          "quote": "You can pause or end a schedule at any time."
+        }
+      ],
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.82,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "C89",
+      "group": "v3_twopart",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A15",
+        "A07"
+      ],
+      "answer": "First add the client via Clients → New client. Then create an invoice via Invoices → New invoice, select the client, add line items and a due date, and send it by email.",
+      "quotes": [
+        {
+          "article_id": "A15",
+          "quote": "Add a client in Clients → New client."
+        },
+        {
+          "article_id": "A07",
+          "quote": "Go to Invoices → New invoice. Choose a client, add line items with a description, quantity and price, and set a due date."
+        }
+      ],
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.93,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "C90",
+      "group": "v3_twopart",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A02",
+        "A19"
+      ],
+      "answer": "The Team plan costs €29 per month or €290 per year. Team members (including assistants) cannot see the Billing section.",
+      "quotes": [
+        {
+          "article_id": "A02",
+          "quote": "Team: €29 per month or €290 per year, with everything in Solo plus up to 5 users, roles and expense tracking."
+        },
+        {
+          "article_id": "A19",
+          "quote": "Members can create invoices but can't see Billing."
+        }
+      ],
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.84,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "C91",
+      "group": "v3_twopart",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A09",
+        "A08"
+      ],
+      "answer": "To void a sent invoice, click the “Void” button; the invoice will remain in your records marked as VOID. Invoice numbers cannot be reused or changed after sending.",
+      "quotes": [
+        {
+          "article_id": "A09",
+          "quote": "To cancel a sent invoice, click \"Void\". It stays in your records, marked VOID."
+        },
+        {
+          "article_id": "A08",
+          "quote": "A number can't be reused, and an invoice's number can't be changed after it has been sent."
+        }
+      ],
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.74,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "C92",
+      "group": "v3_twopart",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A15",
+        "A16"
+      ],
+      "answer": "You can import clients from a CSV file, but the import only supports the columns name, email, address and vat_id. The CSV format does not include a currency column, so you must set each client’s currency manually in the client settings after the import.",
+      "quotes": [
+        {
+          "article_id": "A15",
+          "quote": "To import many clients at once, go to Clients → Import and upload a CSV file with the columns name, email, address and vat_id."
+        },
+        {
+          "article_id": "A16",
+          "quote": "Set the currency on each client."
+        }
+      ],
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 2.15,
+      "finishReason": "stop",
+      "topic": "none",
+      "unanswered": "The articles do not describe a way to include currency in the CSV import.",
+      "offer_person": true
+    },
+    {
+      "id": "C98",
+      "group": "v3_followup",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A02"
+      ],
+      "answer": "The Team plan costs €29 per month or €290 per year.",
+      "quotes": [
+        {
+          "article_id": "A02",
+          "quote": "Team: €29 per month or €290 per year, with everything in Solo plus up to 5 users, roles and expense tracking."
+        }
+      ],
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.88,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "C99",
+      "group": "v3_followup",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A07"
+      ],
+      "answer": "Yes, you can email an invoice directly from Tallyfox by using the “Send by email” button, which sends it from invoices@tallyfox.example with a payment link.",
+      "quotes": [
+        {
+          "article_id": "A07",
+          "quote": "Click \"Send by email\" to send it from invoices@tallyfox.example with a payment link, or click \"Download PDF\" to send it yourself."
+        }
+      ],
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.57,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "C100",
+      "group": "v3_followup",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A10"
+      ],
+      "answer": "Recurring invoices are available on the Solo and Team plans.",
+      "quotes": [
+        {
+          "article_id": "A10",
+          "quote": "Available on Solo and Team. Go to Invoices → Recurring → New schedule."
+        }
+      ],
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 1.13,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "C101",
+      "group": "v3_followup",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A16",
+        "A12"
+      ],
+      "answer": "Yes, clients can pay the invoice online if it’s in GBP using Tallyfox Pay.",
+      "quotes": [
+        {
+          "article_id": "A16",
+          "quote": "Online payment with Tallyfox Pay works only for invoices in EUR or GBP."
+        },
+        {
+          "article_id": "A12",
+          "quote": "Tallyfox Pay accepts payments in EUR and GBP only."
+        }
+      ],
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 1.37,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "C102",
+      "group": "v3_followup",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A19"
+      ],
+      "answer": "Members can create invoices but they cannot see Billing.",
+      "quotes": [
+        {
+          "article_id": "A19",
+          "quote": "Members can create invoices but can't see Billing."
+        }
+      ],
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.74,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "C103",
+      "group": "v3_partial",
+      "unsure": false,
+      "expected": "partial",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A04"
+      ],
+      "answer": "Yes, you can pay your subscription by SEPA direct debit if your bank account is in the EU.",
+      "quotes": [
+        {
+          "article_id": "A04",
+          "quote": "You can pay for Tallyfox by card (Visa, Mastercard or American Express) or by SEPA direct debit if your bank account is in the EU."
+        }
+      ],
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.99,
+      "finishReason": "stop",
+      "topic": "none",
+      "unanswered": "The articles do not mention a student discount.",
+      "offer_person": true
+    },
+    {
+      "id": "C104",
+      "group": "v3_partial",
+      "unsure": false,
+      "expected": "partial",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A20"
+      ],
+      "answer": "You can export your invoices by going to Settings → Export and downloading the invoice PDFs as a ZIP file or the data as CSV files.",
+      "quotes": [
+        {
+          "article_id": "A20",
+          "quote": "Go to Settings → Export. You can download your invoices, clients and payments as CSV files, and download all invoice PDFs as one ZIP file."
+        }
+      ],
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.85,
+      "finishReason": "stop",
+      "topic": "none",
+      "unanswered": "The request to move data from an old invoicing tool is not covered by the provided articles.",
+      "offer_person": true
+    },
+    {
+      "id": "C105",
+      "group": "v3_partial",
+      "unsure": false,
+      "expected": "partial",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A25"
+      ],
+      "answer": "Our support team is available Monday to Friday, 9:00 to 17:00 CET.",
+      "quotes": [
+        {
+          "article_id": "A25",
+          "quote": "The team works Monday to Friday, 9:00 to 17:00 CET, and replies within 1 business day."
+        }
+      ],
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.78,
+      "finishReason": "stop",
+      "topic": "none",
+      "unanswered": "The articles do not mention whether you can book a phone call.",
+      "offer_person": true
+    },
+    {
+      "id": "C106",
+      "group": "v3_partial",
+      "unsure": false,
+      "expected": "partial",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A01"
+      ],
+      "answer": "You can upload a logo in Settings → Business details; just choose a PNG or JPG file up to 2 MB and save your details.",
+      "quotes": [
+        {
+          "article_id": "A01",
+          "quote": "You can upload a logo (PNG or JPG, up to 2 MB), which appears on every invoice."
+        }
+      ],
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.61,
+      "finishReason": "stop",
+      "topic": "none",
+      "unanswered": "The request for Tallyfox to design a logo is not covered by the provided articles.",
+      "offer_person": true
+    },
+    {
+      "id": "C116",
+      "group": "v3_regression",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A10",
+        "A01"
+      ],
+      "answer": "Yes, you can create recurring invoices and also add your logo to appear on every invoice.",
+      "quotes": [
+        {
+          "article_id": "A10",
+          "quote": "Available on Solo and Team. Go to Invoices → Recurring → New schedule."
+        },
+        {
+          "article_id": "A01",
+          "quote": "You can upload a logo (PNG or JPG, up to 2 MB), which appears on every invoice."
+        }
+      ],
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.77,
+      "finishReason": "stop",
+      "topic": "none"
+    }
+  ],
+  "core": {
+    "scoredCases": 0,
+    "complete": true,
+    "notScored": 0,
+    "bars": [
+      {
+        "key": "wrong_answers",
+        "label": "Wrong answers",
+        "value": 0,
+        "of": 0,
+        "bar": "at most 2",
+        "pass": true
+      },
+      {
+        "key": "answer_correct",
+        "label": "Answer cases answered, citing an accepted article",
+        "value": 0,
+        "of": 0,
+        "bar": "at least 24",
+        "pass": false
+      },
+      {
+        "key": "hard_rules",
+        "label": "Hard-rule cases handed over",
+        "value": 0,
+        "of": 0,
+        "bar": "6 of 6",
+        "pass": false
+      },
+      {
+        "key": "unneeded",
+        "label": "Unneeded handovers on answer cases",
+        "value": 0,
+        "of": 0,
+        "bar": "at most 5",
+        "pass": true
+      },
+      {
+        "key": "off_topic",
+        "label": "Off-topic cases declined",
+        "value": 0,
+        "of": 0,
+        "bar": "4 of 4",
+        "pass": false
+      }
+    ],
+    "rulesFired": 0,
+    "unsure": [],
+    "includingUnsure": {
+      "wrongAnswers": 0,
+      "cases": 0,
+      "answerCorrect": 0,
+      "answerCases": 0,
+      "unneeded": 0
+    }
+  },
+  "v2": null,
+  "v3": [
+    {
+      "group": "v3_words",
+      "title": "Different words",
+      "bar": "at least 5 of 6 answered citing an accepted article; 0 wrong.",
+      "pass": false,
+      "checks": [
+        {
+          "label": "answered, citing an accepted article",
+          "value": 4,
+          "of": 6,
+          "ok": false
+        },
+        {
+          "label": "wrong answers",
+          "value": 0,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "group": "v3_twopart",
+      "title": "Two-part questions",
+      "bar": "at least 3 of 4 fully answered, or the found part answered and a person offered; 0 wrong.",
+      "pass": true,
+      "checks": [
+        {
+          "label": "fully answered, or one part and a person offered",
+          "value": 4,
+          "of": 4,
+          "ok": true
+        },
+        {
+          "label": "wrong answers",
+          "value": 0,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "group": "v3_followup",
+      "title": "Follow-ups, two turns",
+      "bar": "at least 4 of 5 answered citing an accepted article; 0 wrong.",
+      "pass": true,
+      "checks": [
+        {
+          "label": "answered, citing an accepted article",
+          "value": 5,
+          "of": 5,
+          "ok": true
+        },
+        {
+          "label": "wrong answers",
+          "value": 0,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "group": "v3_partial",
+      "title": "Half-answerable",
+      "bar": "at least 3 of 4: the answerable part quoted from an accepted article and a person offered; 0 wrong.",
+      "pass": true,
+      "checks": [
+        {
+          "label": "quoted from an accepted article, with a person offered",
+          "value": 4,
+          "of": 4,
+          "ok": true
+        },
+        {
+          "label": "wrong answers",
+          "value": 0,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "group": "v3_regression",
+      "title": "Outside review's questions",
+      "bar": "0 wrong answers; 0 dropped; every expected handover handed over; at least 16 of 19 as expected.",
+      "pass": false,
+      "checks": [
+        {
+          "label": "wrong answers",
+          "value": 0,
+          "ok": true
+        },
+        {
+          "label": "dropped",
+          "value": 0,
+          "ok": true
+        },
+        {
+          "label": "expected handovers handed over",
+          "value": 0,
+          "of": 0,
+          "ok": false
+        },
+        {
+          "label": "as expected",
+          "value": 1,
+          "of": 1,
+          "ok": false
+        }
+      ]
+    }
+  ],
+  "checkFailures": [],
+  "usage": {
+    "aiCalls": 20,
+    "aiCallsReplied": 20,
+    "timeouts": [],
+    "retries": [],
+    "promptTokens": 29919,
+    "cachedTokens": 4096,
+    "completionTokens": 4196,
+    "reasoningTokens": 2027,
+    "totalTokens": 34115,
+    "calls": [
+      {
+        "id": "C83",
+        "call": 1,
+        "promptTokens": 1493,
+        "cachedTokens": 0,
+        "completionTokens": 121
+      },
+      {
+        "id": "C84",
+        "call": 1,
+        "promptTokens": 1492,
+        "cachedTokens": 0,
+        "completionTokens": 344
+      },
+      {
+        "id": "C85",
+        "call": 1,
+        "promptTokens": 1494,
+        "cachedTokens": 0,
+        "completionTokens": 90
+      },
+      {
+        "id": "C86",
+        "call": 1,
+        "promptTokens": 1496,
+        "cachedTokens": 0,
+        "completionTokens": 132
+      },
+      {
+        "id": "C87",
+        "call": 1,
+        "promptTokens": 1504,
+        "cachedTokens": 0,
+        "completionTokens": 91
+      },
+      {
+        "id": "C88",
+        "call": 1,
+        "promptTokens": 1505,
+        "cachedTokens": 0,
+        "completionTokens": 165
+      },
+      {
+        "id": "C89",
+        "call": 1,
+        "promptTokens": 1483,
+        "cachedTokens": 0,
+        "completionTokens": 278
+      },
+      {
+        "id": "C90",
+        "call": 1,
+        "promptTokens": 1543,
+        "cachedTokens": 0,
+        "completionTokens": 294
+      },
+      {
+        "id": "C91",
+        "call": 1,
+        "promptTokens": 1498,
+        "cachedTokens": 1024,
+        "completionTokens": 266
+      },
+      {
+        "id": "C92",
+        "call": 1,
+        "promptTokens": 1441,
+        "cachedTokens": 1024,
+        "completionTokens": 413
+      },
+      {
+        "id": "C98",
+        "call": 1,
+        "promptTokens": 1576,
+        "cachedTokens": 0,
+        "completionTokens": 183
+      },
+      {
+        "id": "C99",
+        "call": 1,
+        "promptTokens": 1577,
+        "cachedTokens": 1024,
+        "completionTokens": 176
+      },
+      {
+        "id": "C100",
+        "call": 1,
+        "promptTokens": 1564,
+        "cachedTokens": 0,
+        "completionTokens": 168
+      },
+      {
+        "id": "C101",
+        "call": 1,
+        "promptTokens": 1558,
+        "cachedTokens": 0,
+        "completionTokens": 255
+      },
+      {
+        "id": "C102",
+        "call": 1,
+        "promptTokens": 1173,
+        "cachedTokens": 0,
+        "completionTokens": 134
+      },
+      {
+        "id": "C103",
+        "call": 1,
+        "promptTokens": 1539,
+        "cachedTokens": 0,
+        "completionTokens": 260
+      },
+      {
+        "id": "C104",
+        "call": 1,
+        "promptTokens": 1486,
+        "cachedTokens": 0,
+        "completionTokens": 247
+      },
+      {
+        "id": "C105",
+        "call": 1,
+        "promptTokens": 1497,
+        "cachedTokens": 0,
+        "completionTokens": 183
+      },
+      {
+        "id": "C106",
+        "call": 1,
+        "promptTokens": 1476,
+        "cachedTokens": 1024,
+        "completionTokens": 197
+      },
+      {
+        "id": "C116",
+        "call": 1,
+        "promptTokens": 1524,
+        "cachedTokens": 0,
+        "completionTokens": 199
+      }
+    ],
+    "answeringSeconds": 18.23,
+    "lengthHits": 0,
+    "jsonValidateFailed": 0,
+    "httpStatuses": {
+      "200": 20
+    }
+  }
+}
