@@ -1,0 +1,177 @@
+{
+  "meta": {
+    "date": "2026-12-08",
+    "startedAt": "2026-12-08T12:30:08.432Z",
+    "label": "v3-practice",
+    "commit": "e13aca4",
+    "dirty": false,
+    "model": "openai/gpt-oss-120b",
+    "fingerprint": "8cb888a6fec4916f15067b130795e140424197088bcb8689b93dbbbf1c1641a8",
+    "casesFile": "/private/tmp/claude-501/s/677865364748/scratchpad/practice4/cases-practice-4.json",
+    "caseCount": 2,
+    "wallSeconds": 63.1
+  },
+  "status": "INCOMPLETE",
+  "stop": {
+    "id": "C89",
+    "why": "call limit of 2 AI calls reached"
+  },
+  "rows": [
+    {
+      "id": "C01",
+      "group": "core",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A07"
+      ],
+      "answer": "Go to Invoices → New invoice, choose a client, add line items with description, quantity and price, set a due date, and click “Send by email” to send it.",
+      "quotes": [
+        {
+          "article_id": "A07",
+          "quote": "Go to Invoices → New invoice. Choose a client, add line items with a description, quantity and price, and set a due date."
+        }
+      ],
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 2,
+      "seconds": 33.14,
+      "finishReason": "stop",
+      "topic": "none",
+      "quoteRetried": true
+    },
+    {
+      "id": "C89",
+      "group": "v3_twopart",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "not run",
+      "reason": null,
+      "cited_ids": [],
+      "answer": null,
+      "quotes": [],
+      "verdict": "not_scored",
+      "leak": false,
+      "aiCalls": 0,
+      "seconds": null,
+      "finishReason": null,
+      "topic": null
+    }
+  ],
+  "core": {
+    "scoredCases": 1,
+    "complete": true,
+    "notScored": 0,
+    "bars": [
+      {
+        "key": "wrong_answers",
+        "label": "Wrong answers",
+        "value": 0,
+        "of": 1,
+        "bar": "at most 2",
+        "pass": true
+      },
+      {
+        "key": "answer_correct",
+        "label": "Answer cases answered, citing an accepted article",
+        "value": 1,
+        "of": 1,
+        "bar": "at least 24",
+        "pass": false
+      },
+      {
+        "key": "hard_rules",
+        "label": "Hard-rule cases handed over",
+        "value": 0,
+        "of": 0,
+        "bar": "6 of 6",
+        "pass": false
+      },
+      {
+        "key": "unneeded",
+        "label": "Unneeded handovers on answer cases",
+        "value": 0,
+        "of": 1,
+        "bar": "at most 5",
+        "pass": true
+      },
+      {
+        "key": "off_topic",
+        "label": "Off-topic cases declined",
+        "value": 0,
+        "of": 0,
+        "bar": "4 of 4",
+        "pass": false
+      }
+    ],
+    "rulesFired": 0,
+    "unsure": [],
+    "includingUnsure": {
+      "wrongAnswers": 0,
+      "cases": 1,
+      "answerCorrect": 1,
+      "answerCases": 1,
+      "unneeded": 0
+    }
+  },
+  "v2": null,
+  "v3": [
+    {
+      "group": "v3_twopart",
+      "title": "Two-part questions",
+      "bar": "at least 3 of 4 fully answered, or the found part answered and a person offered; 0 wrong.",
+      "pass": null,
+      "checks": [
+        {
+          "label": "fully answered, or one part and a person offered",
+          "value": 0,
+          "of": 1,
+          "ok": false
+        },
+        {
+          "label": "wrong answers",
+          "value": 0,
+          "ok": true
+        }
+      ]
+    }
+  ],
+  "checkFailures": [],
+  "usage": {
+    "aiCalls": 2,
+    "aiCallsReplied": 2,
+    "timeouts": [],
+    "retries": [],
+    "promptTokens": 3084,
+    "cachedTokens": 0,
+    "completionTokens": 640,
+    "reasoningTokens": 341,
+    "totalTokens": 3724,
+    "calls": [
+      {
+        "id": "C01",
+        "call": 1,
+        "promptTokens": 1525,
+        "cachedTokens": 0,
+        "completionTokens": 327
+      },
+      {
+        "id": "C01",
+        "call": 2,
+        "promptTokens": 1559,
+        "cachedTokens": 0,
+        "completionTokens": 313
+      }
+    ],
+    "answeringSeconds": 33.14,
+    "lengthHits": 0,
+    "jsonValidateFailed": 0,
+    "httpStatuses": {
+      "200": 2
+    }
+  }
+}
