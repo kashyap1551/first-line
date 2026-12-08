@@ -31,7 +31,7 @@ const TEAM_REASONS: Record<Reason, string> = {
   // Approved by Chinmay on 8 Dec (Step 81b).
   ai_paused: "AI is switched off",
   off_topic_passed: "Off-topic: customer asked to pass it on",
-  // DRAFT (Step 83): not yet approved.
+  // Both approved by Chinmay on 8 Dec (Step 83b).
   clarify_passed: "Short message: customer asked to pass it on",
   partial_passed: "Half answered: customer passed on the rest",
 };

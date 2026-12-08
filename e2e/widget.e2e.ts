@@ -507,6 +507,45 @@ test("a customer gets half answers, passes the rest on before and after Yes, and
   await expect(billCards(page).nth(1)).toContainText("€0.00");
 });
 
+// Step 83b: a typed yes takes a half answer's offer, and no note still says it can be billed.
+const REST_ASKED_NOTE = "You asked to pass the rest to the team, so this went to a person and won't be billed.";
+
+test("a customer types yes please to a half answer's offer: the rest is passed on and only the not-billed notes stay", async ({ page }) => {
+  const sent = countAnswerRequests(page);
+  const fake = await interceptAnswer(page, HALF_REPLY);
+  await askAndWait(page, "How do I cancel, and is there a student discount?", 19);
+  await expect(chatLog(page).getByText(/billed only if the customer clicks Yes/)).toBeVisible();
+
+  await ask(page, "yes please");
+  await expect(chatLog(page).getByText("yes please", { exact: true })).toBeVisible();
+  await expect(chatLog(page).getByText(HANDOVER_TEXT)).toBeVisible();
+  await expect(chatLog(page).getByText(REST_ASKED_NOTE)).toBeVisible();
+  await expect(chatLog(page).getByText(/billed only if the customer clicks Yes/)).toHaveCount(0);
+  await expect(chatLog(page).getByRole("button", { name: "Pass to the team", exact: true })).toHaveCount(0);
+  // The yes stayed in the browser: nothing sent, nothing counted.
+  expect(sent()).toBe(1);
+  await expect(questionsLeft(page, 19)).toBeVisible();
+
+  // Clicking Yes afterwards: its reply comes below what was typed, not above it.
+  await chatLog(page).getByRole("button", { name: "Yes, this solved it" }).click();
+  await expect(chatLog(page)).toContainText(/yes please[\s\S]*Great, glad that helped\./);
+  await fake.stop();
+
+  await page.reload();
+  await settled(page);
+  await expect(chatLog(page).getByText(REST_ASKED_NOTE)).toBeVisible();
+
+  await page.goto("/team");
+  await settled(page);
+  await expect(page.locator("main li").first()).toContainText("Half answered: customer passed on the rest");
+  await expect(page.locator("main li").first()).toContainText(HALF_REPLY.unanswered);
+
+  await page.goto("/team/billing");
+  await settled(page);
+  await expect(billingTile(page, "Resolved (billed)")).toHaveText("0");
+  await expect(billCards(page).nth(1)).toContainText("€0.00");
+});
+
 test("at the daily limit the title buttons are off, but passing on still works", async ({ page }) => {
   await ask(page, "invoices");
   await expect(chatLog(page).getByText(DID_YOU_MEAN)).toBeVisible();

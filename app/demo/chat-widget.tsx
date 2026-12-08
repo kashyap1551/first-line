@@ -80,6 +80,17 @@ function BotMessage({
   onPass: () => void;
   onPick: (title: string) => void;
 }) {
+  const passed = reply.passed && (
+    <>
+      {reply.passed.typed && <Bubble from="customer">{reply.passed.typed}</Bubble>}
+      <Bubble from="bot">
+        <p>{reply.passed.text}</p>
+        <DemoNote>{reply.passed.note}</DemoNote>
+      </Bubble>
+    </>
+  );
+  // A typed yes can only come before a click on Yes, so its messages go first.
+  const passedFirst = reply.passed?.typed !== undefined;
   return (
     <>
       <Bubble from="bot">
@@ -168,8 +179,9 @@ function BotMessage({
           </div>
         )}
         {reply.passButton && <PassButton label={reply.passButton} onClick={onPass} />}
-        <DemoNote>{reply.note}</DemoNote>
+        {reply.note && <DemoNote>{reply.note}</DemoNote>}
       </Bubble>
+      {passedFirst && passed}
       {reply.followUp?.typed && <Bubble from="customer">{reply.followUp.typed}</Bubble>}
       {reply.followUp && (
         <Bubble from="bot">
@@ -177,12 +189,7 @@ function BotMessage({
           <DemoNote>{reply.followUp.note}</DemoNote>
         </Bubble>
       )}
-      {reply.passed && (
-        <Bubble from="bot">
-          <p>{reply.passed.text}</p>
-          <DemoNote>{reply.passed.note}</DemoNote>
-        </Bubble>
-      )}
+      {!passedFirst && passed}
     </>
   );
 }
@@ -239,7 +246,7 @@ export function ChatWidget({ titles }: { titles: Record<string, string> }) {
     if (!sendable) return;
     const question = text.trim();
     setText("");
-    // A yes to the off-topic offer stays in the browser: nothing is sent or counted.
+    // A yes to an offer to pass it on stays in the browser: nothing is sent or counted.
     const accepted = yesToOffer(store.load(), question);
     if (accepted) {
       store.save(accepted);

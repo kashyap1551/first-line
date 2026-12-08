@@ -99,7 +99,7 @@ const REASON_NOTES: Record<Reason, string> = {
   off_topic_passed:
     "You clicked Pass to the team, so this went to a person and won't be billed.",
   clarify_passed: ASKED_NOTE,
-  // DRAFT (Step 83): not yet approved.
+  // Approved by Chinmay on 8 Dec (Step 83b).
   partial_passed: "You asked to pass the rest to the team, so this went to a person and won't be billed.",
 };
 
@@ -115,13 +115,13 @@ const OUTCOME_NOTES: Record<Outcome, string> = {
     "The question was empty or longer than 500 characters, so it wasn't sent to the AI.",
   // Approved by Chinmay on 8 Dec (Step 81b).
   smalltalk: "Small talk: code replied, no AI used. Not counted or billed.",
-  // DRAFT (Step 83): not yet approved.
+  // Approved by Chinmay on 8 Dec (Step 83b).
   clarify: "Short message: code replied, no AI used. Not counted or billed.",
 };
 
 const YES_NOTE =
   "You clicked Yes, so this counts as resolved: the only thing FirstLine bills.";
-// DRAFT (Step 83): not yet approved.
+// Approved by Chinmay on 8 Dec (Step 83b).
 const YES_PASSED_NOTE = "You clicked Yes, but this also went to a person, so nothing is billed.";
 
 export const CAP_REACHED = {
@@ -155,9 +155,10 @@ export type BotReply = {
   feedback?: { question: string; given: Feedback };
   /** A further bot message. `typed`: what the customer wrote just before it. */
   followUp?: { text: string; note: string; typed?: string };
-  /** The team line after the offer of a half answer was taken. */
-  passed?: { text: string; note: string };
-  note: string;
+  /** The team line after the offer of a half answer was taken. `typed`: the yes that took it. */
+  passed?: { text: string; note: string; typed?: string };
+  /** Missing on a half answer that was passed on: its note about billing would be wrong. */
+  note?: string;
 };
 
 /** What the customer sees for one question in the record. */
@@ -182,12 +183,17 @@ export function replyFor(
         })),
       },
       feedback: { question: WORDING.askFeedback, given: event.feedback },
-      note: demoNote("answered"),
+      // Passed on, it is never billed, so only the "won't be billed" note stays (Step 83b).
+      ...(passedOn ? {} : { note: demoNote("answered") }),
     };
     // After No, the whole question has gone to the team, so there is nothing left to offer.
     if (passedOn) {
       reply.offer = { text: WORDING.restNotFound };
-      reply.passed = { text: WORDING.handover, note: demoNote("handover", "partial_passed") };
+      reply.passed = {
+        text: WORDING.handover,
+        note: demoNote("handover", "partial_passed"),
+        ...(event.typedYes ? { typed: event.typedYes } : {}),
+      };
     } else if (event.offer_person && event.outcome === "answered") {
       reply.offer = { text: WORDING.restNotFound, button: UI.passToTeam };
     }

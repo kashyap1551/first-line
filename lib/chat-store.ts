@@ -75,7 +75,7 @@ export type ChatEvent = {
   unanswered?: string;
   /** The reply to small talk (Step 81). */
   message?: string;
-  /** What the customer typed to accept the off-topic offer (Step 81b). Missing after a click. */
+  /** What the customer typed to accept an offer to pass it on (Steps 81b, 83b). Missing after a click. */
   typedYes?: string;
   /** Security or lost two-factor access (Step 80). */
   urgent?: boolean;
@@ -246,12 +246,20 @@ export function passToTeam(events: ChatEvent[], id: string): ChatEvent[] {
 }
 
 /**
- * A typed yes to the off-topic offer does what the button does (Step 81b). Only when
- * the offer is the last reply; null means the message is sent as usual.
+ * Whether the last thing said is "pass it to the team?": the off-topic reply, or a half
+ * answer's offer. After a click on Yes the chat has replied to that instead, and "Did
+ * you mean" asks something else, so neither counts.
+ */
+const asksToPass = (e: ChatEvent) =>
+  e.outcome === "declined" || (e.outcome === "answered" && e.offer_person === true && e.feedback === null);
+
+/**
+ * A typed yes to an offer does what its button does (off-topic: Step 81b; half answer:
+ * Step 83b). Only while the offer is the last reply; null means the message is sent as usual.
  */
 export function yesToOffer(events: ChatEvent[], message: string): ChatEvent[] | null {
   const last = events.at(-1);
-  if (last?.outcome !== "declined" || !isYes(message)) return null;
+  if (!last || !asksToPass(last) || !isYes(message)) return null;
   return passToTeam(events, last.id).map((e) => (e.id === last.id ? { ...e, typedYes: message.trim() } : e));
 }
 

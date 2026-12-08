@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } fr
 import { groqError } from "../lib/ai-errors";
 import { answerQuestion, type AnswerDeps, type CallAi } from "../lib/answer";
 import { billingSummary } from "../lib/billing";
-import { replyFor } from "../lib/chat-messages";
+import { demoNote, replyFor } from "../lib/chat-messages";
 import {
   createEventStore,
   eventFromResponse,
@@ -35,6 +35,9 @@ const RETRY_LINE =
 const ASKED_NOTE = "You asked to pass this to the team, so this went to a person and won't be billed.";
 const REST_ASKED_NOTE = "You asked to pass the rest to the team, so this went to a person and won't be billed.";
 const PLAIN_YES_NOTE = "You clicked Yes, so this counts as resolved: the only thing FirstLine bills.";
+
+// The words that count as a yes after an offer (Step 81b, Chinmay's list).
+const YES_WORDS = ["ok", "okay", "yes", "yes please", "sure", "please do", "go ahead"];
 
 const NOW = new Date(2026, 11, 8, 15, 0);
 const AT = new Date(2026, 11, 8, 14, 0).toISOString();
@@ -253,9 +256,9 @@ describe("Did you mean in the browser", () => {
     expect(shown.followUp).toEqual({ text: TEAM, note: ASKED_NOTE });
   });
 
-  it("a typed yes does NOT pass it on", () => {
-    expect(yesToOffer([found], "yes")).toBeNull();
-    expect(yesToOffer([nothing], "yes please")).toBeNull();
+  it.each(YES_WORDS)("a typed %j does NOT pass it on", (word) => {
+    expect(yesToOffer([found], word)).toBeNull();
+    expect(yesToOffer([nothing], word)).toBeNull();
   });
 });
 
@@ -486,7 +489,59 @@ describe("half answers in the browser", () => {
     expect(bill(events)).toMatchObject(NEVER_BILLED);
   });
 
-  it("a typed yes does not pass it on (it could mean 'it solved it')", () => {
-    expect(yesToOffer([half], "yes")).toBeNull();
+  // Step 83b (owner decision 8 Dec): a typed yes now does what the button does.
+  // (Until then it passed nothing on.)
+  const [clicked] = passToTeam([half], "h1");
+
+  it.each(YES_WORDS)("a typed %j passes the rest on, exactly like the button", (word) => {
+    const after = yesToOffer([half], word);
+    expect(after).toEqual([{ ...clicked, typedYes: word }]);
+    expect(inbox(after!).open).toEqual(after);
+    expect(bill(after!)).toMatchObject(NEVER_BILLED);
+    expect(questionsToday(after!, NOW)).toBe(1);
+  });
+
+  it("shows what was typed, between the offer and the team line", () => {
+    const [event] = yesToOffer([half], "  Yes, please! ")!;
+    const shown = replyFor(event, TITLES);
+    expect(shown.offer).toEqual({ text: REST });
+    expect(shown.passed).toEqual({ text: TEAM, note: REST_ASKED_NOTE, typed: "Yes, please!" });
+    expect(reload([event])).toEqual([event]);
+    // A click types nothing.
+    expect(replyFor(clicked, TITLES).passed).toEqual({ text: TEAM, note: REST_ASKED_NOTE });
+  });
+
+  const later = eventFromResponse("h3", AT, "Hi", { outcome: "smalltalk", message: "m" });
+  it.each([
+    // After Yes the chat says "Great, glad that helped.", so the offer is no longer the last reply.
+    ["Yes was already clicked", setFeedback([half], "h1", "yes")],
+    ["No was clicked", setFeedback([half], "h1", "no")],
+    ["the rest was already passed on", [clicked]],
+    ["another message came after the offer", [half, later]],
+    ["the answer was a full one", [full]],
+  ] as [string, ChatEvent[]][])("'ok' is sent as usual when %s", (_name, events) => {
+    expect(yesToOffer(events, "ok")).toBeNull();
+  });
+
+  it.each(["no", "yes, how do I send an invoice?", "thanks"])("%j after the offer is sent as usual", (message) => {
+    expect(yesToOffer([half], message)).toBeNull();
+  });
+
+  // Step 83b: once passed on, nothing may still say it can be billed.
+  it("before passing on, the first demo note is the usual one", () => {
+    expect(replyFor(half, TITLES).note).toBe(demoNote("answered"));
+    expect(replyFor(half, TITLES).note).toContain("billed only if the customer clicks Yes");
+  });
+
+  it.each([
+    ["a click", [clicked]],
+    ["a typed yes", yesToOffer([half], "yes")!],
+    ["Yes, then a click", passToTeam(setFeedback([half], "h1", "yes"), "h1")],
+    ["a click, then Yes", setFeedback([clicked], "h1", "yes")],
+  ] as [string, ChatEvent[]][])("passed on by %s: no first demo note, only notes that say nothing is billed", (_name, events) => {
+    const shown = replyFor(events[0], TITLES);
+    expect(shown.note).toBeUndefined();
+    expect(shown.passed?.note).toBe(REST_ASKED_NOTE);
+    expect(everythingShown(events[0])).not.toContain("billed only if");
   });
 });
