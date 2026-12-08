@@ -70,7 +70,7 @@ export function networkErrorCode(error: unknown): string | null {
   return codeOf(error) ?? codeOf(cause);
 }
 
-/** One try at a case: the answer step with one AI call at most. */
+/** One try at a case: the answer step, with one AI call, or two when the quote is retried. */
 type Attempt = Omit<CaseRun, "id"> & {
   /** The AI call got no HTTP reply at all (failure type "error", no status, not a timeout). */
   noReply: { code: string | null } | null;
@@ -99,6 +99,8 @@ async function attemptCase(c: EvalCase, deps: RunDeps): Promise<Attempt> {
     },
     articles: deps.articles,
     aiEnabled: deps.aiEnabled,
+    // The quote retry is an AI call like any other: wait before it (25 s between eval calls).
+    beforeRetry: () => deps.sleep(deps.waitMs),
     onCheckFailed: (failure) => {
       checkFailure = failure;
     },
@@ -112,13 +114,14 @@ async function attemptCase(c: EvalCase, deps: RunDeps): Promise<Attempt> {
   const seconds = (performance.now() - started) / 1000;
   const calls = deps.takeFacts();
   // No HTTP reply at all: the call threw an error with no status, the fetch
-  // wrapper saw no reply, and it was not a timeout.
+  // wrapper saw no reply to it (earlier calls of this try did get one), and it was
+  // not a timeout.
   const noReply =
     result.outcome === "unavailable" &&
     !timedOut &&
     thrown !== undefined &&
     failureFacts(thrown.error).type === "error" &&
-    calls.length === 0
+    calls.length === sent - 1
       ? { code: networkErrorCode(thrown.error) }
       : null;
   return {
@@ -162,7 +165,12 @@ export async function runCases(deps: RunDeps): Promise<{ runs: CaseRun[]; stop: 
       await deps.sleep(deps.waitMs);
       const first = attempt;
       const second = await attemptCase(c, deps);
-      attempt = { ...second, sent: first.sent + second.sent, seconds: first.seconds + second.seconds };
+      attempt = {
+        ...second,
+        calls: [...first.calls, ...second.calls],
+        sent: first.sent + second.sent,
+        seconds: first.seconds + second.seconds,
+      };
       if (second.noReply) {
         runs.push(caseRun(c.id, attempt, retry));
         deps.log(`${step} unavailable  (${attempt.seconds.toFixed(1)} s)`);

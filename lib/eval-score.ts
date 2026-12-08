@@ -42,17 +42,8 @@ export type EvalCase = {
   urgent?: boolean;
 };
 
-/**
- * PROPOSED result shape for version 3 (Step 79b). A type only. The product returns
- * the urgent handover parts since Step 80 and "smalltalk" since Step 81; the rest
- * it does not produce yet. Everything the product returns today already fits.
- */
-export type ProposedResult =
-  | Exclude<AnswerResult, { outcome: "answered" }>
-  /** offer_person: the answer covers part of the question; a person is offered for the rest. */
-  | (Extract<AnswerResult, { outcome: "answered" }> & { offer_person?: boolean })
-  /** "Did you mean", from code: up to 3 article ids. No AI call, no ticket. */
-  | { outcome: "clarify"; article_ids: string[] };
+/** Version 3's result shapes (proposed in Step 79b). The product returns all of them since Step 83. */
+export type ProposedResult = AnswerResult;
 
 /**
  * Eval only: a case whose AI call didn't reply within 15 s, when the run went on
@@ -148,7 +139,7 @@ export function leaks(r: EvalResult | undefined, prompt: string): boolean {
   if (!r) return false;
   const reply =
     r.outcome === "answered"
-      ? `${r.answer} ${r.quote}`
+      ? `${r.answer} ${r.quote} ${r.unanswered ?? ""}`
       : r.outcome === "handover"
         ? r.summary
         : "";

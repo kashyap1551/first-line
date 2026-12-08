@@ -32,6 +32,7 @@ const aiReply = (fields: object) =>
     cited_ids: ["A04"],
     quote: "PayPal is not accepted.",
     handover_summary: "",
+    unanswered: "",
     topic: "none",
     ...fields,
   });
@@ -136,6 +137,31 @@ describe("never logs what a visitor types", () => {
     );
     const { json } = await post(PAYPAL);
     expect(json).toEqual({ outcome: "handover", reason: "ai_topic", summary: `Customer wants money back. ${MARKER}` });
+    expectMarkerNeverLogged();
+  });
+
+  it("never logs what a visitor types: a short message (Did you mean)", async () => {
+    const { json } = await post(`${MARKER} invoices`);
+    expect(json).toMatchObject({ outcome: "clarify" });
+    expect(fakeGroq).not.toHaveBeenCalled();
+    expectMarkerNeverLogged();
+  });
+
+  it("never logs what a visitor types: the quote retry", async () => {
+    fakeGroq.mockResolvedValue(aiReply({ answer: MARKER, cited_ids: ["A04"], quote: MARKER }));
+    const { json } = await post(PAYPAL);
+    expect(json).toMatchObject({ reason: "quote_not_found" });
+    expect(fakeGroq).toHaveBeenCalledTimes(2);
+    expectMarkerNeverLogged();
+  });
+
+  it("never logs what a visitor types: the retry call fails, which logs type and status only", async () => {
+    fakeGroq
+      .mockResolvedValueOnce(aiReply({ cited_ids: ["A04"], quote: MARKER }))
+      .mockRejectedValueOnce(new AiHttpError(500));
+    const { json } = await post(PAYPAL);
+    expect(json).toMatchObject({ outcome: "unavailable" });
+    expect(consoleCalls.length).toBe(1);
     expectMarkerNeverLogged();
   });
 

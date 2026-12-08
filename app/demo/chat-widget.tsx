@@ -55,14 +55,30 @@ function Bubble({ from, children }: { from: "customer" | "bot"; children: React.
   );
 }
 
+const CHOICE_BUTTON =
+  "rounded-full border border-zinc-300 px-3 py-1 text-left text-sm hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-indigo-600 disabled:cursor-not-allowed disabled:text-zinc-500 disabled:hover:bg-transparent";
+
+function PassButton({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} className={`mt-3 ${CHOICE_BUTTON}`}>
+      {label}
+    </button>
+  );
+}
+
 function BotMessage({
   reply,
+  canPick,
   onFeedback,
   onPass,
+  onPick,
 }: {
   reply: BotReply;
+  /** A picked title is a new question: not while waiting or at the daily limit. */
+  canPick: boolean;
   onFeedback: (feedback: "yes" | "no") => void;
   onPass: () => void;
+  onPick: (title: string) => void;
 }) {
   return (
     <>
@@ -95,6 +111,27 @@ function BotMessage({
                 </li>
               ))}
             </ul>
+          </div>
+        )}
+        {reply.options && (
+          <div className="mt-2 flex flex-col items-start gap-2">
+            {reply.options.map((option) => (
+              <button
+                key={option.id}
+                type="button"
+                disabled={!canPick}
+                onClick={() => onPick(option.title)}
+                className={CHOICE_BUTTON}
+              >
+                {option.title}
+              </button>
+            ))}
+          </div>
+        )}
+        {reply.offer && (
+          <div className="mt-3">
+            <p>{reply.offer.text}</p>
+            {reply.offer.button && <PassButton label={reply.offer.button} onClick={onPass} />}
           </div>
         )}
         {reply.feedback && (
@@ -130,15 +167,7 @@ function BotMessage({
             )}
           </div>
         )}
-        {reply.passButton && (
-          <button
-            type="button"
-            onClick={onPass}
-            className="mt-3 rounded-full border border-zinc-300 px-3 py-1 text-sm hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-indigo-600"
-          >
-            {reply.passButton}
-          </button>
-        )}
+        {reply.passButton && <PassButton label={reply.passButton} onClick={onPass} />}
         <DemoNote>{reply.note}</DemoNote>
       </Bubble>
       {reply.followUp?.typed && <Bubble from="customer">{reply.followUp.typed}</Bubble>}
@@ -146,6 +175,12 @@ function BotMessage({
         <Bubble from="bot">
           <p>{reply.followUp.text}</p>
           <DemoNote>{reply.followUp.note}</DemoNote>
+        </Bubble>
+      )}
+      {reply.passed && (
+        <Bubble from="bot">
+          <p>{reply.passed.text}</p>
+          <DemoNote>{reply.passed.note}</DemoNote>
         </Bubble>
       )}
     </>
@@ -179,6 +214,27 @@ export function ChatWidget({ titles }: { titles: Record<string, string> }) {
     if (log) log.scrollTop = log.scrollHeight;
   }, [list.length, pending, typedYes]);
 
+  const canPick = loaded && !atCap && !waiting;
+
+  /** Sends one question and keeps what comes back. */
+  async function submit(question: string, fromTitle: boolean) {
+    setPending(question);
+    let body: unknown = null;
+    try {
+      const response = await fetch("/api/answer", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(fromTitle ? { question, from_title: true } : { question }),
+      });
+      body = await response.json().catch(() => null);
+    } catch {
+      body = null; // shown as "busy", and passed to the team
+    }
+    const event = eventFromResponse(newId(), new Date().toISOString(), question, body);
+    store.save(addEvent(store.load(), event));
+    setPending(null);
+  }
+
   async function send() {
     if (!sendable) return;
     const question = text.trim();
@@ -189,21 +245,7 @@ export function ChatWidget({ titles }: { titles: Record<string, string> }) {
       store.save(accepted);
       return;
     }
-    setPending(question);
-    let body: unknown = null;
-    try {
-      const response = await fetch("/api/answer", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question }),
-      });
-      body = await response.json().catch(() => null);
-    } catch {
-      body = null; // shown as "busy", and passed to the team
-    }
-    const event = eventFromResponse(newId(), new Date().toISOString(), question, body);
-    store.save(addEvent(store.load(), event));
-    setPending(null);
+    await submit(question, false);
   }
 
   return (
@@ -248,6 +290,8 @@ export function ChatWidget({ titles }: { titles: Record<string, string> }) {
               <Bubble from="customer">{event.question}</Bubble>
               <BotMessage
                 reply={replyFor(event, titles)}
+                canPick={canPick}
+                onPick={(title) => void submit(title, true)}
                 onFeedback={(fb) => store.save(setFeedback(store.load(), event.id, fb))}
                 onPass={() => store.save(passToTeam(store.load(), event.id))}
               />

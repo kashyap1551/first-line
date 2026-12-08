@@ -4,6 +4,7 @@ import { expect, test, watchErrors } from "./fixtures";
 import {
   A04_REPLY,
   A06_REPLY,
+  ask,
   askAndWait,
   billCards,
   chatLog,
@@ -118,10 +119,19 @@ test.describe("screens with data", () => {
 
     await askAndWait(page, "I think someone hacked my account", 14); // real server, hard rule
 
+    // Step 83: a half answer with its offer, and "Did you mean" (real server, code only).
+    fake = await interceptAnswer(page, { ...A06_REPLY, offer_person: true, unanswered: "Something else." });
+    await askAndWait(page, "How do I cancel, and what about the rest?", 13);
+    await fake.stop();
+    await ask(page, "invoices");
+    await expect(chatLog(page).getByText("Did you mean one of these?")).toBeVisible();
+    await expect(chatLog(page).getByText(/^I couldn't find an answer to the rest/)).toBeVisible();
+
     await expect(
       chatLog(page).getByText("I can only help with questions about Tallyfox. Want me to pass this to the team?"),
     ).toBeVisible();
-    await expect(chatLog(page).getByRole("button", { name: "Pass to the team" })).toBeVisible();
+    // The off-topic offer's button and the half answer's.
+    await expect(chatLog(page).getByRole("button", { name: "Pass to the team", exact: true })).toHaveCount(2);
     await expect(chatLog(page).getByText("The demo is busy right now.", { exact: true })).toBeVisible();
     await expect(chatLog(page).getByText(/^This looks urgent/)).toBeVisible();
     expect(await seriousViolations(page, "/demo with data")).toEqual([]);

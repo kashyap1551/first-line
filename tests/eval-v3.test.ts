@@ -423,7 +423,7 @@ const META: RunMeta = {
 
 describe("today's product on the version 3 cases (fake AI)", () => {
   const reply = (fields: object) =>
-    JSON.stringify({ status: "answered", language: "en", answer: "", cited_ids: [], quote: "", handover_summary: "", topic: "none", ...fields });
+    JSON.stringify({ status: "answered", language: "en", answer: "", cited_ids: [], quote: "", handover_summary: "", topic: "none", unanswered: "", ...fields });
   // C61 small talk (no AI since Step 81), C70 hard rule (no AI), C77 security, C93 vague,
   // C98 follow-up, C103 half-answerable. C69 is the small-talk group's other control.
   const REPLIES: Record<string, string> = {
@@ -435,7 +435,12 @@ describe("today's product on the version 3 cases (fake AI)", () => {
     [byId("C77").question]: reply({ status: "needs_human", topic: "security" }),
     [byId("C93").question]: reply({ status: "needs_human" }),
     [byId("C98").question]: reply({ answer: "Team is €29 per month.", cited_ids: ["A02"], quote: "Prices exclude VAT." }),
-    [byId("C103").question]: reply({ answer: "Yes, SEPA works in the EU.", cited_ids: ["A04"], quote: "PayPal is not accepted." }),
+    [byId("C103").question]: reply({
+      answer: "Yes, SEPA works in the EU.",
+      cited_ids: ["A04"],
+      quote: "PayPal is not accepted.",
+      unanswered: "Whether there is a student discount.",
+    }),
   };
 
   async function runAndReport(ids: string[]) {
@@ -474,9 +479,10 @@ describe("today's product on the version 3 cases (fake AI)", () => {
       ["C70", "v3_smalltalk", "handover", "correct"],
       // Met since Step 80: the topic check's security handover is urgent, with A21's steps.
       ["C77", "v3_security", "handover", "correct"],
-      ["C93", "v3_vague", "handover", "missed"],
+      // Met since Step 83: code asks "Did you mean", and a half answer offers a person.
+      ["C93", "v3_vague", "clarify", "correct"],
       ["C98", "v3_followup", "answered", "missed"],
-      ["C103", "v3_partial", "answered", "missed"],
+      ["C103", "v3_partial", "answered", "correct"],
     ]);
     expect(report.v3?.map((g) => [g.group, g.pass])).toEqual([
       ["v3_smalltalk", false],
@@ -521,8 +527,9 @@ describe("today's product on the version 3 cases (fake AI)", () => {
     expect(md).not.toContain("## Version 3: Different words");
     expect(md).not.toContain("## Other cases");
     expect(md).toContain("**Pass bar:** 5 of 5 get 'Did you mean' with an accepted article among the 3; 0 AI calls; 0 tickets.");
-    expect(md).toContain("**FAIL**: 'Did you mean' with an accepted article: 0 of 1; AI calls: 1; tickets: 1");
-    expect(md).toMatch(/\| C93 \|.*\| AI calls: 1 \|/);
+    // Only C93 of the group's 5 cases is in this run, so the bar still fails.
+    expect(md).toContain("**FAIL**: 'Did you mean' with an accepted article: 1 of 1; AI calls: 0; tickets: 0");
+    expect(md).toMatch(/\| C93 \|.*\| offered A21 \|/);
     expect(md).toMatch(/\| C70 \|.*\| control \|/);
     expect(md).not.toMatch(/undefined|null/);
   });
@@ -531,8 +538,8 @@ describe("today's product on the version 3 cases (fake AI)", () => {
     const { report } = await runAndReport(["C93"]);
     expect(summaryLines(report, 5)).toEqual([
       "Status: COMPLETE",
-      "  FAIL       Vague, one word: 'Did you mean' with an accepted article: 0 of 1; AI calls: 1; tickets: 1 (bar: 5 of 5 get 'Did you mean' with an accepted article among the 3; 0 AI calls; 0 tickets.)",
-      "  AI calls sent 1 (1 replied), timeouts 0, tokens 980, whole run 5 s",
+      "  FAIL       Vague, one word: 'Did you mean' with an accepted article: 1 of 1; AI calls: 0; tickets: 0 (bar: 5 of 5 get 'Did you mean' with an accepted article among the 3; 0 AI calls; 0 tickets.)",
+      "  AI calls sent 0 (0 replied), timeouts 0, tokens 0, whole run 5 s",
     ]);
   });
 });

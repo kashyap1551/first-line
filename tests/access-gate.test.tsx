@@ -96,6 +96,7 @@ const FAKE_REPLY = JSON.stringify({
   cited_ids: ["A06"],
   quote: "your account moves to the\n“Free plan”.",
   handover_summary: "",
+  unanswered: "",
   topic: "none",
 });
 
@@ -305,7 +306,7 @@ describe("6. valid cookie", () => {
       status: 200,
       body: { outcome: "handover", reason: "quote_not_found", summary: C06 },
     });
-    expect(fakeGroq).toHaveBeenCalledTimes(1);
+    expect(fakeGroq).toHaveBeenCalledTimes(2); // one quote retry (Step 83)
   });
 
   it("6. valid cookie among other cookies still works", async () => {

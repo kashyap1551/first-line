@@ -2,6 +2,7 @@
 // ticket, no bill. A message counts only when every word of it is on this list of
 // general English small talk (not taken from the eval cases).
 
+import { isShort } from "./clarify";
 import { matchRule } from "./rules";
 
 /** Replies approved by Chinmay on 8 Dec; change them only with his approval. */
@@ -67,5 +68,6 @@ export function smallTalk(message: string): string | null {
   return kind ? REPLIES[kind] : null;
 }
 
-/** Whether answering takes an AI call: neither a hard rule nor small talk (the eval's wait and cost). */
-export const needsAi = (question: string) => matchRule(question) === null && smallTalk(question) === null;
+/** Whether answering takes an AI call: no hard rule, small talk or "Did you mean" (the eval's wait and cost). */
+export const needsAi = (question: string) =>
+  matchRule(question) === null && smallTalk(question) === null && !isShort(question);

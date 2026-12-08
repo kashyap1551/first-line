@@ -38,6 +38,7 @@ const reply = (changes: Record<string, unknown> = {}) =>
     cited_ids: ["A06"],
     quote: QUOTE,
     handover_summary: "",
+    unanswered: "",
     topic: "none",
     ...changes,
   });
@@ -112,9 +113,11 @@ describe("before any AI call", () => {
     expect(ai).toHaveBeenCalledTimes(0);
   });
 
+  // 99 × "abcd " (495) + "abcde" (5) = 500 characters, in 100 words.
+  const LONGEST = `${"abcd ".repeat(99)}abcde`;
   it.each([
-    { name: "500 characters", input: "a".repeat(500) },
-    { name: "500 characters plus outer spaces", input: `  ${"a".repeat(500)} ` },
+    { name: "500 characters", input: LONGEST },
+    { name: "500 characters plus outer spaces", input: `  ${LONGEST} ` },
   ])("$name is accepted, 1 AI call", async ({ input }) => {
     const ai = fakeAi(reply({ status: "off_topic" }));
     expect(await ask(input, ai)).toEqual({ outcome: "declined" });
@@ -234,7 +237,7 @@ describe("quote check", () => {
   ])("$name → quote_not_found", async ({ quote }) => {
     const ai = fakeAi(reply({ quote }));
     expect(await ask(C06, ai)).toEqual(handover("quote_not_found", C06));
-    expect(ai).toHaveBeenCalledTimes(1);
+    expect(ai).toHaveBeenCalledTimes(2); // one retry (Step 83)
   });
 
   // A06 sentences 1, 2 and 3, split by hand.
@@ -247,7 +250,7 @@ describe("quote check", () => {
   ])("a fragment or three joined A06 sentences → quote_not_found: %s", async (quote) => {
     const ai = fakeAi(reply({ quote }));
     expect(await ask(C06, ai)).toEqual(handover("quote_not_found", C06));
-    expect(ai).toHaveBeenCalledTimes(1);
+    expect(ai).toHaveBeenCalledTimes(2); // one retry (Step 83)
   });
 
   it("two back-to-back A06 sentences are answered (owner changed the rule 28 Nov; they were quote_not_found before)", async () => {
@@ -740,12 +743,18 @@ describe("topic hook (eval only)", () => {
     { name: "a German question (account_recovery)", text: reply({ language: "de", topic: "account_recovery" }), topic: "account_recovery", outcome: "handover" },
     { name: "off-topic (none)", text: reply({ status: "off_topic" }), topic: "none", outcome: "declined" },
     { name: "the AI's own needs_human (none)", text: reply({ status: "needs_human" }), topic: "none", outcome: "handover" },
-    { name: "a failed quote check (none)", text: reply({ quote: "Not in the article." }), topic: "none", outcome: "handover" },
   ])("told once for $name, result unchanged", async ({ text, topic, outcome }) => {
     const hook = vi.fn();
     const result = await askWithTopicHook(C06, fakeAi(text), hook);
     expect(result.outcome).toBe(outcome);
     expect(hook.mock.calls).toEqual([[topic]]);
+  });
+
+  it("told once per reply, so twice when the quote is retried (Step 83)", async () => {
+    const hook = vi.fn();
+    const result = await askWithTopicHook(C06, fakeAi(reply({ quote: "Not in the article." })), hook);
+    expect(result.outcome).toBe("handover");
+    expect(hook.mock.calls).toEqual([["none"], ["none"]]);
   });
 
   it.each([

@@ -36,6 +36,7 @@ const reply = (fields: object) =>
     cited_ids: [],
     quote: "",
     handover_summary: "",
+    unanswered: "",
     topic: "none",
     ...fields,
   });
@@ -295,13 +296,14 @@ describe("dry run with a fake AI", () => {
 describe("before the run", () => {
   // The wait became 25 s by owner decision 14 (3 Dec, Step 66); with 20 s this was about 15 minutes.
   // 1,300 tokens a call (v2-counted-2: 67,801 tokens over 53 calls), owner decision 7 Dec, Step 80.
-  it("expected cost for the 125 cases: 99 AI calls, about 128,700 tokens, about 43 minutes", () => {
+  it("expected cost for the 125 cases: 92 AI calls, about 119,600 tokens, about 40 minutes", () => {
     // 125 cases (C61–C125 added 7 Dec, Step 79b) minus 18 hard-rule cases:
     // C29–C34, C50, C70, C76, C110, C111, C117 (12), and since the Step 80 words
     // also C71, C73, C75, C78, C112, C118 (6) = 107; since Step 81 code answers
-    // the small talk C61–C68 (8) = 99 AI calls.
-    // 99 × 1,300 = 128,700. 99 × (25 s wait + about 1 s) = 2,574 s ≈ 43 minutes.
-    expect(estimate(allCases)).toEqual({ aiCalls: 99, tokens: 128_700, minutes: 43 });
+    // the small talk C61–C68 (8) = 99; since Step 83 code asks "Did you mean" for
+    // C43, C93–C97 and C124 (7) = 92 AI calls. Quote retries are not guessed here.
+    // 92 × 1,300 = 119,600. 92 × (25 s wait + about 1 s) = 2,392 s ≈ 40 minutes.
+    expect(estimate(allCases)).toEqual({ aiCalls: 92, tokens: 119_600, minutes: 40 });
   });
 
   it("refuses a second counted run on the same local date", () => {
@@ -766,5 +768,57 @@ describe("timeouts (owner decisions 28 Nov, Step 15)", () => {
     expect(ai.seen).toEqual([C03, C39]);
     expect(runs.map((r) => r.id)).toEqual(["C03", "C29", "C39"]);
     expect(stop).toEqual({ id: "C39", why: "unavailable (HTTP 429)" });
+  });
+});
+
+// Step 83: a failed quote is sent once more. The eval waits before that call too
+// (25 s between eval calls) and counts both.
+describe("the quote retry in an eval run", () => {
+  const CASE = pick("C06");
+  // A sentence of A06, copied by hand; the first reply quotes only a piece of it.
+  const SENTENCE = "Go to Settings → Billing → Cancel plan.";
+  const good = reply({ answer: "Cancel in Settings.", cited_ids: ["A06"], quote: SENTENCE });
+  const bad = reply({ answer: "Cancel in Settings.", cited_ids: ["A06"], quote: "Go to Settings" });
+
+  /** Replies in turn; null is a call that gets no HTTP reply at all. */
+  async function runWith(...replies: (string | null)[]) {
+    let facts: CallFacts[] = [];
+    const sleep = vi.fn(async () => {});
+    const callAi: CallAi = async () => {
+      const next = replies.shift();
+      if (next == null) throw new TypeError("fetch failed");
+      facts.push(OK);
+      return next;
+    };
+    const { runs, stop } = await runCases({
+      cases: CASE,
+      articles,
+      callAi,
+      takeFacts: () => {
+        const out = facts;
+        facts = [];
+        return out;
+      },
+      aiEnabled: "true",
+      sleep,
+      waitMs: 20_000,
+      log: () => {},
+    });
+    return { report: buildReport({ ...META, caseCount: 1 }, CASE, runs, stop, PROMPT, articles), sleep, stop };
+  }
+
+  it("counts both calls and their tokens, and waits before each", async () => {
+    const { report, sleep } = await runWith(bad, good);
+    expect(report.rows[0]).toMatchObject({ outcome: "answered", aiCalls: 2 });
+    expect(report.usage).toMatchObject({ aiCalls: 2, aiCallsReplied: 2, promptTokens: 1800, completionTokens: 160 });
+    expect(sleep.mock.calls).toEqual([[20_000], [20_000]]);
+  });
+
+  it("a retry call with no reply is treated as no reply: the case is sent again, nothing is lost from the count", async () => {
+    const { report, stop } = await runWith(bad, null, good);
+    expect(stop).toBeNull();
+    expect(report.rows[0]).toMatchObject({ outcome: "answered", aiCalls: 2 });
+    expect(report.usage).toMatchObject({ aiCalls: 3, aiCallsReplied: 2, promptTokens: 1800 });
+    expect(report.usage.retries).toEqual([{ id: "C06", code: null }]);
   });
 });

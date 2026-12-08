@@ -404,3 +404,123 @@ test("a customer says Hi and gets the greeting from code: nothing for the team, 
     await expect(billingTile(page, tile)).toHaveText("0");
   }
 });
+
+// Step 83: "Did you mean" and half answers (wording approved 8 Dec).
+const DID_YOU_MEAN = "Did you mean one of these?";
+const SAY_MORE = "Could you say a bit more about what you need? Or I can pass this to the team.";
+const REST =
+  "I couldn't find an answer to the rest of your question in the help centre. Want me to pass it to the team?";
+const ASKED_NOTE = "You asked to pass this to the team, so this went to a person and won't be billed.";
+const HALF_REPLY = { ...A06_REPLY, offer_person: true as const, unanswered: "Whether there is a student discount." };
+
+test("a customer types one word, picks a title from Did you mean, and only that question is counted", async ({ page }) => {
+  const sent: unknown[] = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname === "/api/answer") sent.push(request.postDataJSON());
+  });
+  await ask(page, "invoices"); // the real server: code only, no AI
+  await expect(chatLog(page).getByText(DID_YOU_MEAN)).toBeVisible();
+  await expect(chatLog(page).getByRole("button")).toHaveText([
+    "Create and send an invoice",
+    "Invoice numbering",
+    "Edit, void or delete an invoice",
+    "None of these: pass to the team",
+  ]);
+  await expect(questionsLeft(page, 20)).toBeVisible();
+
+  // "Invoice numbering" is 2 words: without the picked-title mark it would loop back.
+  const fake = await interceptAnswer(page, {
+    outcome: "answered",
+    answer: "Invoices are numbered automatically.",
+    cited_ids: ["A08"],
+    quote: "Tallyfox numbers invoices automatically in order.",
+  });
+  await chatLog(page).getByRole("button", { name: "Invoice numbering" }).click();
+  await expect(chatLog(page).getByText("Invoices are numbered automatically.")).toBeVisible();
+  await expect(questionsLeft(page, 19)).toBeVisible();
+  expect(sent).toEqual([{ question: "invoices" }, { question: "Invoice numbering", from_title: true }]);
+  await fake.stop();
+});
+
+test("a customer picks None of these, and the team gets a ticket that is not billed or counted", async ({ page }) => {
+  await ask(page, "invoices");
+  await chatLog(page).getByRole("button", { name: "None of these: pass to the team" }).click();
+  await expect(chatLog(page).getByText(HANDOVER_TEXT)).toBeVisible();
+  await expect(chatLog(page).getByText(ASKED_NOTE)).toBeVisible();
+  await expect(chatLog(page).getByRole("button", { name: "None of these: pass to the team" })).toHaveCount(0);
+  await expect(questionsLeft(page, 20)).toBeVisible();
+
+  // A typed yes is just another short message here: nothing is passed on by it.
+  await ask(page, "yes");
+  await expect(chatLog(page).getByText(SAY_MORE)).toBeVisible();
+  await expect(chatLog(page).getByRole("button", { name: "Pass to the team", exact: true })).toBeVisible();
+
+  await page.reload();
+  await settled(page);
+  await expect(chatLog(page).getByText(DID_YOU_MEAN)).toBeVisible();
+  await expect(questionsLeft(page, 20)).toBeVisible();
+
+  await page.goto("/team");
+  await settled(page);
+  await expect(page.getByRole("button", { name: "Open (1)" })).toBeVisible();
+  await expect(page.locator("main li").first()).toContainText("Short message: customer asked to pass it on");
+
+  await page.goto("/team/billing");
+  await settled(page);
+  await expect(billingTile(page, "Handed over")).toHaveText("1");
+  await expect(billingTile(page, "Not counted")).toHaveText("0");
+  await expect(billCards(page).nth(1)).toContainText("€0.00");
+});
+
+test("a customer gets half answers, passes the rest on before and after Yes, and nothing is billed", async ({ page }) => {
+  const fake = await interceptAnswer(page, HALF_REPLY);
+  await askAndWait(page, "How do I cancel, and is there a student discount?", 19);
+  await expect(chatLog(page).getByText(REST)).toBeVisible();
+  await expect(chatLog(page).locator("blockquote")).toHaveText(A06_QUOTE);
+  await expect(chatLog(page).getByText(HALF_REPLY.unanswered)).toHaveCount(0);
+
+  // Yes first, then pass on.
+  await chatLog(page).getByRole("button", { name: "Yes, this solved it" }).click();
+  await chatLog(page).getByRole("button", { name: "Pass to the team", exact: true }).click();
+  await expect(chatLog(page).getByText(HANDOVER_TEXT)).toHaveCount(1);
+  await expect(chatLog(page).getByText("You clicked Yes, but this also went to a person, so nothing is billed.")).toBeVisible();
+
+  // Pass on first, then Yes.
+  await askAndWait(page, "How do I cancel, and can students pay less?", 18);
+  await chatLog(page).getByRole("button", { name: "Pass to the team", exact: true }).click();
+  await expect(chatLog(page).getByText(HANDOVER_TEXT)).toHaveCount(2);
+  await chatLog(page).getByRole("button", { name: "Yes, this solved it" }).click();
+  await expect(chatLog(page).getByText("Great, glad that helped.")).toHaveCount(2);
+  await expect(chatLog(page).getByRole("button", { name: "Pass to the team", exact: true })).toHaveCount(0);
+  await fake.stop();
+
+  await page.goto("/team");
+  await settled(page);
+  await expect(page.getByRole("button", { name: "Open (2)" })).toBeVisible();
+  await expect(page.locator("main li").getByText("Half answered: customer passed on the rest")).toHaveCount(2);
+  await expect(page.locator("main li").first()).toContainText(HALF_REPLY.unanswered);
+
+  await page.goto("/team/billing");
+  await settled(page);
+  await expect(billingTile(page, "Resolved (billed)")).toHaveText("0");
+  await expect(billingTile(page, "Handed over")).toHaveText("2");
+  await expect(billCards(page).nth(1)).toContainText("€0.00");
+});
+
+test("at the daily limit the title buttons are off, but passing on still works", async ({ page }) => {
+  await ask(page, "invoices");
+  await expect(chatLog(page).getByText(DID_YOU_MEAN)).toBeVisible();
+  // 20 questions already asked today, kept in this browser as the widget keeps them.
+  await page.evaluate(() => {
+    const key = "firstline:v1:events";
+    const events = JSON.parse(window.localStorage.getItem(key) ?? "[]");
+    const at = new Date().toISOString();
+    const asked = Array.from({ length: 20 }, (_, i) => ({ id: `q${i}`, at, question: "q", outcome: "declined", feedback: null }));
+    window.localStorage.setItem(key, JSON.stringify([...asked, ...events]));
+  });
+  await page.reload();
+  await settled(page);
+  await expect(questionsLeft(page, 0)).toBeVisible();
+  await expect(chatLog(page).getByRole("button", { name: "Invoice numbering" })).toBeDisabled();
+  await expect(chatLog(page).getByRole("button", { name: "None of these: pass to the team" })).toBeEnabled();
+});

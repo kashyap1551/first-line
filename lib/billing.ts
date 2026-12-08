@@ -26,7 +26,7 @@ export const BILLING = {
 } as const;
 
 export type BillingSummary = {
-  /** Customer questions: answered + handover + declined. Small talk is in no total. */
+  /** Customer questions: answered + handover + declined. Small talk and "Did you mean" are in no total. */
   billable: number;
   /** Rejected input (and busy or paused replies saved before they became tickets). */
   notCounted: number;
@@ -77,7 +77,7 @@ export function billingSummary(
       handovers.push(e);
     } else if (e.outcome === "declined") {
       offTopic++;
-    } else if (e.outcome !== "smalltalk") {
+    } else if (e.outcome !== "smalltalk" && e.outcome !== "clarify") {
       notCounted++;
     }
   }

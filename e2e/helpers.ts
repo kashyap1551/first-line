@@ -12,7 +12,14 @@ export async function enterCode(page: Page, path = "/", typed = E2E_ACCESS_CODE)
 }
 
 /** What /api/answer sends back for an answered question (the real shape, lib/answer.ts AnswerResult). */
-export type Answered = { outcome: "answered"; answer: string; cited_ids: string[]; quote: string };
+export type Answered = {
+  outcome: "answered";
+  answer: string;
+  cited_ids: string[];
+  quote: string;
+  offer_person?: true;
+  unanswered?: string;
+};
 
 // Fixed answered replies, quoting real sentences from content/help-center.md.
 /** A04 "Payment methods for your Tallyfox subscription". */
@@ -55,7 +62,8 @@ export async function interceptAnswer(page: Page, reply: Answered | OtherReply) 
 /** Types a question into the chat and sends it. */
 export async function ask(page: Page, question: string) {
   await page.getByLabel("Your question").fill(question);
-  await page.getByRole("button", { name: "Send" }).click();
+  // Exact: a "Did you mean" title can contain "send" too.
+  await page.getByRole("button", { name: "Send", exact: true }).click();
 }
 
 /** The pages behind the gate, and the two open legal pages. */

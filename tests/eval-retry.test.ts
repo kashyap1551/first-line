@@ -31,6 +31,7 @@ const reply = (fields: object) =>
     cited_ids: [],
     quote: "",
     handover_summary: "",
+    unanswered: "",
     topic: "none",
     ...fields,
   });

@@ -25,6 +25,11 @@ const WORDING = {
   languageNotSupported:
     "I can only answer in English for now. I've passed your question to the Tallyfox team.",
   declined: "I can only help with questions about Tallyfox. Want me to pass this to the team?",
+  // Step 83, approved by Chinmay on 8 Dec.
+  didYouMean: "Did you mean one of these?",
+  sayMore: "Could you say a bit more about what you need? Or I can pass this to the team.",
+  restNotFound:
+    "I couldn't find an answer to the rest of your question in the help centre. Want me to pass it to the team?",
   // These three are each followed by the team line.
   urgentSecurity: "This looks urgent, so the team will see it first. While you wait, secure your account:",
   urgentLostAccess:
@@ -52,9 +57,13 @@ export const UI = {
   yesLabel: "Yes, this solved it",
   noLabel: "No, this didn't solve it",
   passToTeam: "Pass to the team",
+  noneOfThese: "None of these: pass to the team",
   demoNote: "Demo note",
   loading: "Loading…",
 } as const;
+
+// Approved by Chinmay on 8 Dec (Step 82b): the customer asked without clicking "Pass to the team".
+const ASKED_NOTE = "You asked to pass this to the team, so this went to a person and won't be billed.";
 
 // "Demo notes": a small grey line under every bot reply that says, in plain
 // words, what the system decided behind the scenes.
@@ -89,6 +98,9 @@ const REASON_NOTES: Record<Reason, string> = {
   ai_paused: "The AI is switched off right now, so this went to a person. Nothing billed.",
   off_topic_passed:
     "You clicked Pass to the team, so this went to a person and won't be billed.",
+  clarify_passed: ASKED_NOTE,
+  // DRAFT (Step 83): not yet approved.
+  partial_passed: "You asked to pass the rest to the team, so this went to a person and won't be billed.",
 };
 
 const OUTCOME_NOTES: Record<Outcome, string> = {
@@ -103,13 +115,14 @@ const OUTCOME_NOTES: Record<Outcome, string> = {
     "The question was empty or longer than 500 characters, so it wasn't sent to the AI.",
   // Approved by Chinmay on 8 Dec (Step 81b).
   smalltalk: "Small talk: code replied, no AI used. Not counted or billed.",
+  // DRAFT (Step 83): not yet approved.
+  clarify: "Short message: code replied, no AI used. Not counted or billed.",
 };
-
-// Approved by Chinmay on 8 Dec (Step 82b): the customer asked without clicking.
-const ASKED_NOTE = "You asked to pass this to the team, so this went to a person and won't be billed.";
 
 const YES_NOTE =
   "You clicked Yes, so this counts as resolved: the only thing FirstLine bills.";
+// DRAFT (Step 83): not yet approved.
+const YES_PASSED_NOTE = "You clicked Yes, but this also went to a person, so nothing is billed.";
 
 export const CAP_REACHED = {
   text: WORDING.capReached,
@@ -128,8 +141,12 @@ export type BotReply = {
   steps?: string[];
   /** A second paragraph, after the text and any steps. */
   after?: string;
-  /** Label of the button that makes a ticket from an off-topic reply. */
+  /** "Did you mean": each title is a button that asks it. */
+  options?: { id: string; title: string }[];
+  /** Label of the button under the text that makes a ticket. */
   passButton?: string;
+  /** A half answer: the offer after the quote, with its button until it is taken. */
+  offer?: { text: string; button?: string };
   evidence?: {
     label: string;
     quote: string;
@@ -138,6 +155,8 @@ export type BotReply = {
   feedback?: { question: string; given: Feedback };
   /** A further bot message. `typed`: what the customer wrote just before it. */
   followUp?: { text: string; note: string; typed?: string };
+  /** The team line after the offer of a half answer was taken. */
+  passed?: { text: string; note: string };
   note: string;
 };
 
@@ -146,9 +165,10 @@ export function replyFor(
   event: ChatEvent,
   titles: Record<string, string>,
 ): BotReply {
+  const passedOn = event.reason === "partial_passed";
   const wasAnswered =
     event.answer !== undefined &&
-    (event.outcome === "answered" || event.reason === "customer_said_no");
+    (event.outcome === "answered" || event.reason === "customer_said_no" || passedOn);
 
   if (wasAnswered) {
     const reply: BotReply = {
@@ -164,8 +184,15 @@ export function replyFor(
       feedback: { question: WORDING.askFeedback, given: event.feedback },
       note: demoNote("answered"),
     };
+    // After No, the whole question has gone to the team, so there is nothing left to offer.
+    if (passedOn) {
+      reply.offer = { text: WORDING.restNotFound };
+      reply.passed = { text: WORDING.handover, note: demoNote("handover", "partial_passed") };
+    } else if (event.offer_person && event.outcome === "answered") {
+      reply.offer = { text: WORDING.restNotFound, button: UI.passToTeam };
+    }
     if (event.feedback === "yes") {
-      reply.followUp = { text: WORDING.afterYes, note: YES_NOTE };
+      reply.followUp = { text: WORDING.afterYes, note: passedOn ? YES_PASSED_NOTE : YES_NOTE };
     } else if (event.feedback === "no") {
       reply.followUp = {
         text: WORDING.afterNo,
@@ -176,8 +203,13 @@ export function replyFor(
   }
 
   const note = demoNote(event.outcome, event.reason);
+  const options = (event.article_ids ?? []).map((id) => ({ id, title: titles[id] ?? id }));
+  const asked = options.length > 0 ? { text: WORDING.didYouMean, options } : { text: WORDING.sayMore };
   switch (event.outcome) {
     case "handover":
+      if (event.reason === "clarify_passed") {
+        return { ...asked, note: demoNote("clarify"), followUp: { text: WORDING.handover, note } };
+      }
       // The off-topic reply stays, and the team line follows the customer's click or typed yes.
       if (event.reason === "off_topic_passed") {
         return {
@@ -208,6 +240,8 @@ export function replyFor(
       };
     case "declined":
       return { text: WORDING.declined, passButton: UI.passToTeam, note };
+    case "clarify":
+      return { ...asked, passButton: options.length > 0 ? UI.noneOfThese : UI.passToTeam, note };
     case "smalltalk":
       return { text: event.message ?? "", note };
     case "paused":

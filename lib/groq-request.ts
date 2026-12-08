@@ -9,7 +9,7 @@ export const GROQ_MODEL = "openai/gpt-oss-120b";
 export const GROQ_SEED = 20261127;
 
 export const REQUEST_FINGERPRINT =
-  "019ad4533184b9694a0039c06baaeea8e0dabef3b9ac67a4d8e96c4932910e09";
+  "0d57b0598d54e11aa2808c428d94ea16a290f2371553736b713bab5044d8a346";
 
 export function buildGroqRequest(system: string, user: string) {
   return {

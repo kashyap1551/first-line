@@ -47,6 +47,10 @@ const BROWSER_REASONS = [
   "ai_paused",
   /** The customer clicked "Pass to the team" on an off-topic reply (Step 80), or typed yes (Step 81b). */
   "off_topic_passed",
+  /** The customer passed on a "Did you mean" reply (Step 83). */
+  "clarify_passed",
+  /** The customer passed on the uncovered part of a half answer (Step 83). */
+  "partial_passed",
 ] as const;
 /** A handover reason from the server, or one the browser adds. */
 export type Reason = HandoverReason | (typeof BROWSER_REASONS)[number];
@@ -63,6 +67,12 @@ export type ChatEvent = {
   cited_ids?: string[];
   quote?: string;
   summary?: string;
+  /** The articles offered by "Did you mean" (Step 83). */
+  article_ids?: string[];
+  /** A half answer: a person is offered for the rest (Step 83). */
+  offer_person?: boolean;
+  /** What the help articles didn't cover: the team's ticket summary, never shown to the customer. */
+  unanswered?: string;
   /** The reply to small talk (Step 81). */
   message?: string;
   /** What the customer typed to accept the off-topic offer (Step 81b). Missing after a click. */
@@ -84,6 +94,7 @@ const OUTCOMES = [
   "paused",
   "rejected",
   "smalltalk",
+  "clarify",
 ] as const satisfies readonly Outcome[];
 
 // What /api/answer may send back. Anything else is treated like "unavailable".
@@ -93,6 +104,8 @@ const ResponseSchema = z.discriminatedUnion("outcome", [
     answer: z.string(),
     cited_ids: z.array(z.string()),
     quote: z.string(),
+    offer_person: z.literal(true).optional(),
+    unanswered: z.string().optional(),
   }),
   z.object({
     outcome: z.literal("handover"),
@@ -103,6 +116,7 @@ const ResponseSchema = z.discriminatedUnion("outcome", [
   }),
   z.object({ outcome: z.literal("declined") }),
   z.object({ outcome: z.literal("smalltalk"), message: z.string() }),
+  z.object({ outcome: z.literal("clarify"), article_ids: z.array(z.string()) }),
   z.object({ outcome: z.literal("paused") }),
   z.object({ outcome: z.literal("unavailable") }),
   z.object({ outcome: z.literal("rejected") }),
@@ -118,6 +132,9 @@ const StoredEventSchema = z.object({
   cited_ids: z.array(z.string()).optional(),
   quote: z.string().optional(),
   summary: z.string().optional(),
+  article_ids: z.array(z.string()).optional(),
+  offer_person: z.boolean().optional(),
+  unanswered: z.string().optional(),
   message: z.string().optional(),
   typedYes: z.string().optional(),
   urgent: z.boolean().optional(),
@@ -145,6 +162,7 @@ export function eventFromResponse(
   if (r.outcome === "unavailable") return ticket("ai_unavailable");
   if (r.outcome === "paused") return ticket("ai_paused");
   if (r.outcome === "smalltalk") return { ...base, outcome: "smalltalk", message: r.message };
+  if (r.outcome === "clarify") return { ...base, outcome: "clarify", article_ids: r.article_ids };
   if (r.outcome === "answered") {
     return {
       ...base,
@@ -152,6 +170,7 @@ export function eventFromResponse(
       answer: r.answer,
       cited_ids: r.cited_ids,
       quote: r.quote,
+      ...(r.offer_person ? { offer_person: true, unanswered: r.unanswered } : {}),
     };
   }
   if (r.outcome === "handover") {
@@ -172,9 +191,10 @@ export function addEvent(events: ChatEvent[], event: ChatEvent): ChatEvent[] {
 }
 
 /**
- * Records Yes or No, only on an answered question and only once. Otherwise the
- * same list comes back unchanged. No turns it into a handover with the reason
- * customer_said_no and keeps the original answer.
+ * Records Yes or No, only once, on an answered question or a half answer already
+ * passed on. Otherwise the same list comes back unchanged. No turns it into a
+ * handover with the reason customer_said_no and keeps the original answer. Yes
+ * never turns a handover back into an answer, so a passed-on one is never billed.
  */
 export function setFeedback(
   events: ChatEvent[],
@@ -182,7 +202,8 @@ export function setFeedback(
   feedback: "yes" | "no",
 ): ChatEvent[] {
   const target = events.find((e) => e.id === id);
-  if (!target || target.outcome !== "answered" || target.feedback !== null) {
+  const open = target?.outcome === "answered" || target?.reason === "partial_passed";
+  if (!target || !open || target.feedback !== null) {
     return events;
   }
   const updated: ChatEvent =
@@ -198,18 +219,28 @@ export function setFeedback(
   return events.map((e) => (e === target ? updated : e));
 }
 
+/** The ticket reason when the customer passes this reply on; null if it offers nothing. */
+function passReason(event: ChatEvent): Reason | null {
+  if (event.outcome === "declined") return "off_topic_passed";
+  if (event.outcome === "clarify") return "clarify_passed";
+  if (event.outcome === "answered" && event.offer_person) return "partial_passed";
+  return null;
+}
+
 /**
- * "Pass to the team" on an off-topic reply: makes it a ticket with the customer's
- * question. Only on a declined question, so only once; otherwise the same list comes back.
+ * The pass-on button: off-topic, "Did you mean" and half answers. Makes a ticket,
+ * with the uncovered part as the summary for a half answer and the customer's
+ * question otherwise. Only once; otherwise the same list comes back.
  */
 export function passToTeam(events: ChatEvent[], id: string): ChatEvent[] {
   const target = events.find((e) => e.id === id);
-  if (!target || target.outcome !== "declined") return events;
+  const reason = target ? passReason(target) : null;
+  if (!target || !reason) return events;
   const ticket: ChatEvent = {
     ...target,
     outcome: "handover",
-    reason: "off_topic_passed",
-    summary: target.question,
+    reason,
+    summary: (reason === "partial_passed" && target.unanswered) || target.question,
   };
   return events.map((e) => (e === target ? ticket : e));
 }
@@ -246,9 +277,13 @@ const sameLocalDay = (a: Date, b: Date) =>
   a.getMonth() === b.getMonth() &&
   a.getDate() === b.getDate();
 
-/** Questions sent on the local date of `now`, whatever their outcome. Small talk is not a question. */
+/** Small talk and "Did you mean" ask no AI, so they are not questions, also when passed on. */
+const isQuestion = (e: ChatEvent) =>
+  e.outcome !== "smalltalk" && e.outcome !== "clarify" && e.reason !== "clarify_passed";
+
+/** Questions sent on the local date of `now`, whatever their outcome. */
 export function questionsToday(events: ChatEvent[], now: Date): number {
-  return events.filter((e) => e.outcome !== "smalltalk" && sameLocalDay(new Date(e.at), now)).length;
+  return events.filter((e) => isQuestion(e) && sameLocalDay(new Date(e.at), now)).length;
 }
 
 export function questionsLeft(events: ChatEvent[], now: Date): number {

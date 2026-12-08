@@ -12,12 +12,14 @@ export async function POST(request: Request) {
   if (!hasAccess(request.headers.get("cookie"), process.env.DEMO_ACCESS_CODE)) return accessNeededResponse();
 
   let question: unknown;
+  let fromTitle = false;
   try {
     const body: unknown = await request.json();
-    question =
-      typeof body === "object" && body !== null && "question" in body
-        ? body.question
-        : undefined;
+    if (typeof body === "object" && body !== null) {
+      question = "question" in body ? body.question : undefined;
+      // A title picked from "Did you mean" (Step 83).
+      fromTitle = "from_title" in body && body.from_title === true;
+    }
   } catch {
     question = undefined;
   }
@@ -26,6 +28,7 @@ export async function POST(request: Request) {
     callAi: callGroq,
     articles,
     aiEnabled: process.env.AI_ENABLED,
+    fromTitle,
   });
   return Response.json(result, {
     status: result.outcome === "rejected" ? 400 : 200,

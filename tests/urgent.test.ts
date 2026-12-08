@@ -35,6 +35,7 @@ const aiTopic = (topic: string) =>
       cited_ids: [],
       quote: "",
       handover_summary: "",
+      unanswered: "",
       topic,
     }),
   );

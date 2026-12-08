@@ -37,7 +37,7 @@ const CASES: EvalCase[] = [
 const q = (id: string) => CASES.find((c) => c.id === id)!.question;
 
 const reply = (fields: object) =>
-  JSON.stringify({ status: "answered", language: "en", answer: "", cited_ids: [], quote: "", handover_summary: "", topic: "none", ...fields });
+  JSON.stringify({ status: "answered", language: "en", answer: "", cited_ids: [], quote: "", handover_summary: "", topic: "none", unanswered: "", ...fields });
 const PAYPAL = { answer: "No, PayPal is not accepted.", cited_ids: ["A04"], quote: "PayPal is not accepted." };
 
 const REPLIES: Record<string, string> = {

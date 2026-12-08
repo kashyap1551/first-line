@@ -9,6 +9,8 @@ const ALL_REASONS: Reason[] = [
   "ai_unavailable",
   "ai_paused",
   "off_topic_passed",
+  "clarify_passed",
+  "partial_passed",
 ];
 const HARD_RULES = [
   "billing_dispute",

@@ -54,11 +54,18 @@ describe("replaying the three recorded runs (each reply given topic \"none\"), t
           cited_ids: row.cited_ids,
           quote: row.quote,
           handover_summary: "",
+          unanswered: "",
           // Not in the recorded version 1 replies; added so the phase 2 shape accepts them.
           topic: "none",
         }),
       );
       const result = await answerQuestion(question(row.id), { callAi, articles, aiEnabled: "true" });
+      // Step 83: C43 "invoice?" is one word, so code now asks "Did you mean" without the AI.
+      if (row.id === "C43") {
+        expect(result.outcome, `${name} ${row.id}`).toBe("clarify");
+        expect(callAi).not.toHaveBeenCalled();
+        continue;
+      }
       expect(result, `${name} ${row.id}`).toEqual({
         outcome: "answered",
         answer: row.answer,

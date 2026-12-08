@@ -28,6 +28,7 @@ const aiReply = (fields: object) =>
     cited_ids: ["A06"],
     quote: FRAGMENT,
     handover_summary: "",
+    unanswered: "",
     topic: "none",
     ...fields,
   });
@@ -67,7 +68,7 @@ describe("/api/answer never sends the check-failure details", () => {
   it("API: a quote failure sends only outcome, reason and summary", async () => {
     fakeGroq.mockResolvedValue(aiReply({}));
     const { status, text } = await post(C06);
-    expect(fakeGroq).toHaveBeenCalledTimes(1);
+    expect(fakeGroq).toHaveBeenCalledTimes(2); // one retry (Step 83)
     expect(status).toBe(200);
     expect(JSON.parse(text)).toEqual({ outcome: "handover", reason: "quote_not_found", summary: C06 });
     expect(Object.keys(JSON.parse(text)).sort()).toEqual(["outcome", "reason", "summary"]);
@@ -178,5 +179,40 @@ describe("/api/answer on a timeout (Step 15: eval-only change)", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+// Step 83: a title picked from "Did you mean" is sent with from_title.
+describe("/api/answer and a picked title", () => {
+  const send = async (body: object) => {
+    const response = await POST(
+      new Request("http://localhost/api/answer", {
+        method: "POST",
+        headers: { "content-type": "application/json", cookie: `firstline_access=${cookieValue(INVENTED_CODE)}` },
+        body: JSON.stringify(body),
+      }),
+    );
+    return response.json();
+  };
+  const GOOD_NUMBERING = "Tallyfox numbers invoices automatically in order."; // A08
+
+  it("is a normal question: the AI is asked", async () => {
+    fakeGroq.mockResolvedValue(aiReply({ status: "needs_human" }));
+    expect(await send({ question: "Invoice numbering", from_title: true })).toMatchObject({ reason: "ai_unsure" });
+    expect(fakeGroq).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([{}, { from_title: "true" }, { from_title: false }])("without the mark (%j) it is Did you mean", async (extra) => {
+    expect(await send({ question: "Invoice numbering", ...extra })).toMatchObject({ outcome: "clarify" });
+    expect(fakeGroq).not.toHaveBeenCalled();
+  });
+
+  it("a half answer reaches the browser with the offer and the uncovered part", async () => {
+    fakeGroq.mockResolvedValue(aiReply({ cited_ids: ["A08"], quote: GOOD_NUMBERING, unanswered: "Something else." }));
+    expect(await send({ question: "Invoice numbering", from_title: true })).toMatchObject({
+      outcome: "answered",
+      offer_person: true,
+      unanswered: "Something else.",
+    });
   });
 });
