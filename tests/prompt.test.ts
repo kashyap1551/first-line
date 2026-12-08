@@ -63,12 +63,20 @@ describe("the AI instructions", () => {
     expect(lines[lines.indexOf(topicLine) - 1]).toMatch(/^- "language":/);
   });
 
+  // Step 86b (owner decision 8 Dec): a general rule, word for word as approved.
+  it("say only what the quotes say, in the line right after the 'answer' rule", () => {
+    const line =
+      '- Say only what your quotes say: every fact in "answer" must be in one of your quotes. Leave out anything else, even if it seems helpful.';
+    expect(lines[lines.findIndex((l) => l.startsWith('- "answer":')) + 1]).toBe(line);
+    expect(lines.filter((l) => l === line)).toHaveLength(1);
+  });
+
   // Counted by hand: version 1 has 22 lines (intro, blank, data line, blank,
   // "Reply with", JSON line, blank, "How to choose", 5 status lines, blank,
   // "Rules:", 7 rule lines). Phase 2 added the topic line, Step 83 the "unanswered" line,
-  // Step 84 the line about earlier turns.
-  it("has 25 lines: version 1's 22 plus the topic, unanswered and earlier-turn lines", () => {
-    expect(lines).toHaveLength(25);
+  // Step 84 the line about earlier turns, Step 86b the "only what your quotes say" line.
+  it("has 26 lines: version 1's 22 plus the topic, unanswered, earlier-turn and quotes-only lines", () => {
+    expect(lines).toHaveLength(26);
   });
 });
 

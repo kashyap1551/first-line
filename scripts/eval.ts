@@ -5,7 +5,8 @@
 //   npm run eval -- --label heldout --cases <file outside the repo> --out <folder outside the repo> (both refused inside the repo)
 //   npm run eval -- --label v1-baseline|v2-practice|v2-counted-1|v2-counted-2
 //   npm run eval -- --label v2-heldout --cases <file outside the repo> --out <folder outside the repo>
-//   npm run eval -- --label v3-practice
+//   npm run eval -- --label v3-practice|v3-counted-1|v3-counted-2
+//   npm run eval -- --label v3-heldout --cases <file outside the repo> --out <folder outside the repo>
 //   Any run can add --max-calls N: no AI call beyond N is ever sent, and the run stops there.
 //
 // Uses only GROQ_EVAL_API_KEY (its own Groq project), never GROQ_API_KEY (owner
@@ -91,7 +92,7 @@ async function main() {
   const existing = existsSync(outDir) ? readdirSync(outDir) : [];
   const conflict = countedConflict(existing, meta.date, meta.label);
   if (conflict) fail(conflict);
-  // Version 2 counted runs share one fingerprint, not version 1's (owner decision 10).
+  // The counted runs of a version share one fingerprint, not an earlier version's.
   const countedReports = existing
     .filter((f) => COUNTED_LABELS.some((l) => f.endsWith(`-${l}.json`)))
     .map((file) => {

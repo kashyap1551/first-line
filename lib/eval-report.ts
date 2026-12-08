@@ -31,6 +31,7 @@ import { needsAi } from "./smalltalk";
  * Version 2 (owner decision 10, 3 Dec, Step 66): v1-baseline and v2-practice are never counted;
  * v2-counted-1 and v2-counted-2 are counted; v2-heldout is held out like heldout.
  * v3-practice is never counted and its fingerprint is not compared (owner decision 8 Dec, Step 83b).
+ * Version 3 (owner decision 8 Dec, Step 86b): v3-counted-1 and v3-counted-2 are counted; v3-heldout is held out.
  */
 export const LABELS = [
   "calibration",
@@ -44,15 +45,22 @@ export const LABELS = [
   "v2-counted-2",
   "v2-heldout",
   "v3-practice",
+  "v3-counted-1",
+  "v3-counted-2",
+  "v3-heldout",
 ] as const;
 export type Label = (typeof LABELS)[number];
 
-/** Counted runs: at most one per local date, across both versions. */
-export const COUNTED_LABELS: readonly string[] = ["counted-1", "counted-2", "v2-counted-1", "v2-counted-2"];
-const V1_COUNTED: readonly string[] = ["counted-1", "counted-2"];
-const V2_COUNTED: readonly string[] = ["v2-counted-1", "v2-counted-2"];
+/** The counted labels of versions 1, 2 and 3. */
+const COUNTED_BY_VERSION: readonly (readonly string[])[] = [
+  ["counted-1", "counted-2"],
+  ["v2-counted-1", "v2-counted-2"],
+  ["v3-counted-1", "v3-counted-2"],
+];
+/** Counted runs: at most one per local date, across all versions. */
+export const COUNTED_LABELS: readonly string[] = COUNTED_BY_VERSION.flat();
 /** Held-out runs: cases file and report folder must be outside the repo. */
-export const HELDOUT_LABELS: readonly string[] = ["heldout", "v2-heldout"];
+export const HELDOUT_LABELS: readonly string[] = ["heldout", "v2-heldout", "v3-heldout"];
 
 /** What the fetch wrapper records about one AI call. Never headers, never the key. */
 export type CallFacts = {
@@ -249,24 +257,30 @@ export function countedConflict(existing: string[], date: string, label: string)
 }
 
 /**
- * A refusal message if a version 2 counted run would break the fingerprint rule:
- * both v2 counted runs share one request fingerprint, and it is not the one the
- * version 1 counted runs used (owner decision 10, 3 Dec, Step 66).
- * `existing` holds the reports already in the output folder.
+ * A refusal message if a version 2 or 3 counted run would break the fingerprint
+ * rule: both counted runs of a version share one request fingerprint, and it is
+ * not one an earlier version's counted runs used (owner decisions 3 Dec, Step 66,
+ * and 8 Dec, Step 86b). `existing` holds the reports already in the output folder.
  */
 export function fingerprintConflict(
   existing: { file: string; label: string; fingerprint: string }[],
   label: string,
   fingerprint: string,
 ): string | null {
-  if (!V2_COUNTED.includes(label)) return null;
-  const v1 = existing.find((r) => V1_COUNTED.includes(r.label) && r.fingerprint === fingerprint);
-  if (v1) {
-    return `Refusing to start: this request fingerprint is the one version 1's counted runs used (${v1.file}). Version 2 counted runs need the version 2 request.`;
+  const index = COUNTED_BY_VERSION.findIndex((labels) => labels.includes(label));
+  if (index < 1) return null; // version 1 had no such rule; practice and held-out runs are not compared
+  const version = index + 1;
+  for (const [i, labels] of COUNTED_BY_VERSION.slice(0, index).entries()) {
+    const earlier = existing.find((r) => labels.includes(r.label) && r.fingerprint === fingerprint);
+    if (earlier) {
+      return `Refusing to start: this request fingerprint is the one version ${i + 1}'s counted runs used (${earlier.file}). Version ${version} counted runs need the version ${version} request.`;
+    }
   }
-  const other = existing.find((r) => V2_COUNTED.includes(r.label) && r.label !== label && r.fingerprint !== fingerprint);
+  const other = existing.find(
+    (r) => COUNTED_BY_VERSION[index].includes(r.label) && r.label !== label && r.fingerprint !== fingerprint,
+  );
   return other
-    ? `Refusing to start: version 2 counted runs must share one request fingerprint, and ${other.file} used a different one.`
+    ? `Refusing to start: version ${version} counted runs must share one request fingerprint, and ${other.file} used a different one.`
     : null;
 }
 

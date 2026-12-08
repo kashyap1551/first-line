@@ -27,7 +27,9 @@ describe("the v3-practice label", () => {
       cases: "evals/cases.json",
       out: "docs/evals",
     });
-    expect(parseEvalArgs(["--label", "v3-counted-1"])).toHaveProperty("error");
+    // Changed in Step 86b (owner decision 8 Dec): v3-counted-1 now exists, so the
+    // "only exact labels" check uses a name that is not a label.
+    expect(parseEvalArgs(["--label", "v3-practice-2"])).toHaveProperty("error");
   });
 
   it("is never counted: it neither blocks a counted run nor is blocked by one", () => {

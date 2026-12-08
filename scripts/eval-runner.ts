@@ -359,7 +359,7 @@ export function parseEvalArgs(argv: string[], projectDir: string = process.cwd()
     if (!label || !(LABELS as readonly string[]).includes(label)) {
       return { error: `--label must be one of: ${LABELS.join(", ")}` };
     }
-    // heldout and v2-heldout (owner decision 10, 3 Dec, Step 66) get the same checks.
+    // heldout, v2-heldout (3 Dec, Step 66) and v3-heldout (8 Dec, Step 86b) get the same checks.
     const heldOut = HELDOUT_LABELS.includes(label);
     if (heldOut && isInside(resolve(projectDir, values.cases), projectDir)) {
       return { error: casesInsideRepo(label) };
