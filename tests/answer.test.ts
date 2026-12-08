@@ -21,8 +21,9 @@ const cases: { id: string; question: string }[] = JSON.parse(
 const question = (id: string) => cases.find((c) => c.id === id)!.question;
 
 // Hand count for C06 "I want to stop my subscription" ("stop" counts as
-// "cancel"): A06 = 5, A04 = 2, A05 = 2, so those 3 are given to the AI.
-// A22 is a real article that is not among them.
+// "cancel"): A06 = 5, A04 = 2, A05 = 2, then A09, A11 and A22 = 1 each. The AI
+// gets the top 5 (ties by id): A06, A04, A05, A09, A11. A22 is 6th, so it is a
+// real article that is not given.
 const C06 = question("C06");
 
 // Copied by hand from article A06.
@@ -166,7 +167,7 @@ describe("before any AI call", () => {
 });
 
 describe("what is sent to the AI", () => {
-  it("has the question in the question block and the 3 article ids", async () => {
+  it("has the question in the question block and the 5 article ids", async () => {
     const ai = fakeAi();
     await ask(`  ${C06}  `, ai);
     expect(ai).toHaveBeenCalledTimes(1);
@@ -176,7 +177,7 @@ describe("what is sent to the AI", () => {
     const ids = [...sent.user.matchAll(/<article id="(A\d+)">/g)].map(
       (m) => m[1],
     );
-    expect(ids).toEqual(["A06", "A04", "A05"]);
+    expect(ids).toEqual(["A06", "A04", "A05", "A09", "A11"]);
   });
 
   it("still makes 1 AI call when search finds no article", async () => {
@@ -203,7 +204,7 @@ describe("a good answer", () => {
 
 describe("source check", () => {
   it.each([
-    { name: "a cited id not in the top 3", cited_ids: ["A22"] },
+    { name: "a cited id not in the top 5", cited_ids: ["A22"] },
     { name: "one good and one unprovided id", cited_ids: ["A06", "A22"] },
     { name: "empty cited_ids", cited_ids: [] },
   ])("$name → no_valid_source", async ({ cited_ids }) => {
@@ -364,7 +365,7 @@ describe("reply re-check for hard-rule words (rule_in_reply)", () => {
     "Refunds, billing disputes, security issues and lost two-factor access are always handled by the team.";
 
   // C06 is given A06 (hand count above); C23 and C27 were answered from A21 and
-  // A25 in both counted runs, so those articles are in their top 3. None of the
+  // A25 in both counted runs, so those articles are given to the AI. None of the
   // three questions matches a hard rule.
   it.each([
     { name: "A06's refund sentence", id: "C06", cited: "A06", quote: A06_REFUND },
@@ -671,7 +672,7 @@ describe("check-failure hook (eval only)", () => {
     const result = await askWithHook(C06, fakeAi(reply({ quote: ODD_QUOTE })), hook);
     expect(result).toEqual(handover("quote_not_found", C06));
     expect(hook.mock.calls).toEqual([
-      [{ reason: "quote_not_found", cited_ids: ["A06"], quote: ODD_QUOTE, given_ids: ["A06", "A04", "A05"] }],
+      [{ reason: "quote_not_found", cited_ids: ["A06"], quote: ODD_QUOTE, given_ids: ["A06", "A04", "A05", "A09", "A11"] }],
     ]);
   });
 
@@ -683,7 +684,7 @@ describe("check-failure hook (eval only)", () => {
     const result = await askWithHook(C06, fakeAi(reply({ cited_ids })), hook);
     expect(result).toEqual(handover("no_valid_source", C06));
     expect(hook.mock.calls).toEqual([
-      [{ reason: "no_valid_source", cited_ids, quote: QUOTE, given_ids: ["A06", "A04", "A05"] }],
+      [{ reason: "no_valid_source", cited_ids, quote: QUOTE, given_ids: ["A06", "A04", "A05", "A09", "A11"] }],
     ]);
   });
 

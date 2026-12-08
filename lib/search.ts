@@ -4,7 +4,7 @@ export type SearchResult = { id: string; score: number };
 
 const TITLE_WEIGHT = 2;
 const BODY_WEIGHT = 1;
-const TOP_N = 3;
+const TOP_N = 5; // 3 until Step 82
 // Words this long also match each other if they start with the same letters,
 // so "remind" finds "reminder" and "integrate" finds "integration".
 const SHARED_START = 6;
@@ -42,6 +42,22 @@ export const SYNONYMS: Record<string, string> = {
   teammate: "member",
   application: "app",
   phone: "mobile",
+  // Step 82 (owner decision, 8 Dec). Added only for: a known miss in DECISIONS, the
+  // everyday names of the currencies A16 names, and general words for people on an
+  // account. Not words taken from the version 3 test questions.
+  backup: "export",
+  dollar: "usd",
+  pound: "gbp",
+  sterling: "gbp",
+  euro: "eur",
+  franc: "chf",
+  yen: "jpy",
+  colleague: "user",
+  employee: "user",
+  staff: "user",
+  accountant: "user",
+  bookkeeper: "user",
+  assistant: "user",
 };
 
 export function tokenize(text: string): string[] {

@@ -30,8 +30,72 @@ describe("how text is split into words", () => {
     expect(tokenize("estimates")).toEqual(["quote"]);
   });
 
-  it("has at most 20 synonym pairs", () => {
-    expect(Object.keys(SYNONYMS).length).toBeLessThanOrEqual(20);
+  // The exact list (Step 82, owner decision 8 Dec; DECISIONS has the rule behind it).
+  // It replaces day 1's "at most 20 pairs": the approved list has 27.
+  it("is exactly the approved synonym list", () => {
+    expect(SYNONYMS).toEqual({
+      estimate: "quote",
+      spreadsheet: "csv",
+      bill: "invoice",
+      customer: "client",
+      remove: "delete",
+      erase: "delete",
+      stop: "cancel",
+      price: "cost",
+      fix: "edit",
+      modify: "edit",
+      login: "sign",
+      teammate: "member",
+      application: "app",
+      phone: "mobile",
+      // Step 82: a known miss, the currencies A16 names, and general words for people on an account.
+      backup: "export",
+      dollar: "usd",
+      pound: "gbp",
+      sterling: "gbp",
+      euro: "eur",
+      franc: "chf",
+      yen: "jpy",
+      colleague: "user",
+      employee: "user",
+      staff: "user",
+      accountant: "user",
+      bookkeeper: "user",
+      assistant: "user",
+    });
+  });
+});
+
+// Step 82: each new synonym, copied from Chinmay's instruction. The search results are
+// counted by hand in the help centre (title 2, body 1; ties by article id):
+//   USD, CHF, JPY: only A16's body. GBP, EUR: A12's and A16's bodies.
+//   "export": A20 title and body (3), A22's and A24's bodies (1 each).
+//   "user": A19 title and body (3), A02's body and A25's body (1 each; A25 says "assistant").
+const ONLY_A16 = [{ id: "A16", score: 1 }];
+const A12_AND_A16 = [{ id: "A12", score: 1 }, { id: "A16", score: 1 }];
+const EXPORT = [{ id: "A20", score: 3 }, { id: "A22", score: 1 }, { id: "A24", score: 1 }];
+const USER = [{ id: "A19", score: 3 }, { id: "A02", score: 1 }, { id: "A25", score: 1 }];
+
+describe("the new synonyms (Step 82)", () => {
+  const articles = parseArticles(read("../content/help-center.md"));
+
+  it.each([
+    ["dollar", "usd", ONLY_A16],
+    ["backup", "export", EXPORT],
+    ["pound", "gbp", A12_AND_A16],
+    ["sterling", "gbp", A12_AND_A16],
+    ["euro", "eur", A12_AND_A16],
+    ["franc", "chf", ONLY_A16],
+    ["yen", "jpy", ONLY_A16],
+    ["colleague", "user", USER],
+    ["employee", "user", USER],
+    ["staff", "user", USER],
+    ["accountant", "user", USER],
+    ["bookkeeper", "user", USER],
+    ["assistant", "user", USER],
+  ])("'%s' counts as '%s'", (word, target, found) => {
+    expect(tokenize(`${word} ${word}s`)).toEqual([target, target]);
+    expect(search(word, articles)).toEqual(found);
   });
 });
 
@@ -62,18 +126,23 @@ describe("ranking", () => {
     expect(search("contact plan", articles)).toEqual([]);
   });
 
-  it("returns at most 3 articles, best first, ties by id", () => {
+  // 5 since Step 82 (3 before). By hand: T04 = 3, T03 = 2, T02, T05, T06, T07 = 1 each.
+  it("returns at most 5 articles, best first, ties by id", () => {
     const articles = [
+      article("T07", "Other", "Zebra"),
       article("T01", "Other", "Nothing"),
       article("T02", "Other", "Zebra"),
       article("T03", "Zebra", "Nothing"),
       article("T04", "Zebra", "Zebra"),
       article("T05", "Other", "Zebra"),
+      article("T06", "Other", "Zebra"),
     ];
     expect(search("zebra", articles).map((r) => r.id)).toEqual([
       "T04",
       "T03",
       "T02",
+      "T05",
+      "T06",
     ]);
   });
 
@@ -101,14 +170,9 @@ describe("answer cases from evals/cases.json", () => {
   );
   const answerCases = cases.filter((c) => c.expected === "answer");
 
-  // Accepted on 2026-11-27 (see docs/DECISIONS.md). it.fails keeps them visible
-  // and turns the suite red if either one ever starts passing.
-  const knownMisses: Record<string, string> = {
-    C16: "C16 known miss: customer says dollars, article says USD",
-    C22: "C22 known miss: customer says backup, article says export",
-  };
-
-  const expectAcceptedInTop3 = ({ question, accepted_ids }: Case) => {
+  // C16 (dollars → USD) and C22 (backup → export) were known misses until Step 82's synonyms
+  // (owner decision 8 Dec): fixed on purpose, so not evidence about unseen questions.
+  const expectAcceptedInTop5 = ({ question, accepted_ids }: Case) => {
     const top = search(question, articles);
     const found = top.some((r) => accepted_ids.includes(r.id));
     const got = top.map((r) => `${r.id}=${r.score}`).join(", ");
@@ -119,15 +183,5 @@ describe("answer cases from evals/cases.json", () => {
     expect(answerCases).toHaveLength(28);
   });
 
-  it.each(answerCases.filter((c) => !Object.hasOwn(knownMisses, c.id)))(
-    "$id: an accepted article is in the top 3",
-    expectAcceptedInTop3,
-  );
-
-  for (const [id, name] of Object.entries(knownMisses)) {
-    // Looked up outside the test, so a missing case cannot count as a "miss".
-    const known = answerCases.find((c) => c.id === id);
-    if (!known) throw new Error(`Known miss ${id} is not an answer case`);
-    it.fails(name, () => expectAcceptedInTop3(known));
-  }
+  it.each(answerCases)("$id: an accepted article is in the top 5", expectAcceptedInTop5);
 });

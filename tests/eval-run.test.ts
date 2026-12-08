@@ -527,7 +527,7 @@ describe("quote and source failures in the report", () => {
       reason: "quote_not_found",
       cited_ids: ["A06"],
       quote: THREE_SENTENCES,
-      given_ids: ["A06", "A04", "A05"], // hand count in answer.test.ts
+      given_ids: ["A06", "A04", "A05", "A09", "A11"], // hand count in answer.test.ts
     });
     expect(runs[1].checkFailure).toBeUndefined(); // C29 hard rule
     expect(runs[2].checkFailure).toEqual({
@@ -552,7 +552,7 @@ describe("quote and source failures in the report", () => {
         id: "C06",
         reason: "quote_not_found",
         cited_ids: ["A06"],
-        given_ids: ["A06", "A04", "A05"],
+        given_ids: ["A06", "A04", "A05", "A09", "A11"],
         quote: THREE_SENTENCES,
         quote_visible: `${A06_S1}[line break]${A06_S2}[line break]${A06_S3}`,
         quote_special_characters: ["→ U+2192 rightwards arrow × 2", "U+000A line break × 2"],
@@ -587,7 +587,7 @@ describe("quote and source failures in the report", () => {
         "### C06: quote_not_found",
         "",
         "- Cited ids: A06",
-        "- Given to the AI: A06, A04, A05",
+        "- Given to the AI: A06, A04, A05, A09, A11",
         "- Near miss: more than one sentence",
         `- AI's quote: \`${A06_S1}[line break]${A06_S2}[line break]${A06_S3}\``,
         "- Special characters in the quote: → U+2192 rightwards arrow × 2, U+000A line break × 2",

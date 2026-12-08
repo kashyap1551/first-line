@@ -193,7 +193,7 @@ export async function answerQuestion(
     return { outcome: "paused", message: "Demo paused" };
   }
 
-  // d) Top 3 articles.
+  // d) Top 5 articles.
   const given = search(question, deps.articles).map(
     ({ id }) => deps.articles.find((a) => a.id === id)!,
   );

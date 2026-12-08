@@ -151,6 +151,15 @@
     - **Worth a look:** after a typed yes, the grey demo note still says "You clicked Pass to the team…" (approved wording, not changed).
     - **Tests:** one old expectation reversed by hand (the pause switch used to come before the hard rules); 1 new browser test; the billing hint in the browser test updated.
 
+47. **Step 82 (8 Dec, on `v3`): search.** Tests first, no AI. 13 new synonyms, top 5 instead of 3, "up to 5 help articles" in the instructions. **New fingerprint `019ad453…0e09`**: version 3 needs new runs (DECISIONS 2026-12-08).
+    - **Not built: part search** (point 9). As written it can't change any result (DECISIONS). Chinmay decides: drop it (recommended: 9 of 10 parts of the two-part cases are already found), or give each part's best article a guaranteed place among the 5 (a different rule, needs its own tests).
+    - **Search on the 70 cases expecting answer, partial or clarify** (75 wanted articles, counting both parts of two-part cases): found 62 with the old top 3, **70 with the new top 5**; none lost. Still missed: C44, C85, C116's second part (all A01), C87 (A05), C100 (A10; a follow-up searched on its own).
+    - **What that proves:** 7 of the 8 new finds use one of the new words (C16, C22, C83, C84, C86, C107, C122), so they say nothing about unseen questions; C99 comes from top 5 alone. Old words with top 5: 67. New words with top 3: 69.
+    - **"logo" (nothing changed):** no word blocks it. Only A01 has it, in its text, not its title. "Can I put my logo on an invoice?" gives A01 2 points, while five invoice articles get 3, so A01 comes 7th.
+    - **Side effects of the people words:** A25 ("If the assistant can't help") gets 1 point on any of them; "accountant" no longer counts as "account".
+    - **Cost (estimate, 3.98 characters a token):** about 1,300 tokens sent per call (was 1,150). A full run: 99 AI calls, about 141,000 tokens, about 43 minutes, against the eval project's 100 requests and 80,000 tokens a day. The runner's own printed estimate still uses 1,300 tokens a call in total (about 128,700): not changed, Chinmay's figure from Step 80.
+    - **Before version 3 is merged** (with items 44 and 45): /how-it-works says "picks the 3 most relevant help articles" and "only from those 3 articles"; README "answering only from 3 articles… top 3"; PRD 4.1 points 3 and 4.
+
 ## Live deploy (1 Dec 2026; launched with PR #7 the same day)
 Done by Chinmay in the Vercel dashboard, not in code. Variable names only here, never values.
 - **Project:** Vercel project "first-line", Hobby plan. Production URL: https://first-line-sand.vercel.app. It deploys from `main`: `a20190e` at first, `cdee072` (PR #7) since 1 Dec. `go-live` is merged.
@@ -173,6 +182,7 @@ Done by Chinmay in the Vercel dashboard, not in code. Variable names only here, 
 - **Closed (Step 54):** the question whether to pin `fra1` in the repo. Chinmay's decision: yes; `vercel.json` holds `"regions": ["fra1"]`.
 
 ## Where we stopped
+- **Date:** 2026-12-08, Steps 81b and 82 (small fixes, search; items 46–47): branch `v3`, committed and pushed, not merged. `npm run check` passes (1269 tests, no expected failures left); `npm run e2e` passes (134 = 67 Chromium + 67 WebKit). **Next:** Step 83, ask before handing over. Waiting for Chinmay: part search (item 47). Before any full eval run: the eval project's daily caps. Before version 3 is merged: the privacy page, README, /how-it-works and PRD updates (items 44, 45, 47).
 - **Date:** 2026-12-08, Steps 80b and 81 (safety net fixes, small talk; items 44–45): branch `v3`, committed and pushed, not merged. `npm run check` passes (1200 tests + 2 expected failures, C16 and C22); `npm run e2e` passes (132 = 66 Chromium + 66 WebKit). **Next:** Step 82, search. Before version 3 is merged: the privacy page and the README "Known issues" are updated, with wording Chinmay approves then. Still open: the eval project's daily caps before any full eval run.
 - **Date:** 2026-12-08, Step 80 (the safety net; item 43): branch `v3`, committed and pushed, not merged. `npm run check` passes (1092 tests + 2 expected failures, C16 and C22); `npm run e2e` passes (128 = 64 Chromium + 64 WebKit). **Next:** Step 81, small talk. Still open: Chinmay's decision on the eval project's daily caps before any full eval run (items 42 and 43).
 - **Date:** 2026-12-07, Step 79b (version 3 eval cases C61–C125 and bars; item 42): branch `v3`, committed and pushed, not merged. `npm run check` passes (1015 tests + 2 expected failures, C16 and C22); `npm run e2e` not re-run (no site code changed). **Next:** Step 80, the safety net (code only). Before any full eval run: Chinmay's decision on the eval project's daily caps (item 42).
@@ -282,6 +292,7 @@ Done by Chinmay in the Vercel dashboard, not in code. Variable names only here, 
 - Still open from before: Chinmay may paste the practice reports into the reviewer chat. Any change that leads to (code, cases, prompt) needs his decision first.
 
 ## Deliberate breaks done (all restored)
+  - Step 82: going back to top 3 failed 7 tests (e.g. "returns at most 5 articles, best first, ties by id"); removing "dollar → usd" failed "'dollar' counts as 'usd'". No break for part search: it is not built.
   - Step 81b (each failed named tests): ignoring a typed yes (14, e.g. "'yes please' makes the same ticket as the click"); letting a yes answer an older offer ("'ok' is sent as usual when an answer came after the offer"); the pause switch back before the hard rules ("while the AI is switched off, a security message is still urgent, with the steps"); the old billing hint; no "there"/"team" after thanks; the chat window not using the typed yes (browser test "a customer types yes please to the off-topic offer…").
   - Step 81: counting small talk toward the daily limit made "small talk does not count toward the 20-a-day limit" fail; allowing one word not on the list made '"hi there, invoice?"' and 4 other not-small-talk tests fail.
   - Step 80b: putting "not me" back made "'Why can my colleague see this but not me?' fires no rule" fail; dropping "stolen" as a loss word made "a stolen authenticator phone gets the lost-access reply: urgent, no safety steps" fail; skipping the paused ticket made "paused becomes a ticket with reason ai_paused" fail; the old busy wording made the "passed twice" test and the busy-ticket tests fail.

@@ -56,6 +56,13 @@ describe("the request sent to Groq", () => {
     });
   });
 
+  // Step 82: the only change to the instructions.
+  it("tells the AI it gets up to 5 help articles", () => {
+    expect(PROMPT).toContain(
+      "You receive one customer question inside a <question> block and up to 5 help articles, each inside an <article> block.",
+    );
+  });
+
   it("uses the Career Co-pilot model and a fixed whole-number seed", () => {
     expect(GROQ_MODEL).toBe("openai/gpt-oss-120b");
     expect(Number.isInteger(GROQ_SEED)).toBe(true);

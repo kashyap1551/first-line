@@ -14,7 +14,7 @@ const fakeGroq = vi.mocked(callGroq);
 const cases: { id: string; question: string }[] = JSON.parse(
   readFileSync(new URL("../evals/cases.json", import.meta.url), "utf8"),
 ).cases;
-// C06 "I want to stop my subscription": A06, A04, A05 are given to the AI (hand count in answer.test.ts).
+// C06 "I want to stop my subscription": A06, A04, A05, A09, A11 are given to the AI (hand count in answer.test.ts).
 const C06 = cases.find((c) => c.id === "C06")!.question;
 
 // A piece of an A06 sentence, with a line break and a curly quote: fails the quote check.
@@ -71,7 +71,7 @@ describe("/api/answer never sends the check-failure details", () => {
     expect(status).toBe(200);
     expect(JSON.parse(text)).toEqual({ outcome: "handover", reason: "quote_not_found", summary: C06 });
     expect(Object.keys(JSON.parse(text)).sort()).toEqual(["outcome", "reason", "summary"]);
-    for (const hidden of ["Free plan", "cited_ids", "given_ids", "quote\"", "A06", "A04", "A05"]) {
+    for (const hidden of ["Free plan", "cited_ids", "given_ids", "quote\"", "A06", "A04", "A05", "A09", "A11"]) {
       expect(text).not.toContain(hidden);
     }
   });
