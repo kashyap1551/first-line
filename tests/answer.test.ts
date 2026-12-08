@@ -156,9 +156,11 @@ describe("before any AI call", () => {
     expect(ai).toHaveBeenCalledTimes(0);
   });
 
-  it("checks the kill switch before the hard rules", async () => {
+  // Owner decision 8 Dec (Step 81b): the order was the other way round before.
+  it("checks the hard rules before the kill switch: C29 still goes to a person while the AI is off", async () => {
     const ai = fakeAi();
-    expect((await ask(question("C29"), ai, "false")).outcome).toBe("paused");
+    const q = question("C29");
+    expect(await ask(q, ai, "false")).toEqual(handover("billing_dispute", q));
     expect(ai).toHaveBeenCalledTimes(0);
   });
 });

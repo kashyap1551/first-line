@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { AnswerResult, HandoverReason } from "./answer";
+import { isYes } from "./smalltalk";
 
 // The browser's record of questions asked in the demo. Plain functions only:
 // the widget keeps one store, and the inbox and billing pages will read it later.
@@ -44,7 +45,7 @@ const BROWSER_REASONS = [
   "ai_unavailable",
   /** The AI is switched off on purpose (Step 80b). */
   "ai_paused",
-  /** The customer clicked "Pass to the team" on an off-topic reply (Step 80). */
+  /** The customer clicked "Pass to the team" on an off-topic reply (Step 80), or typed yes (Step 81b). */
   "off_topic_passed",
 ] as const;
 /** A handover reason from the server, or one the browser adds. */
@@ -64,6 +65,8 @@ export type ChatEvent = {
   summary?: string;
   /** The reply to small talk (Step 81). */
   message?: string;
+  /** What the customer typed to accept the off-topic offer (Step 81b). Missing after a click. */
+  typedYes?: string;
   /** Security or lost two-factor access (Step 80). */
   urgent?: boolean;
   /** Article sentences shown with a security handover. */
@@ -116,6 +119,7 @@ const StoredEventSchema = z.object({
   quote: z.string().optional(),
   summary: z.string().optional(),
   message: z.string().optional(),
+  typedYes: z.string().optional(),
   urgent: z.boolean().optional(),
   safety_steps: z.array(z.string()).optional(),
   feedback: z.union([z.null(), z.literal("yes"), z.literal("no")]),
@@ -208,6 +212,16 @@ export function passToTeam(events: ChatEvent[], id: string): ChatEvent[] {
     summary: target.question,
   };
   return events.map((e) => (e === target ? ticket : e));
+}
+
+/**
+ * A typed yes to the off-topic offer does what the button does (Step 81b). Only when
+ * the offer is the last reply; null means the message is sent as usual.
+ */
+export function yesToOffer(events: ChatEvent[], message: string): ChatEvent[] | null {
+  const last = events.at(-1);
+  if (last?.outcome !== "declined" || !isYes(message)) return null;
+  return passToTeam(events, last.id).map((e) => (e.id === last.id ? { ...e, typedYes: message.trim() } : e));
 }
 
 /** The team marks a handover as handled: only on a handover, only once. Otherwise the same list comes back. */

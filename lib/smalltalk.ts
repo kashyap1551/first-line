@@ -24,10 +24,12 @@ const ACKNOWLEDGEMENTS = ["ok", "okay", "great", "perfect", "got it", "sounds go
 const GOODBYES = ["bye", "goodbye", "see you", "have a nice day"];
 
 const as = (kind: Kind | "extra", phrases: string[]) => phrases.map((phrase) => ({ phrase, kind }));
+// A greeting or a thanks word may be followed by "there" or "team" (thanks: Step 81b);
+// the longer form is tried first.
+const addressed = (phrases: string[]) => phrases.flatMap((p) => [`${p} there`, `${p} team`, p]);
 const PHRASES = [
-  // A greeting may be followed by "there" or "team"; the longer form is tried first.
-  ...as("greeting", GREETINGS.flatMap((g) => [`${g} there`, `${g} team`, g])),
-  ...as("thanks", THANKS),
+  ...as("greeting", addressed(GREETINGS)),
+  ...as("thanks", addressed(THANKS)),
   ...as("extra", THANKS_EXTRAS),
   ...as("acknowledgement", ACKNOWLEDGEMENTS),
   ...as("goodbye", GOODBYES),
@@ -36,16 +38,30 @@ const PHRASES = [
 // Punctuation and emoji (with skin tones, flags and joiners). Digits and other letters stay.
 const IGNORED = /[\p{P}\p{Extended_Pictographic}\p{Emoji_Modifier}\p{Regional_Indicator}\u{200D}\u{20E3}\u{FE0E}\u{FE0F}]/gu;
 
-/** The reply if the whole message is small talk, otherwise null. */
-export function smallTalk(message: string): string | null {
+/** The message as listed phrases, one after another; null if anything else is in it. */
+function phrasesIn<P extends { phrase: string }>(message: string, list: readonly P[]): P[] | null {
   let rest = message.toLowerCase().replace(IGNORED, " ").replace(/\s+/g, " ").trim();
-  const found = new Set<Kind | "extra">();
+  const found: P[] = [];
   while (rest !== "") {
-    const match = PHRASES.find(({ phrase }) => rest === phrase || rest.startsWith(`${phrase} `));
+    const match = list.find(({ phrase }) => rest === phrase || rest.startsWith(`${phrase} `));
     if (!match) return null;
-    found.add(match.kind);
+    found.push(match);
     rest = rest.slice(match.phrase.length).trimStart();
   }
+  return found;
+}
+
+// A yes to the off-topic offer (Step 81b; Chinmay's list). "yes please" before "yes".
+const YES = ["ok", "okay", "yes please", "yes", "sure", "please do", "go ahead"].map((phrase) => ({ phrase }));
+
+/** Whether the whole message is only a yes. */
+export const isYes = (message: string) => (phrasesIn(message, YES)?.length ?? 0) > 0;
+
+/** The reply if the whole message is small talk, otherwise null. */
+export function smallTalk(message: string): string | null {
+  const phrases = phrasesIn(message, PHRASES);
+  if (!phrases) return null;
+  const found = new Set(phrases.map((p) => p.kind));
   if (found.has("extra") && !found.has("thanks")) return null;
   const kind = ORDER.find((k) => found.has(k));
   return kind ? REPLIES[kind] : null;

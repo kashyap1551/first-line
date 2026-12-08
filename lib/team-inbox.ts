@@ -28,7 +28,7 @@ const TEAM_REASONS: Record<Reason, string> = {
   ai_topic: "Hard-rule topic marked by the AI (topic check)",
   customer_said_no: "Customer clicked No on this answer",
   ai_unavailable: "AI was busy or unreachable",
-  // DRAFT (Step 80b): not yet approved.
+  // Approved by Chinmay on 8 Dec (Step 81b).
   ai_paused: "AI is switched off",
   off_topic_passed: "Off-topic: customer asked to pass it on",
 };

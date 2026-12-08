@@ -17,6 +17,7 @@ import {
   passToTeam,
   questionsLeft,
   setFeedback,
+  yesToOffer,
   type ChatEvent,
 } from "@/lib/chat-store";
 import { store, useEvents } from "../components/use-events";
@@ -140,6 +141,7 @@ function BotMessage({
         )}
         <DemoNote>{reply.note}</DemoNote>
       </Bubble>
+      {reply.followUp?.typed && <Bubble from="customer">{reply.followUp.typed}</Bubble>}
       {reply.followUp && (
         <Bubble from="bot">
           <p>{reply.followUp.text}</p>
@@ -169,15 +171,24 @@ export function ChatWidget({ titles }: { titles: Record<string, string> }) {
   const waiting = pending !== null;
   const sendable = loaded && canSend(text, { capReached: atCap, waiting });
 
+  // A typed yes adds messages to the last question, not a new one.
+  const typedYes = list.at(-1)?.typedYes;
+
   useEffect(() => {
     const log = logRef.current;
     if (log) log.scrollTop = log.scrollHeight;
-  }, [list.length, pending]);
+  }, [list.length, pending, typedYes]);
 
   async function send() {
     if (!sendable) return;
     const question = text.trim();
     setText("");
+    // A yes to the off-topic offer stays in the browser: nothing is sent or counted.
+    const accepted = yesToOffer(store.load(), question);
+    if (accepted) {
+      store.save(accepted);
+      return;
+    }
     setPending(question);
     let body: unknown = null;
     try {

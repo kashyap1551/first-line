@@ -101,7 +101,7 @@ const OUTCOME_NOTES: Record<Outcome, string> = {
   paused: "The demo's kill switch is on, so no AI was used.",
   rejected:
     "The question was empty or longer than 500 characters, so it wasn't sent to the AI.",
-  // DRAFT (Step 81): not yet approved.
+  // Approved by Chinmay on 8 Dec (Step 81b).
   smalltalk: "Small talk: code replied, no AI used. Not counted or billed.",
 };
 
@@ -133,7 +133,8 @@ export type BotReply = {
     sources: { id: string; title: string }[];
   };
   feedback?: { question: string; given: Feedback };
-  followUp?: { text: string; note: string };
+  /** A further bot message. `typed`: what the customer wrote just before it. */
+  followUp?: { text: string; note: string; typed?: string };
   note: string;
 };
 
@@ -174,12 +175,12 @@ export function replyFor(
   const note = demoNote(event.outcome, event.reason);
   switch (event.outcome) {
     case "handover":
-      // The off-topic reply stays, and the team line follows the customer's click.
+      // The off-topic reply stays, and the team line follows the customer's click or typed yes.
       if (event.reason === "off_topic_passed") {
         return {
           text: WORDING.declined,
           note: demoNote("declined"),
-          followUp: { text: WORDING.handover, note },
+          followUp: { text: WORDING.handover, note, ...(event.typedYes ? { typed: event.typedYes } : {}) },
         };
       }
       if (event.reason === "ai_unavailable") {

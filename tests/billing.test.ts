@@ -200,6 +200,8 @@ describe("billing page wording, exactly as approved", () => {
       offTopic: "Off-topic",
       notCounted: "Not counted",
     });
+    // Step 81b (owner decision 8 Dec): paused replies are tickets now, so no "Paused" here.
+    expect(BILLING.notCountedHint).toBe("Invalid input");
     expect(BILLING.priceLabel).toBe("Price per resolution");
     expect(BILLING.priceHint).toBe("Our assumption to test, not a market price");
     expect(BILLING.confirmedOnly).toBe("Confirmed only (FirstLine)");

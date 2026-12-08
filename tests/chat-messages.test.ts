@@ -223,6 +223,13 @@ describe("demo notes approved on 8 Dec (Step 80b)", () => {
   });
 });
 
+// The paused reply itself is pinned in tests/no-dead-ends.test.ts.
+describe("the small talk note, approved on 8 Dec (Step 81b)", () => {
+  it("small talk, exactly as approved", () => {
+    expect(demoNote("smalltalk")).toBe("Small talk: code replied, no AI used. Not counted or billed.");
+  });
+});
+
 describe("no reply says 'passed' twice (Step 80b)", () => {
   const ticket = (reason: Reason, extra: Partial<ChatEvent> = {}): ChatEvent => ({
     ...base,

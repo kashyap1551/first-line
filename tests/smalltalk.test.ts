@@ -12,7 +12,7 @@ import {
 } from "../lib/chat-store";
 import { articles } from "../lib/help-centre";
 import { matchingRules } from "../lib/rules";
-import { smallTalk } from "../lib/smalltalk";
+import { isYes, smallTalk } from "../lib/smalltalk";
 import { inbox } from "../lib/team-inbox";
 
 // Small talk (Step 81, owner decision 8 Dec): a message made only of words on a
@@ -39,6 +39,11 @@ describe("every phrase on the list", () => {
   it.each(THANK_WORDS)("thanks '%s', alone and with each extra", (phrase) => {
     expect(smallTalk(phrase)).toBe(THANKS);
     for (const extra of EXTRAS) expect(smallTalk(`${phrase} ${extra}`), extra).toBe(THANKS);
+  });
+
+  // Step 81b (owner decision 8 Dec).
+  it.each(THANK_WORDS)("thanks '%s', followed by 'there' or 'team'", (phrase) => {
+    for (const message of [`${phrase} there`, `${phrase} team`]) expect(smallTalk(message), message).toBe(THANKS);
   });
 
   it.each(ACKNOWLEDGEMENTS)("acknowledgement '%s'", (phrase) => {
@@ -85,11 +90,13 @@ describe("anything else in the message means it is not small talk", () => {
     "ok but I was charged twice",
     "hi there, invoice?",
     "great product, can I export to Excel?",
-    // Extras belong to thanks; "there" and "team" to greetings.
+    // Extras belong to thanks; "there" and "team" come right after a greeting or a thanks word.
     "that helped",
     "ok that works",
     "there",
-    "thanks team",
+    "team",
+    "ok team",
+    "thanks so much team",
     // Words that are not on the list.
     "hi please",
     "okay then",
@@ -101,6 +108,34 @@ describe("anything else in the message means it is not small talk", () => {
     "",
   ])("%j", (message) => {
     expect(smallTalk(message)).toBeNull();
+  });
+});
+
+// Step 81b: the words that accept the off-topic offer, copied from Chinmay's instruction.
+const YES_WORDS = ["ok", "okay", "yes", "yes please", "sure", "please do", "go ahead"];
+
+describe("a yes (it accepts the off-topic offer; see tests/no-dead-ends.test.ts)", () => {
+  it.each(YES_WORDS)("'%s' is a yes", (word) => {
+    expect(isYes(word)).toBe(true);
+  });
+
+  it.each(["OK!", "Yes, please 🙏", "  Go   ahead. ", "sure 👍", "yes, go ahead", "ok sure"])("%j is a yes", (message) => {
+    expect(isYes(message)).toBe(true);
+  });
+
+  it.each([
+    "no",
+    "no thanks",
+    "yes thanks",
+    "please",
+    "yes, how do I send an invoice?",
+    "ok but I was charged twice",
+    "yess",
+    "yesterday",
+    "👍",
+    "",
+  ])("%j is not only a yes", (message) => {
+    expect(isYes(message)).toBe(false);
   });
 });
 

@@ -257,6 +257,39 @@ test("a customer asks something off-topic, clicks Pass to the team, and the team
   await expect(billCards(page).nth(1)).toContainText("€0.00");
 });
 
+// Step 81b: after the off-topic offer, typing yes is the same as clicking the button.
+test("a customer types yes please to the off-topic offer, and the team gets the ticket", async ({ page }) => {
+  const question = "What's the capital of Australia?";
+  const requests = countAnswerRequests(page);
+  const fake = await interceptAnswer(page, { outcome: "declined" });
+  await askAndWait(page, question, 19);
+
+  // Still intercepted, so a mistake here can't reach the AI.
+  await ask(page, "yes please");
+  await expect(chatLog(page).getByText(HANDOVER_TEXT)).toBeVisible();
+  await expect(chatLog(page).getByText("yes please", { exact: true })).toBeVisible();
+  await expect(chatLog(page).getByRole("button", { name: "Pass to the team" })).toHaveCount(0);
+  // Not a new question: nothing was sent and nothing was counted.
+  expect(requests()).toBe(1);
+  await expect(questionsLeft(page, 19)).toBeVisible();
+
+  // The offer is gone, so "ok" is small talk again (the real server, no AI).
+  await fake.stop();
+  await askAndWait(page, "ok", 19);
+  await expect(chatLog(page).getByText("Great. Anything else I can help with?")).toBeVisible();
+  expect(requests()).toBe(2);
+
+  await page.reload();
+  await settled(page);
+  await expect(chatLog(page).getByText("yes please", { exact: true })).toBeVisible();
+
+  await page.goto("/team");
+  await settled(page);
+  await expect(page.getByRole("button", { name: "Open (1)" })).toBeVisible();
+  await expect(page.locator("main li").first()).toContainText("Off-topic: customer asked to pass it on");
+  await expect(page.locator("main li").first()).toContainText(question);
+});
+
 test("a customer gets a busy reply, and the team gets a ticket that isn't billed", async ({ page }) => {
   const fake = await interceptAnswer(page, { outcome: "unavailable", message: "Demo busy, try later" });
   await askAndWait(page, "Can I pay with PayPal?", 19);
@@ -304,7 +337,7 @@ test("the AI is switched off, and the team still gets a ticket that isn't billed
   await settled(page);
   await expect(billingTile(page, "Handed over")).toHaveText("1");
   await expect(billingTile(page, "Not counted")).toHaveText("0");
-  await expect(page.getByText("Paused or invalid input")).toBeVisible();
+  await expect(page.getByText("Invalid input", { exact: true })).toBeVisible();
   await expect(billCards(page).nth(1)).toContainText("€0.00");
 });
 

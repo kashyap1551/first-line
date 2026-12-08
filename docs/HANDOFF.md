@@ -146,6 +146,11 @@
     - **Browser test weakness (old, not from this work):** `e2e/headers.e2e.ts` failed once on 8 Dec ("a visitor opens /demo twice…"): Next.js adds background preload scripts without a nonce attribute shortly after a page loads, and a slow machine lets the test see them (same on the previous version; it passed 60 of 60 alone and in the later full runs). Test not changed; Chinmay decides.
     - **Before version 3 is merged** (with item 44's privacy page and README "Known issues"): /how-it-works doesn't mention small talk yet.
 
+46. **Step 81b (8 Dec, on `v3`): small fixes.** Tests first, fake AI, AI request unchanged. A typed yes accepts the off-topic offer (`yesToOffer` in `lib/chat-store.ts`, the words in `lib/smalltalk.ts`); hard rules run before the pause switch; billing hint "Invalid input"; "thanks team" is small talk; 3 wordings approved (DECISIONS 2026-12-08). This settles item 45's "worth a decision" and its draft demo note.
+    - **Choices the instruction didn't spell out (Chinmay to confirm):** the typed word shows as the customer's own bubble above the team line; several yes words together count ("yes, go ahead"); "yes thanks" and "no" are not on the list, so they are sent as a new message; "there"/"team" must come right after the thanks word ("thanks so much team" goes to the AI).
+    - **Worth a look:** after a typed yes, the grey demo note still says "You clicked Pass to the team…" (approved wording, not changed).
+    - **Tests:** one old expectation reversed by hand (the pause switch used to come before the hard rules); 1 new browser test; the billing hint in the browser test updated.
+
 ## Live deploy (1 Dec 2026; launched with PR #7 the same day)
 Done by Chinmay in the Vercel dashboard, not in code. Variable names only here, never values.
 - **Project:** Vercel project "first-line", Hobby plan. Production URL: https://first-line-sand.vercel.app. It deploys from `main`: `a20190e` at first, `cdee072` (PR #7) since 1 Dec. `go-live` is merged.
@@ -277,6 +282,7 @@ Done by Chinmay in the Vercel dashboard, not in code. Variable names only here, 
 - Still open from before: Chinmay may paste the practice reports into the reviewer chat. Any change that leads to (code, cases, prompt) needs his decision first.
 
 ## Deliberate breaks done (all restored)
+  - Step 81b (each failed named tests): ignoring a typed yes (14, e.g. "'yes please' makes the same ticket as the click"); letting a yes answer an older offer ("'ok' is sent as usual when an answer came after the offer"); the pause switch back before the hard rules ("while the AI is switched off, a security message is still urgent, with the steps"); the old billing hint; no "there"/"team" after thanks; the chat window not using the typed yes (browser test "a customer types yes please to the off-topic offer…").
   - Step 81: counting small talk toward the daily limit made "small talk does not count toward the 20-a-day limit" fail; allowing one word not on the list made '"hi there, invoice?"' and 4 other not-small-talk tests fail.
   - Step 80b: putting "not me" back made "'Why can my colleague see this but not me?' fires no rule" fail; dropping "stolen" as a loss word made "a stolen authenticator phone gets the lost-access reply: urgent, no safety steps" fail; skipping the paused ticket made "paused becomes a ticket with reason ai_paused" fail; the old busy wording made the "passed twice" test and the busy-ticket tests fail.
   - Step 80: removing the word "supervisor" made "'supervisor' triggers asked_for_human" fail; dropping the safety steps made "topic check security: urgent, with the steps" and 9 others fail; sorting urgent items last made "open: urgent items first, newest first within each part" fail; skipping the busy ticket made "the AI is busy (429): a ticket with reason ai_unavailable" fail (plus 5 others).

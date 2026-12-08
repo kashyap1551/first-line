@@ -16,6 +16,7 @@ export const BILLING = {
     offTopic: "Off-topic",
     notCounted: "Not counted",
   },
+  notCountedHint: "Invalid input",
   priceLabel: "Price per resolution",
   priceHint: "Our assumption to test, not a market price",
   confirmedOnly: "Confirmed only (FirstLine)",

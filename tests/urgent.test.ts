@@ -111,6 +111,25 @@ describe("the answer step marks urgent handovers", () => {
     expect(reply.after).toBe(TEAM);
   });
 
+  // Step 81b (owner decision 8 Dec): the pause switch comes after the hard rules.
+  it("while the AI is switched off, a security message is still urgent, with the steps", async () => {
+    const ai = aiTopic("none");
+    const question = "I think someone hacked my account";
+    const result = await answerQuestion(question, { callAi: ai, articles, aiEnabled: "false" });
+    expect(result).toEqual(handover("security", question, WITH_STEPS));
+    expect(ai).toHaveBeenCalledTimes(0);
+    const reply = replyFor(eventFromResponse("x", AT, question, result), {});
+    expect(reply.text).toBe(SECURITY_TEXT);
+    expect(reply.steps).toEqual(STEPS);
+    expect(reply.after).toBe(TEAM);
+  });
+
+  it("while the AI is switched off, lost two-factor access is still urgent", async () => {
+    const question = "I lost my authenticator app";
+    const result = await answerQuestion(question, { callAi: aiTopic("none"), articles, aiEnabled: "false" });
+    expect(result).toStrictEqual(handover("account_recovery", question, { urgent: true }));
+  });
+
   it("the steps are the product's A21_STEPS: whole sentences of article A21", () => {
     expect([...A21_STEPS]).toEqual(STEPS);
     const sentences = splitSentences(articles.find((a) => a.id === "A21")!.body);

@@ -183,13 +183,15 @@ export async function answerQuestion(
   const talk = rules.length === 0 ? smallTalk(question) : null;
   if (talk !== null) return { outcome: "smalltalk", message: talk };
 
-  // b) Kill switch.
+  // b) Hard rules. The first match is the reason; every match counts for urgency.
+  // They need no AI, so they come before the kill switch (Step 81b): a security
+  // message is still urgent, with the steps, while the AI is switched off.
+  if (rules.length > 0) return handover(rules[0], question, rules);
+
+  // c) Kill switch.
   if (deps.aiEnabled !== "true") {
     return { outcome: "paused", message: "Demo paused" };
   }
-
-  // c) Hard rules. The first match is the reason; every match counts for urgency.
-  if (rules.length > 0) return handover(rules[0], question, rules);
 
   // d) Top 3 articles.
   const given = search(question, deps.articles).map(

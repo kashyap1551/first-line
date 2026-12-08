@@ -57,6 +57,10 @@ describe("team wording for each reason", () => {
     expect(teamReason("ai_topic")).toBe("Hard-rule topic marked by the AI (topic check)");
   });
 
+  it("the switched-off label, exactly as approved (8 Dec, Step 81b)", () => {
+    expect(teamReason("ai_paused")).toBe("AI is switched off");
+  });
+
   it("the busy and off-topic labels, exactly as approved (8 Dec, Step 80b)", () => {
     expect(teamReason("ai_unavailable")).toBe("AI was busy or unreachable");
     expect(teamReason("off_topic_passed")).toBe("Off-topic: customer asked to pass it on");

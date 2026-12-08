@@ -4,7 +4,16 @@ import { groqError } from "../lib/ai-errors";
 import { answerQuestion, type CallAi } from "../lib/answer";
 import { billingSummary } from "../lib/billing";
 import { replyFor } from "../lib/chat-messages";
-import { eventFromResponse, passToTeam, setFeedback, type ChatEvent } from "../lib/chat-store";
+import {
+  createEventStore,
+  eventFromResponse,
+  passToTeam,
+  questionsToday,
+  setFeedback,
+  yesToOffer,
+  type ChatEvent,
+  type StorageLike,
+} from "../lib/chat-store";
 import { articles } from "../lib/help-centre";
 import { inbox } from "../lib/team-inbox";
 
@@ -159,5 +168,69 @@ describe("off-topic: Pass to the team", () => {
     expect(passToTeam([declined], "nope")).toEqual([declined]);
     const other = [eventFromResponse("e2", AT, QUESTION, { outcome: "rejected" })];
     expect(passToTeam(other, "e2")).toBe(other);
+  });
+});
+
+// Step 81b (owner decision 8 Dec): after the off-topic offer, a typed yes is the click.
+describe("off-topic: a typed yes does what the button does", () => {
+  const declined = eventFromResponse("e1", AT, QUESTION, { outcome: "declined" });
+  const [clicked] = passToTeam([declined], "e1");
+
+  it.each(["ok", "okay", "yes", "yes please", "sure", "please do", "go ahead"])(
+    "'%s' makes the same ticket as the click",
+    (word) => {
+      const after = yesToOffer([declined], word);
+      expect(after).toEqual([{ ...clicked, typedYes: word }]);
+      ticketChecks(after![0]);
+    },
+  );
+
+  it("shows what was typed, between the offer and the team line", () => {
+    const [event] = yesToOffer([declined], "  Yes, please! ")!;
+    const shown = replyFor(event, {});
+    expect(shown.text).toBe(DECLINED_TEXT);
+    expect(shown.passButton).toBeUndefined();
+    expect(shown.followUp).toEqual({ ...replyFor(clicked, {}).followUp, typed: "Yes, please!" });
+    // A click types nothing.
+    expect(replyFor(clicked, {}).followUp).not.toHaveProperty("typed");
+  });
+
+  it("is not a new question: today's count stays the same", () => {
+    expect(questionsToday(yesToOffer([declined], "yes")!, NOW)).toBe(1);
+  });
+
+  it("is still there after a reload from browser storage", () => {
+    const saved = new Map<string, string>();
+    const storage: StorageLike = {
+      getItem: (key) => saved.get(key) ?? null,
+      setItem: (key, value) => void saved.set(key, value),
+      removeItem: (key) => void saved.delete(key),
+    };
+    const after = yesToOffer([declined], "sure")!;
+    createEventStore(() => storage).save(after);
+    expect(createEventStore(() => storage).load()).toEqual(after);
+  });
+
+  it("answers the last offer only, and leaves earlier messages alone", () => {
+    const earlier = eventFromResponse("e0", AT, "an earlier one", { outcome: "declined" });
+    const after = yesToOffer([earlier, declined], "yes")!;
+    expect(after[0]).toBe(earlier);
+    expect(after[1]).toMatchObject({ id: "e1", reason: "off_topic_passed" });
+  });
+
+  const answer = eventFromResponse("e2", AT, "q", { outcome: "answered", answer: "a", cited_ids: ["A01"], quote: "x" });
+  const talk = eventFromResponse("e3", AT, "Hi", { outcome: "smalltalk", message: "m" });
+  it.each([
+    ["nothing was said yet", []],
+    ["the last reply was an answer", [answer]],
+    ["the last reply was small talk, even after an offer", [declined, talk]],
+    ["an answer came after the offer", [declined, answer]],
+    ["the offer was already accepted", [clicked]],
+  ] as [string, ChatEvent[]][])("'ok' is sent as usual when %s", (_name, events) => {
+    expect(yesToOffer(events, "ok")).toBeNull();
+  });
+
+  it.each(["no", "yes, how do I send an invoice?", "thanks"])("%j after the offer is sent as usual", (message) => {
+    expect(yesToOffer([declined], message)).toBeNull();
   });
 });

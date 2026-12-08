@@ -19,7 +19,7 @@ FirstLine is an AI support agent. It answers customers' questions from a company
 2. **Support lead (buyer):** wants fewer repetitive tickets, no wrong answers, and a bill they trust.
 
 ## The flow (plain code decides, AI only reads and writes wording)
-1. **Hard rules (code, no AI call).** If the question matches a "must go to a human" rule, hand over at once:
+1. **Hard rules (code, no AI call).** If the question matches a "must go to a human" rule, hand over at once. Hard rules run before the kill switch, so they also work while the AI is switched off (owner decision 2026-12-08):
    - `billing_dispute`: refund, money back, charged twice, charging twice, double charged, overcharged, chargeback (not "charge twice", which is about billing a client)
    - `security`: hacked, someone accessed, suspicious login, fraud, stolen, logged into, login from, unknown device, unauthorised, unauthorized
    - `asked_for_human`: human, real person, agent, speak to someone, talk to someone, manager, supervisor, escalate, complaint
@@ -30,7 +30,7 @@ FirstLine is an AI support agent. It answers customers' questions from a company
    When two rules match, the first in this list is the reason (so "formal complaint" goes in as `asked_for_human`).
 
    **Urgent handovers (code, owner decision 2026-12-07).** A `security` handover (hard rule or the AI's topic) is marked urgent, and the customer sees A21's two safety steps at once (reset the password, turn on two-factor authentication), word for word. A lost two-factor access handover (`account_recovery`) is marked urgent without those steps, also when a security word matched too (a stolen authenticator phone counts as both). No AI decides this (`lib/urgent.ts`).
-   **Small talk (code, no AI call, owner decision 2026-12-08).** A message made only of words on a fixed general list gets a short reply from code: no AI call, no ticket, no bill, and it does not count toward the daily limit. Letter case, punctuation, emoji and extra spaces are ignored. greetings: hi, hello, hey, good morning, good afternoon, good evening (optionally followed by "there" or "team"); thanks: thanks, thank you, thx, cheers, much appreciated (optionally with "so much", "a lot", "very much", "again", "that helped", "that works", "for your help", "for the help"); acknowledgements: ok, okay, great, perfect, got it, sounds good; goodbyes: bye, goodbye, see you, have a nice day. Anything else in the message means it is not small talk. Hard rules win; small talk is answered even while the AI is switched off (`lib/smalltalk.ts`).
+   **Small talk (code, no AI call, owner decision 2026-12-08).** A message made only of words on a fixed general list gets a short reply from code: no AI call, no ticket, no bill, and it does not count toward the daily limit. Letter case, punctuation, emoji and extra spaces are ignored. greetings: hi, hello, hey, good morning, good afternoon, good evening (optionally followed by "there" or "team"); thanks: thanks, thank you, thx, cheers, much appreciated (optionally followed by "there" or "team", and optionally with "so much", "a lot", "very much", "again", "that helped", "that works", "for your help", "for the help"); acknowledgements: ok, okay, great, perfect, got it, sounds good; goodbyes: bye, goodbye, see you, have a nice day. Anything else in the message means it is not small talk. Hard rules win; small talk is answered even while the AI is switched off (`lib/smalltalk.ts`).
 2. **Search (code).** A keyword search over the articles (titles count double, plus a small synonym list) returns the top 3 articles.
 3. **AI step (one call).** The AI gets the question and only those 3 articles. It must return JSON:
    `{ status: "answered" | "needs_human" | "off_topic", language, topic: "none" | "billing_dispute" | "security" | "asked_for_human" | "account_recovery" | "privacy_request" | "legal_complaint", answer, cited_ids: string[], quote, handover_summary }`
@@ -46,7 +46,7 @@ FirstLine is an AI support agent. It answers customers' questions from a company
    - No = a handover with the reason `customer_said_no`.
    - No click = **answered, unconfirmed**, which is not billed.
 6. **No dead ends (owner decision 2026-12-07).**
-   - Off-topic: the reply asks "Want me to pass this to the team?" with a "Pass to the team" button, which makes a ticket (`off_topic_passed`).
+   - Off-topic: the reply asks "Want me to pass this to the team?" with a "Pass to the team" button, which makes a ticket (`off_topic_passed`). While that offer is the last reply, typing only a yes (ok, okay, yes, yes please, sure, please do, go ahead; case, punctuation and emoji ignored) does the same, in the browser: nothing is sent or counted (owner decision 2026-12-08). Anywhere else "ok" is small talk.
    - A busy, slow, unreachable or unreadable AI reply, or a failed request: the widget says so and makes a ticket (`ai_unavailable`). The answer step still returns `unavailable`, so an eval run stops as before.
    - The AI switched off on purpose: the widget says the demo is paused and makes a ticket (`ai_paused`).
    - None of these tickets is billed; all count as handed over.
