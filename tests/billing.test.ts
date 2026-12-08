@@ -211,7 +211,7 @@ describe("billing page wording, exactly as approved", () => {
       "(the rule Intercom's Fin uses: a chat counts as resolved after 24 hours of silence)",
     );
     expect(BILLING.marketNote).toBe(
-      "In the market rule, a chat counts as resolved if the customer doesn't ask for more help within 24 hours. This demo counts silent chats straight away.",
+      "In Intercom's rule, a chat counts as resolved if the customer doesn't ask for more help within 24 hours. This demo counts silent chats straight away.",
     );
   });
 

@@ -5,7 +5,7 @@ import { newestFirst, type ChatEvent, type Reason } from "./chat-store";
 
 export const DEFAULT_PRICE_CENTS = 50;
 
-// Billing page wording approved by Chinmay on 2026-11-28.
+// Billing page wording approved by Chinmay on 2026-11-28; Intercom's rule named on 2026-12-08.
 export const BILLING = {
   title: "Billing: this month",
   subtitle: "Tallyfox (fictional) · from this browser's demo data",
@@ -24,7 +24,7 @@ export const BILLING = {
   // Approved by Chinmay on 8 Dec (Step 85). Under the label: too long for the rule switch.
   silenceCountsHint: "(the rule Intercom's Fin uses: a chat counts as resolved after 24 hours of silence)",
   marketNote:
-    "In the market rule, a chat counts as resolved if the customer doesn't ask for more help within 24 hours. This demo counts silent chats straight away.",
+    "In Intercom's rule, a chat counts as resolved if the customer doesn't ask for more help within 24 hours. This demo counts silent chats straight away.",
 } as const;
 
 export type BillingSummary = {

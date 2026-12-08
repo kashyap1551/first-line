@@ -8,7 +8,7 @@ FirstLine is a demo of an AI support agent. It answers customers' questions from
 
 - **Customer view** (`/demo`): ask the Tallyfox help widget a question. Answers show the exact quote they rest on; questions that mention risky topics, like refunds or security, go straight to a person.
 - **Team inbox** (`/team`): every handover, with the reason and a summary.
-- **Billing** (`/team/billing`): the same month billed two ways, side by side: confirmed only (FirstLine) and "silence counts too" (the market default), with the list of answers nobody confirmed.
+- **Billing** (`/team/billing`): the same month billed two ways, side by side: confirmed only (FirstLine) and "silence counts too" (the rule Intercom's Fin uses), with the list of answers nobody confirmed.
 - **How it works** (`/how-it-works`): the flow, the measurements and the privacy note.
 
 ## The problem

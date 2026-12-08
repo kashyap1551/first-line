@@ -40,6 +40,12 @@ describe("README.md results", () => {
     );
   });
 
+  it("the Billing bullet names Intercom's rule (approved 8 Dec, Step 86a)", () => {
+    expect(README.split("\n")).toContain(
+      "- **Billing** (`/team/billing`): the same month billed two ways, side by side: confirmed only (FirstLine) and \"silence counts too\" (the rule Intercom's Fin uses), with the list of answers nobody confirmed.",
+    );
+  });
+
   it("README.md has no key-like text", () => {
     // Groq keys start with this prefix. It is built from pieces so this file never
     // contains the literal text, which the pre-push secret scan looks for.
