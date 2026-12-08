@@ -105,6 +105,9 @@ const OUTCOME_NOTES: Record<Outcome, string> = {
   smalltalk: "Small talk: code replied, no AI used. Not counted or billed.",
 };
 
+// Approved by Chinmay on 8 Dec (Step 82b): the customer asked without clicking.
+const ASKED_NOTE = "You asked to pass this to the team, so this went to a person and won't be billed.";
+
 const YES_NOTE =
   "You clicked Yes, so this counts as resolved: the only thing FirstLine bills.";
 
@@ -180,7 +183,9 @@ export function replyFor(
         return {
           text: WORDING.declined,
           note: demoNote("declined"),
-          followUp: { text: WORDING.handover, note, ...(event.typedYes ? { typed: event.typedYes } : {}) },
+          followUp: event.typedYes
+            ? { text: WORDING.handover, note: ASKED_NOTE, typed: event.typedYes }
+            : { text: WORDING.handover, note },
         };
       }
       if (event.reason === "ai_unavailable") {

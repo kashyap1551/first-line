@@ -77,8 +77,8 @@ function sameWord(a: string, b: string): boolean {
   return a.slice(0, SHARED_START) === b.slice(0, SHARED_START);
 }
 
-/** The best-matching articles, highest score first. Articles scoring 0 are left out. */
-export function search(question: string, articles: Article[]): SearchResult[] {
+/** Every article scoring above 0, highest first, ties by id. */
+function rank(question: string, articles: Article[]): SearchResult[] {
   const words = [...new Set(tokenize(question))];
 
   return articles
@@ -95,6 +95,31 @@ export function search(question: string, articles: Article[]): SearchResult[] {
       return { id, score };
     })
     .filter((result) => result.score > 0)
-    .sort((a, b) => b.score - a.score || a.id.localeCompare(b.id))
-    .slice(0, TOP_N);
+    .sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
+}
+
+/**
+ * The parts of a question that asks more than one thing: split at " and " and ", ",
+ * and at "?" when there is more than one. Otherwise there are no parts.
+ */
+export function questionParts(question: string): string[] {
+  const severalQuestions = question.indexOf("?") !== question.lastIndexOf("?");
+  const separator = severalQuestions ? /\s+and\s+|,\s+|\?/i : /\s+and\s+|,\s+/i;
+  const parts = question
+    .split(separator)
+    .map((part) => part.trim())
+    .filter((part) => part !== "");
+  return parts.length > 1 ? parts : [];
+}
+
+/**
+ * The best-matching articles, at most TOP_N. In a question with parts, each part's
+ * best article has a guaranteed place (Step 82b) and comes first; the other places
+ * go by the whole question's ranking. Scores are always for the whole question, so
+ * if there are more guaranteed articles than places, the highest of them get in.
+ */
+export function search(question: string, articles: Article[]): SearchResult[] {
+  const ranked = rank(question, articles);
+  const best = new Set(questionParts(question).map((part) => rank(part, articles)[0]?.id));
+  return [...ranked.filter((r) => best.has(r.id)), ...ranked.filter((r) => !best.has(r.id))].slice(0, TOP_N);
 }

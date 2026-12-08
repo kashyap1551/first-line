@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parseArticles, type Article } from "../lib/content";
-import { search, SYNONYMS, tokenize } from "../lib/search";
+import { questionParts, search, SYNONYMS, tokenize } from "../lib/search";
 
 const read = (path: string) =>
   readFileSync(new URL(path, import.meta.url), "utf8");
@@ -153,6 +153,93 @@ describe("ranking", () => {
     ];
     expect(search("zebra", articles).map((r) => r.id)).toEqual(["T02"]);
     expect(search("giraffe", articles)).toEqual([]);
+  });
+});
+
+// Step 82b (owner decision 8 Dec): in a question with several parts, each part's best
+// article gets a guaranteed place among the 5. Invented words and articles only.
+describe("the parts of a question", () => {
+  it.each([
+    ["apple pie and zebra", ["apple pie", "zebra"]],
+    ["apple pie AND zebra", ["apple pie", "zebra"]],
+    ["apple pie, zebra", ["apple pie", "zebra"]],
+    ["apple pie? zebra?", ["apple pie", "zebra"]],
+    ["apple, pie and zebra", ["apple", "pie", "zebra"]],
+  ])("%j", (question, parts) => {
+    expect(questionParts(question)).toEqual(parts);
+  });
+
+  it.each(["apple pie", "apple pie?", "apple pie? zebra", "apple sandals zebra", "apple,zebra", "and zebra", ""])(
+    "%j has no parts",
+    (question) => {
+      expect(questionParts(question)).toEqual([]);
+    },
+  );
+});
+
+describe("each part's best article gets a place", () => {
+  // By hand for the words apple, pie, zebra (title 2, body 1):
+  // T01 = 5, T02 = 4, T03 = 3, T04 = 2, T05 = 2, T06 = 1, T07 = 1.
+  const fruit = [
+    article("T01", "Apple Pie", "Apple"),
+    article("T02", "Apple Pie", "Nothing"),
+    article("T03", "Apple", "Pie"),
+    article("T04", "Apple", "Nothing"),
+    article("T05", "Apple", "Nothing"),
+    article("T06", "Other", "Pie"),
+    article("T07", "Other", "Zebra"),
+  ];
+  const ids = (question: string) => search(question, fruit).map((r) => r.id);
+  const WITH_ZEBRA = ["T01", "T07", "T02", "T03", "T04"];
+
+  it("without parts the 7th-best article is left out", () => {
+    expect(ids("apple pie zebra")).toEqual(["T01", "T02", "T03", "T04", "T05"]);
+    expect(ids("apple pie zebra?")).toEqual(["T01", "T02", "T03", "T04", "T05"]);
+  });
+
+  it.each(["apple pie and zebra", "apple pie, zebra", "apple pie? zebra?", "zebra and apple pie"])(
+    "%j: the second part's best article gets a place; guaranteed ones first, by score",
+    (question) => {
+      expect(ids(question)).toEqual(WITH_ZEBRA);
+    },
+  );
+
+  it("keeps each article's score for the whole question", () => {
+    expect(search("apple pie and zebra", fruit).slice(0, 2)).toEqual([
+      { id: "T01", score: 5 },
+      { id: "T07", score: 1 },
+    ]);
+  });
+
+  it("gives no place to a part that finds nothing", () => {
+    expect(ids("apple pie and giraffe")).toEqual(["T01", "T02", "T03", "T04", "T05"]);
+  });
+
+  it("two parts with the same best article take one place", () => {
+    expect(ids("apple and pie")).toEqual(["T01", "T02", "T03", "T04", "T05"]);
+  });
+
+  // Six parts, six best articles, five places: the highest scores keep them, ties by id.
+  // "mango" is in T06's text (1) and T07's title (2), so T07 is that part's best.
+  // T08 (2: kiwi and plum) is nobody's best, so it gets no place when parts fill all five.
+  it("with more parts than places, the highest-scoring best articles get them", () => {
+    const many = [
+      article("T01", "Other", "kiwi"),
+      article("T02", "Other", "plum"),
+      article("T03", "Other", "pear"),
+      article("T04", "Other", "lime"),
+      article("T05", "Other", "date"),
+      article("T06", "Other", "mango"),
+      article("T07", "Mango", "Nothing"),
+      article("T08", "Other", "kiwi plum"),
+    ];
+    expect(search("kiwi, plum, pear, lime, date and mango", many).map((r) => r.id)).toEqual([
+      "T07",
+      "T01",
+      "T02",
+      "T03",
+      "T04",
+    ]);
   });
 });
 

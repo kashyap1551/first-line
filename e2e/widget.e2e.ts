@@ -268,6 +268,9 @@ test("a customer types yes please to the off-topic offer, and the team gets the 
   await ask(page, "yes please");
   await expect(chatLog(page).getByText(HANDOVER_TEXT)).toBeVisible();
   await expect(chatLog(page).getByText("yes please", { exact: true })).toBeVisible();
+  await expect(
+    chatLog(page).getByText("You asked to pass this to the team, so this went to a person and won't be billed."),
+  ).toBeVisible();
   await expect(chatLog(page).getByRole("button", { name: "Pass to the team" })).toHaveCount(0);
   // Not a new question: nothing was sent and nothing was counted.
   expect(requests()).toBe(1);

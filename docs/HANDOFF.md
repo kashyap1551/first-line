@@ -160,6 +160,11 @@
     - **Cost (estimate, 3.98 characters a token):** about 1,300 tokens sent per call (was 1,150). A full run: 99 AI calls, about 141,000 tokens, about 43 minutes, against the eval project's 100 requests and 80,000 tokens a day. The runner's own printed estimate still uses 1,300 tokens a call in total (about 128,700): not changed, Chinmay's figure from Step 80.
     - **Before version 3 is merged** (with items 44 and 45): /how-it-works says "picks the 3 most relevant help articles" and "only from those 3 articles"; README "answering only from 3 articles… top 3"; PRD 4.1 points 3 and 4.
 
+48. **Step 82b (8 Dec, on `v3`): part slots.** Tests first, no AI. `questionParts` and `search` in `lib/search.ts`; the typed-yes demo note fixed. AI request layout unchanged.
+    - **Choices to confirm:** "by score" means the score for the whole question; with more than 5 guaranteed articles the 5 highest get in.
+    - **Effect on the 70 search cases:** 3 top-5 lists change (C44, C104, C116); found 71 of 75 (was 70); no C01–C42 case loses an article. C116 was the known two-part miss when the rule was chosen, so its pass is not evidence about unseen questions.
+    - **Breaks (restored):** no part slots (6 tests, e.g. "keeps each article's score for the whole question"); the click note after a typed yes ("shows what was typed, between the offer and the team line").
+
 ## Live deploy (1 Dec 2026; launched with PR #7 the same day)
 Done by Chinmay in the Vercel dashboard, not in code. Variable names only here, never values.
 - **Project:** Vercel project "first-line", Hobby plan. Production URL: https://first-line-sand.vercel.app. It deploys from `main`: `a20190e` at first, `cdee072` (PR #7) since 1 Dec. `go-live` is merged.

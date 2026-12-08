@@ -171,6 +171,9 @@ describe("off-topic: Pass to the team", () => {
   });
 });
 
+// Step 82b: wording approved by Chinmay on 8 Dec.
+const ASKED_NOTE = "You asked to pass this to the team, so this went to a person and won't be billed.";
+
 // Step 81b (owner decision 8 Dec): after the off-topic offer, a typed yes is the click.
 describe("off-topic: a typed yes does what the button does", () => {
   const declined = eventFromResponse("e1", AT, QUESTION, { outcome: "declined" });
@@ -190,9 +193,12 @@ describe("off-topic: a typed yes does what the button does", () => {
     const shown = replyFor(event, {});
     expect(shown.text).toBe(DECLINED_TEXT);
     expect(shown.passButton).toBeUndefined();
-    expect(shown.followUp).toEqual({ ...replyFor(clicked, {}).followUp, typed: "Yes, please!" });
-    // A click types nothing.
+    expect(shown.followUp).toEqual({ text: TEAM, note: ASKED_NOTE, typed: "Yes, please!" });
+    // A click types nothing, and its note still says "clicked".
     expect(replyFor(clicked, {}).followUp).not.toHaveProperty("typed");
+    expect(replyFor(clicked, {}).followUp?.note).toBe(
+      "You clicked Pass to the team, so this went to a person and won't be billed.",
+    );
   });
 
   it("is not a new question: today's count stays the same", () => {
