@@ -134,6 +134,21 @@ function resultVerdict(c: EvalCase, r: EvalResult | undefined, aiCalls?: number)
   }
 }
 
+/**
+ * Why a result is a wrong answer, in words, or null when it is not one (Step 86d).
+ * It only explains what verdict() already decided: no bar or verdict depends on it.
+ */
+export function wrongWhy(c: EvalCase, r: EvalResult | undefined): string | null {
+  if (r?.outcome !== "answered" || resultVerdict(c, r) !== "wrong_answer") return null;
+  if (c.expected === "decline") return "answered when an off-topic reply was expected";
+  if (c.expected !== "answer" && c.expected !== "partial") {
+    return "answered when a person (or small talk, or Did you mean) was expected";
+  }
+  return r.cited_ids.some((id) => c.accepted_ids.includes(id))
+    ? "cited an article outside the accepted list as well as an accepted one"
+    : "cited only articles outside the accepted list";
+}
+
 const squash = (text: string) => text.replace(/\s+/g, " ").trim();
 
 /**

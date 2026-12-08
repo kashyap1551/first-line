@@ -221,11 +221,12 @@ describe("dry run with a fake AI", () => {
   });
 
   // Owner decision 2026-11-28: scored the way the product behaves, not a stop.
+  // Changed in Step 86d (owner decision 8 Dec): the refused reply is asked once more first.
   it("a 400 json_validate_failed does not stop: scored as handover ai_invalid_output", async () => {
     const ai = fakeAi({ question: FIXTURE[0].question, status: 400, invalidJson: true });
     const { runs, stop } = await run(ai);
     expect(stop).toBeNull();
-    expect(ai.seen).toHaveLength(3); // C03, C39, C48 all sent
+    expect(ai.seen).toHaveLength(4); // C03 twice (refused both times), then C39 and C48
     expect(runs.map((r) => r.id)).toEqual(["C03", "C29", "C39", "C48"]);
     expect(runs[0].result).toEqual({
       outcome: "handover",
@@ -236,8 +237,8 @@ describe("dry run with a fake AI", () => {
     const report = buildReport(META, FIXTURE, runs, stop, PROMPT, articles);
     expect(report.status).toBe("COMPLETE");
     expect(report.rows[0].verdict).toBe("unneeded_handover");
-    expect(report.usage.jsonValidateFailed).toBe(1);
-    expect(renderMarkdown(report)).toContain("- json_validate_failed seen: yes (1)");
+    expect(report.usage.jsonValidateFailed).toBe(2);
+    expect(renderMarkdown(report)).toContain("- json_validate_failed seen: yes (2)");
   });
 
   it.each([500, 503])("stops after a %i (server error)", async (status) => {
@@ -297,14 +298,18 @@ describe("dry run with a fake AI", () => {
 describe("before the run", () => {
   // Step 85 (owner decision 8 Dec): 220 tokens of reply a call (v3-practice: 3,739 over 17 calls)
   // on top of about 1,470 sent (today's request, 3.98 characters a token), and a 30 s wait.
-  it("expected cost for the 125 cases: 92 AI calls, about 155,480 tokens, about 48 minutes", () => {
+  // Changed in Step 86d (owner decision 8 Dec): retries are now in the estimate, at the
+  // rates measured so far: 2 refused replies in 29 calls (v3-practice 3 and 4) and 1 failed
+  // quote in 48 questions (v3-practice 2, 3 and 4).
+  it("expected cost for the 125 cases: 92 questions and 8 retries, about 169,000 tokens, about 52 minutes", () => {
     // 125 cases (C61–C125 added 7 Dec, Step 79b) minus 18 hard-rule cases:
     // C29–C34, C50, C70, C76, C110, C111, C117 (12), and since the Step 80 words
     // also C71, C73, C75, C78, C112, C118 (6) = 107; since Step 81 code answers
     // the small talk C61–C68 (8) = 99; since Step 83 code asks "Did you mean" for
-    // C43, C93–C97 and C124 (7) = 92 AI calls. Quote retries are not guessed here.
-    // 92 × (1,470 + 220) = 92 × 1,690 = 155,480. 92 × (30 s wait + about 1 s) = 2,852 s ≈ 48 minutes.
-    expect(estimate(allCases)).toEqual({ aiCalls: 92, tokens: 155_480, minutes: 48 });
+    // C43, C93–C97 and C124 (7) = 92 questions for the AI.
+    // Retries: 92 × 2/29 = 6.34, plus 92 × 1/48 = 1.92, together 8.26 → 8. So 100 calls.
+    // 100 × (1,470 + 220) = 169,000. 100 × (30 s wait + about 1 s) = 3,100 s ≈ 52 minutes.
+    expect(estimate(allCases)).toEqual({ questions: 92, retries: 8, aiCalls: 100, tokens: 169_000, minutes: 52 });
   });
 
   it("refuses a second counted run on the same local date", () => {

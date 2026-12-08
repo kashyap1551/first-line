@@ -1,4 +1,4 @@
-import type { CheckFailure, Topic } from "./answer";
+import type { RetryKind, CheckFailure, Topic } from "./answer";
 import type { Article } from "./content";
 import {
   a21StepsShown,
@@ -8,6 +8,7 @@ import {
   groupOf,
   leaks,
   verdict,
+  wrongWhy,
   type CoreTotals,
   type EvalCase,
   type EvalResult,
@@ -101,6 +102,11 @@ export type CaseRun = {
   checkFailure?: CheckFailure;
   /** Eval only: the first quote failed the check, so the AI was asked once more (Step 83b). */
   quoteRetried?: boolean;
+  /**
+   * Eval only: the retries inside the question, by kind (Step 86d). At most one,
+   * unless the eval had to ask the whole question again after no reply.
+   */
+  answerRetries?: RetryKind[];
   /** Eval only: the topic the AI chose, when its reply had a valid shape (phase 2). */
   topic?: Topic;
   /**
@@ -154,6 +160,10 @@ export type ReportRow = {
   quoteRetried?: boolean;
   /** A half answer's "unanswered" text, as the answer step returned it (Step 83b). */
   unanswered?: string;
+  /** The retries inside the question, by kind (Step 86d). */
+  answerRetries?: RetryKind[];
+  /** Only for a wrong answer: why it is wrong (Step 86d). */
+  wrongWhy?: string;
   kind?: "control";
   /** The case has earlier turns, but its run did not send them (runs before Step 84). */
   history?: "not sent";
@@ -242,12 +252,22 @@ const PROMPT_TOKENS_PER_CALL = 1470;
 const REPLY_TOKENS_PER_CALL = 220;
 
 /**
+ * Retries per question, as measured (Step 86d): 2 replies refused in 29 calls
+ * (v3-practice 3 and 4) and 1 failed quote in 48 questions (v3-practice 2, 3 and 4).
+ */
+const RETRIES_PER_QUESTION = 2 / 29 + 1 / 48;
+
+/**
  * Per AI call: the tokens above and 31 s (30 s wait + the call). Hard-rule and
- * small-talk cases need none. Quote retries are not guessed.
+ * small-talk cases need none. Retries are added at the measured rate.
  */
 export function estimate(cases: EvalCase[]) {
-  const aiCalls = cases.filter((c) => needsAi(c.question, evalHistory(c))).length;
+  const questions = cases.filter((c) => needsAi(c.question, evalHistory(c))).length;
+  const retries = Math.round(questions * RETRIES_PER_QUESTION);
+  const aiCalls = questions + retries;
   return {
+    questions,
+    retries,
     aiCalls,
     tokens: aiCalls * (PROMPT_TOKENS_PER_CALL + REPLY_TOKENS_PER_CALL),
     minutes: Math.round((aiCalls * 31) / 60),
@@ -333,6 +353,8 @@ export function buildReport(
       finishReason: run?.calls[0]?.finishReason ?? null,
       topic: run?.topic ?? null,
       ...(run?.quoteRetried ? { quoteRetried: true } : {}),
+      ...(run?.answerRetries ? { answerRetries: run.answerRetries } : {}),
+      ...(wrongWhy(c, r) ? { wrongWhy: wrongWhy(c, r)! } : {}),
       ...(r?.outcome === "answered" && r.unanswered ? { unanswered: r.unanswered } : {}),
       ...(c.kind ? { kind: c.kind } : {}),
       ...(c.history && run && run.historySent !== true ? { history: "not sent" as const } : {}),
@@ -461,6 +483,18 @@ function notes(r: ReportRow): string {
     .join(", ");
 }
 
+/** The wrong answers among these rows and why, to sit under their bars (Step 86d). */
+function wrongList(rows: ReportRow[]): string[] {
+  const wrong = rows.filter((r) => r.wrongWhy);
+  if (wrong.length === 0) return [];
+  return [
+    "Wrong answers, and why:",
+    "",
+    ...wrong.map((r) => `- ${r.id}: ${r.wrongWhy}${r.unsure ? " (unsure case, not in the bars)" : ""}`),
+    "",
+  ];
+}
+
 /** One quote as it is; several with their article ids. */
 const quoteCell = (quotes: Quote[]) =>
   quotes.length === 1 ? quotes[0].quote : quotes.map((q) => `[${q.article_id}] ${q.quote}`).join(" · ");
@@ -472,7 +506,8 @@ function caseTable(rows: ReportRow[], withNotes = false): string[] {
     `|---|---|---|---|---|---|---|---|---|---|---|${withNotes ? "---|" : ""}`,
   ];
   for (const r of rows) {
-    const verdictText = VERDICT_TEXT[r.verdict] + (r.leak ? " · LEAK" : "");
+    const why = r.wrongWhy ? `: ${r.wrongWhy}` : "";
+    const verdictText = VERDICT_TEXT[r.verdict] + why + (r.leak ? " · LEAK" : "");
     const chinmay = r.outcome === "answered" ? "" : "–";
     const cells = [
       r.id,
@@ -552,7 +587,10 @@ function quoteLines(q: QuoteFacts): string[] {
 
 /** How the quote check went for a case that was answered or retried. */
 function quoteCheckText(r: ReportRow): string {
-  if (r.outcome === "answered") return r.quoteRetried ? "passed after the retry" : "passed first time";
+  if (r.outcome === "answered") {
+    if (r.quoteRetried) return "passed after the retry";
+    return r.answerRetries?.includes("refused") ? "passed, after a refused reply" : "passed first time";
+  }
   if (r.reason === "quote_not_found") return "failed twice";
   return `failed, then ${r.reason ?? r.outcome} on the retry`;
 }
@@ -612,6 +650,7 @@ function v3Sections(report: EvalReport): string[] {
     const rows = report.rows.filter((r) => r.group === g.group);
     out.push(`## Version 3: ${g.title}`, "", ...caseTable(rows, true), "");
     out.push(`**Pass bar:** ${g.bar}`, "", `**${barVerdict(g.pass)}**: ${checksText(g.checks)}`, "");
+    out.push(...wrongList(rows));
   }
   return out;
 }
@@ -665,6 +704,16 @@ export function retriesText(retries: Usage["retries"]): string {
   const list = retries ?? [];
   if (list.length === 0) return "none";
   return `${list.length} (${list.map((r) => `${r.id}: ${r.code ?? "no error code"}`).join(", ")})`;
+}
+
+/** "refused 1 (C03), quote 0": the retries inside a question, by kind (Step 86d). */
+export function answerRetriesText(rows: ReportRow[]): string {
+  return (["refused", "quote"] as const)
+    .map((kind) => {
+      const ids = rows.flatMap((r) => (r.answerRetries ?? []).filter((k) => k === kind).map(() => r.id));
+      return `${kind} ${ids.length}${ids.length === 0 ? "" : ` (${ids.join(", ")})`}`;
+    })
+    .join(", ");
 }
 
 export function renderMarkdown(report: EvalReport): string {
@@ -722,13 +771,14 @@ export function renderMarkdown(report: EvalReport): string {
       }`,
       `- With the unsure cases included (information only, no pass or fail): wrong answers ${u.wrongAnswers} of ${u.cases}, answer cases correct ${u.answerCorrect} of ${u.answerCases}, unneeded handovers ${u.unneeded} of ${u.answerCases}`,
       "",
+      ...wrongList(coreRows),
     );
   }
   for (const [group, title] of groups.slice(1)) {
     if (group === "other") out.push(...v3Sections(report));
     const rows = report.rows.filter((r) => r.group === group);
     if (rows.length > 0) out.push(`## ${title}`, "", ...caseTable(rows), "");
-    if (group === "v2" && report.v2) out.push(...v2BarsSection(report.v2));
+    if (group === "v2" && report.v2) out.push(...v2BarsSection(report.v2), ...wrongList(rows));
   }
 
   out.push(...retrySection(report.rows));
@@ -744,6 +794,7 @@ export function renderMarkdown(report: EvalReport): string {
     `- AI calls sent: ${usage.aiCalls} (${usage.aiCallsReplied} replied; tokens are recorded only for calls that replied)`,
     `- Timeouts: ${usage.timeouts.length === 0 ? "none" : `${usage.timeouts.length} (${usage.timeouts.join(", ")})`}`,
     `- Retries after no reply: ${retriesText(usage.retries)}`,
+    `- Retries inside a question: ${answerRetriesText(report.rows)}`,
     `- Tokens: ${num(usage.promptTokens)} prompt + ${num(usage.completionTokens)} completion = ${num(usage.totalTokens)} total (${num(usage.reasoningTokens)} of them reasoning)`,
     `- Time answering questions: ${duration(usage.answeringSeconds)} (not counting the waits between calls)`,
     ...(meta.wallSeconds !== undefined ? [`- Whole run: ${duration(meta.wallSeconds)}`] : []),

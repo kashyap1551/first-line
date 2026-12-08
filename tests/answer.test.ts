@@ -561,12 +561,13 @@ describe("unusable AI output → ai_invalid_output", () => {
     expect(ai).toHaveBeenCalledTimes(1);
   });
 
-  it("the provider rejecting invalid JSON, exactly 1 AI call", async () => {
+  // Changed in Step 86d (owner decision 8 Dec): one more try, never a third.
+  it("the provider rejecting invalid JSON every time, exactly 2 AI calls", async () => {
     const ai = vi.fn<CallAi>(async () => {
       throw new AiInvalidOutputError();
     });
     expect(await ask(C06, ai)).toEqual(handover("ai_invalid_output", C06));
-    expect(ai).toHaveBeenCalledTimes(1);
+    expect(ai).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -622,16 +623,16 @@ describe("safe error logging", () => {
       name: "Groq rejecting invalid JSON",
       error: groqError(400, { error: { code: "json_validate_failed" } }),
       logged: { type: "invalid_output", status: 400 },
+      calls: 2, // asked once more (Step 86d), so the same line twice
     },
     {
       name: "an error with no status (network, missing key)",
       error: new Error("fetch failed"),
       logged: { type: "error" },
     },
-  ])("$name logs only the type and status", async ({ error, logged }) => {
+  ])("$name logs only the type and status", async ({ error, logged, calls = 1 }) => {
     await ask(C06, failWith(error));
-    expect(errorLog).toHaveBeenCalledTimes(1);
-    expect(errorLog.mock.calls[0]).toEqual(["ai_call_failed", logged]);
+    expect(errorLog.mock.calls).toEqual(Array(calls).fill(["ai_call_failed", logged]));
   });
 
   it("a timeout logs only the type", async () => {

@@ -265,11 +265,14 @@ describe("connection-failure retry in the eval (owner decision 4 Dec, Step 72b)"
     expect(report.usage.retries).toEqual([{ id: "C03", code: UND }]);
   });
 
-  it("a 400 json_validate_failed is not retried: scored as handover ai_invalid_output, as before", async () => {
-    const ai = plannedAi({ [C03]: [{ http: 400, invalidJson: true }] });
+  // Changed in Step 86d (owner decision 8 Dec): the answer step asks once more. It is
+  // still not a "no reply" retry.
+  it("a 400 json_validate_failed is not a no-reply retry: asked once more, then ai_invalid_output", async () => {
+    const refused = { http: 400, invalidJson: true };
+    const ai = plannedAi({ [C03]: [refused, refused] });
     const { stop, report } = await run(ai);
     expect(stop).toBeNull();
-    expect(ai.seen).toEqual([C03, C39, C48]);
+    expect(ai.seen).toEqual([C03, C03, C39, C48]);
     expect(report.rows[0].reason).toBe("ai_invalid_output");
     expect(report.usage.retries).toEqual([]);
   });

@@ -3,8 +3,10 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "nod
 import { parseArgs } from "node:util";
 import { failureFacts } from "../lib/ai-errors";
 import { answerQuestion, type CallAi, type CheckFailure } from "../lib/answer";
+import type { RetryKind } from "../lib/answer";
 import type { Article } from "../lib/content";
 import {
+  answerRetriesText,
   HELDOUT_LABELS,
   LABELS,
   renderMarkdown,
@@ -72,7 +74,7 @@ export function networkErrorCode(error: unknown): string | null {
   return codeOf(error) ?? codeOf(cause);
 }
 
-/** One try at a case: the answer step, with one AI call, or two when the quote is retried. */
+/** One try at a case: the answer step, with one AI call, or two when it is retried. */
 type Attempt = Omit<CaseRun, "id"> & {
   /** The AI call got no HTTP reply at all (failure type "error", no status, not a timeout). */
   noReply: { code: string | null } | null;
@@ -91,6 +93,7 @@ async function attemptCase(c: EvalCase, deps: RunDeps, callsLeft: number): Promi
   let timedOut = false;
   let overLimit = false;
   let quoteRetried = false;
+  const answerRetries: RetryKind[] = [];
   // Eval only: the error the AI call threw, if any (kept in memory, never logged).
   let thrown: { error: unknown } | undefined;
   const result = await answerQuestion(c.question, {
@@ -110,10 +113,11 @@ async function attemptCase(c: EvalCase, deps: RunDeps, callsLeft: number): Promi
     articles: deps.articles,
     aiEnabled: deps.aiEnabled,
     history: evalHistory(c),
-    // The quote retry is an AI call like any other: wait before it (30 s between eval calls).
-    beforeRetry: async () => {
+    // A retry is an AI call like any other: wait before it (30 s between eval calls).
+    beforeRetry: async (kind) => {
       if (sent >= callsLeft) return; // it will be held back, so there is nothing to wait for
-      quoteRetried = true;
+      answerRetries.push(kind);
+      if (kind === "quote") quoteRetried = true;
       await deps.sleep(deps.waitMs);
     },
     onCheckFailed: (failure) => {
@@ -149,6 +153,7 @@ async function attemptCase(c: EvalCase, deps: RunDeps, callsLeft: number): Promi
     overLimit,
     ...(c.history ? { historySent: true } : {}),
     ...(quoteRetried ? { quoteRetried } : {}),
+    ...(answerRetries.length > 0 ? { answerRetries } : {}),
     ...(timedOut ? { timedOut } : {}),
     ...(checkFailure ? { checkFailure } : {}),
     ...(topic ? { topic } : {}),
@@ -202,8 +207,11 @@ export async function runCases(deps: RunDeps): Promise<{ runs: CaseRun[]; stop: 
       const first = attempt;
       const second = await attemptCase(c, deps, maxCalls - callsSent);
       callsSent += second.sent;
+      const answerRetries = [...(first.answerRetries ?? []), ...(second.answerRetries ?? [])];
       attempt = {
         ...second,
+        ...(first.quoteRetried ? { quoteRetried: true } : {}),
+        ...(answerRetries.length > 0 ? { answerRetries } : {}),
         calls: [...first.calls, ...second.calls],
         sent: first.sent + second.sent,
         seconds: first.seconds + second.seconds,
@@ -296,6 +304,10 @@ export function summaryLines(report: EvalReport, wallSeconds: number): string[] 
   // Only when a call was retried (owner decision 4 Dec, Step 72b).
   if ((report.usage.retries ?? []).length > 0) {
     lines.push(`  Retries after no reply: ${retriesText(report.usage.retries)}`);
+  }
+  // Only when a question was retried (Step 86d).
+  if (report.rows.some((r) => r.answerRetries)) {
+    lines.push(`  Retries inside a question: ${answerRetriesText(report.rows)}`);
   }
   return lines;
 }

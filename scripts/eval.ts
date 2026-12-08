@@ -83,7 +83,7 @@ async function main() {
   console.log(`  ${meta.caseCount} cases from ${meta.casesFile}`);
   const cost = estimate(cases);
   console.log(
-    `  expected cost: about ${cost.aiCalls} AI calls, about ${cost.tokens.toLocaleString("en-US")} tokens, about ${cost.minutes} minutes`,
+    `  expected cost: about ${cost.aiCalls} AI calls (${cost.questions} questions and about ${cost.retries} retries), about ${cost.tokens.toLocaleString("en-US")} tokens, about ${cost.minutes} minutes`,
   );
 
   if (args.maxCalls !== undefined) console.log(`  limit: no more than ${args.maxCalls} AI calls are sent`);

@@ -120,7 +120,7 @@ const META: RunMeta = {
 };
 
 /** A whole run through the real Groq call, the observer and the report, with a fake Groq behind them. */
-async function runThrough(replies: Response[], cases = pick("C01", "C03")) {
+async function runThrough(replies: Response[], cases = pick("C01")) {
   vi.stubGlobal("fetch", async () => replies.shift()!);
   const observer = observeGroqCalls();
   try {
@@ -141,6 +141,7 @@ async function runThrough(replies: Response[], cases = pick("C01", "C03")) {
   }
 }
 
+// Changed in Step 86d: a refused reply is asked once more, so both belong to C01.
 const TWO_REFUSALS = () => [
   json(refusalBody({ failed_generation: CUT }), 400),
   json(refusalBody({ message: "max completion tokens reached | before a valid document" }), 400),
@@ -152,14 +153,14 @@ describe("refused replies in the report", () => {
     expect(report.usage.refusals).toEqual([
       { id: "C01", call: 1, code: "json_validate_failed", message: MESSAGE, output: { characters: 43, endsInsideJson: true } },
       {
-        id: "C03",
-        call: 1,
+        id: "C01",
+        call: 2,
         code: "json_validate_failed",
         message: "max completion tokens reached | before a valid document",
         output: null,
       },
     ]);
-    expect(report.rows.map((r) => r.reason)).toEqual(["ai_invalid_output", "ai_invalid_output"]);
+    expect(report.rows.map((r) => r.reason)).toEqual(["ai_invalid_output"]);
   });
 
   it("the Markdown report has a table of them", async () => {
@@ -173,7 +174,7 @@ describe("refused replies in the report", () => {
         "| case | call | error code | Groq's message | refused reply returned | length in characters | stops inside the JSON |",
         "|---|---|---|---|---|---|---|",
         `| C01 | 1 | json_validate_failed | ${MESSAGE} | yes | 43 | yes |`,
-        "| C03 | 1 | json_validate_failed | max completion tokens reached \\| before a valid document | no | – | – |",
+        "| C01 | 2 | json_validate_failed | max completion tokens reached \\| before a valid document | no | – | – |",
         "",
       ].join("\n"),
     );

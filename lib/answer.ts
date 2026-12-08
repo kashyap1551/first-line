@@ -30,10 +30,11 @@ export type AnswerDeps = {
    */
   history?: unknown;
   /**
-   * Eval only: awaited before the quote retry, so the eval can keep its pace between
-   * calls. The product route never passes it. Whatever it throws is ignored.
+   * Eval only: awaited before the retry, and told its kind, so the eval can keep its
+   * pace between calls and count it. The product route never passes it. Whatever it
+   * throws is ignored.
    */
-  beforeRetry?: () => Promise<void>;
+  beforeRetry?: (kind: RetryKind) => Promise<void>;
   /**
    * Eval only: told why the source or quote check failed. The product route never
    * passes it, so nothing extra is ever sent to the browser or logged. It can't
@@ -54,6 +55,9 @@ export type AnswerDeps = {
    */
   onTopic?: (topic: Topic) => void;
 };
+
+/** Why a question is sent to the AI a second time: Groq refused the reply, or a quote failed. */
+export type RetryKind = "refused" | "quote";
 
 /**
  * The topics the AI labels each question with (version 2, phase 2; owner
@@ -242,7 +246,7 @@ export async function answerQuestion(
   const user = buildUserMessage(question, given, history);
 
   /** One AI call and every check on its reply. */
-  async function attempt(system: string): Promise<{ result: AnswerResult; failure?: CheckFailure }> {
+  async function attempt(system: string): Promise<{ result: AnswerResult; failure?: CheckFailure; refused?: true }> {
     // e) The call.
     let text: string | typeof TIMED_OUT;
     try {
@@ -251,7 +255,7 @@ export async function answerQuestion(
       const facts = failureFacts(error);
       logFailure(facts);
       if (error instanceof AiInvalidOutputError) {
-        return { result: handover("ai_invalid_output") };
+        return { result: handover("ai_invalid_output"), refused: true };
       }
       return { result: { outcome: "unavailable", message: "Demo busy, try later" } };
     }
@@ -326,16 +330,19 @@ export async function answerQuestion(
     };
   }
 
-  // l) One retry, only when a quote failed (Step 83): the same request plus one
-  // line naming the rule. Nothing is logged for it.
+  // l) At most one retry per question, used by whichever comes first (Step 86d).
+  // A reply Groq refused as badly formed: the same request again. A failed quote
+  // (Step 83): the same request plus one line naming the rule. Whatever the second
+  // reply is, it stands. Nothing is logged for the retry itself.
   let last = await attempt(PROMPT);
-  if (last.failure?.reason === "quote_not_found") {
+  const retry: RetryKind | null = last.refused ? "refused" : last.failure?.reason === "quote_not_found" ? "quote" : null;
+  if (retry) {
     try {
-      await deps.beforeRetry?.();
+      await deps.beforeRetry?.(retry);
     } catch {
       // Eval only: its pause must never change the answer step.
     }
-    last = await attempt(`${PROMPT}\n\n${QUOTE_RETRY_LINE}`);
+    last = await attempt(retry === "quote" ? `${PROMPT}\n\n${QUOTE_RETRY_LINE}` : PROMPT);
   }
   if (last.failure) tellHook(deps.onCheckFailed, last.failure);
   return last.result;
