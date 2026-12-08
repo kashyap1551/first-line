@@ -119,12 +119,13 @@ test.describe("screens with data", () => {
 
     await askAndWait(page, "I think someone hacked my account", 14); // real server, hard rule
 
-    // Step 83: a half answer with its offer, and "Did you mean" (real server, code only).
+    // Step 83: "Did you mean" (real server, code only) and a half answer with its offer.
+    // The short message comes first: right after an answer it would go to the AI (Step 84).
+    await ask(page, "invoices");
+    await expect(chatLog(page).getByText("Did you mean one of these?")).toBeVisible();
     fake = await interceptAnswer(page, { ...A06_REPLY, offer_person: true, unanswered: "Something else." });
     await askAndWait(page, "How do I cancel, and what about the rest?", 13);
     await fake.stop();
-    await ask(page, "invoices");
-    await expect(chatLog(page).getByText("Did you mean one of these?")).toBeVisible();
     await expect(chatLog(page).getByText(/^I couldn't find an answer to the rest/)).toBeVisible();
 
     await expect(

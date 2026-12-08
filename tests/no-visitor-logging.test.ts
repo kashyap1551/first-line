@@ -166,6 +166,32 @@ describe("never logs what a visitor types", () => {
     expectMarkerNeverLogged();
   });
 
+  // Step 84: the earlier turns are part of the request body too.
+  const history = [{ question: `${MARKER} earlier question`, reply: `${MARKER} earlier reply`, answered: true }];
+
+  it("never logs what a visitor types: a follow-up with history", async () => {
+    fakeGroq.mockResolvedValue(aiReply({}));
+    const { json } = await postRaw(JSON.stringify({ question: PAYPAL, history }));
+    expect(json.outcome).toBe("answered");
+    expect(fakeGroq.mock.calls[0][0].user).toContain(`${MARKER} earlier question`);
+    expectMarkerNeverLogged();
+  });
+
+  it("never logs what a visitor types: history refused as invalid", async () => {
+    const { status, json } = await postRaw(JSON.stringify({ question: PAYPAL, history: [...history, ...history, ...history] }));
+    expect(status).toBe(400);
+    expect(json.outcome).toBe("rejected");
+    expect(consoleCalls).toEqual([]);
+  });
+
+  it("never logs what a visitor types: AI error on a follow-up", async () => {
+    fakeGroq.mockRejectedValue(new Error(`provider said: ${MARKER}`));
+    const { json } = await postRaw(JSON.stringify({ question: PAYPAL, history }));
+    expect(json).toMatchObject({ outcome: "unavailable" });
+    expect(consoleCalls.length).toBeGreaterThan(0);
+    expectMarkerNeverLogged();
+  });
+
   it("never logs what a visitor types: kill switch off (AI_ENABLED=false, paused)", async () => {
     vi.stubEnv("AI_ENABLED", "false");
     const { status, json } = await post(PAYPAL);

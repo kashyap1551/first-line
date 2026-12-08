@@ -1,4 +1,5 @@
 import type { AnswerResult, Topic } from "./answer";
+import type { Turn } from "./history";
 import { A21_STEPS } from "./urgent";
 
 export { A21_STEPS };
@@ -36,11 +37,15 @@ export type EvalCase = {
   kind?: "control";
   /** A question with several parts: the accepted articles of each part. */
   parts?: string[][];
-  /** The turns before the question. Not sent until the product accepts them (Step 84). */
+  /** The turns before the question, sent with it (Step 84). */
   history?: { question: string; reply: string }[];
   topic?: Exclude<Topic, "none">;
   urgent?: boolean;
 };
+
+/** A case's history as the answer step takes it. Its replies are answers from the help articles. */
+export const evalHistory = (c: EvalCase): Turn[] | undefined =>
+  c.history?.map((turn) => ({ question: turn.question, reply: turn.reply, answered: true }));
 
 /** Version 3's result shapes (proposed in Step 79b). The product returns all of them since Step 83. */
 export type ProposedResult = AnswerResult;
@@ -87,7 +92,7 @@ function urgentMet(c: EvalCase, r: { urgent?: boolean; safety_steps?: string[] }
 /**
  * aiCalls: AI calls sent for this case. Small talk and "Did you mean" need it to
  * be exactly 0; when it isn't given, they are never assumed to have made none.
- * historySent: the case's history went with the question. Until it does, a case
+ * historySent: the case's history went with the question. Without it, a case
  * with history can't be met (owner decision 7 Dec, Step 80): what would count as
  * met is "missed". A wrong answer stays a wrong answer, so it is never hidden.
  */

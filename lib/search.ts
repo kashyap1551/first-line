@@ -115,11 +115,16 @@ export function questionParts(question: string): string[] {
 /**
  * The best-matching articles, at most TOP_N. In a question with parts, each part's
  * best article has a guaranteed place (Step 82b) and comes first; the other places
- * go by the whole question's ranking. Scores are always for the whole question, so
- * if there are more guaranteed articles than places, the highest of them get in.
+ * go by the whole question's ranking. `previous`, the chat's last question, counts
+ * as one more part (Step 84), also when its article shares no word with the new
+ * one. Scores are always for the new question, so if there are more guaranteed
+ * articles than places, the highest of them get in.
  */
-export function search(question: string, articles: Article[]): SearchResult[] {
+export function search(question: string, articles: Article[], previous?: string): SearchResult[] {
   const ranked = rank(question, articles);
-  const best = new Set(questionParts(question).map((part) => rank(part, articles)[0]?.id));
-  return [...ranked.filter((r) => best.has(r.id)), ...ranked.filter((r) => !best.has(r.id))].slice(0, TOP_N);
+  const parts = [...questionParts(question), ...(previous === undefined ? [] : [previous])];
+  const best = new Set(parts.flatMap((part) => rank(part, articles).slice(0, 1)).map((r) => r.id));
+  const unranked = [...best].filter((id) => !ranked.some((r) => r.id === id)).map((id) => ({ id, score: 0 }));
+  const guaranteed = [...ranked.filter((r) => best.has(r.id)), ...unranked];
+  return [...guaranteed, ...ranked.filter((r) => !best.has(r.id))].slice(0, TOP_N);
 }

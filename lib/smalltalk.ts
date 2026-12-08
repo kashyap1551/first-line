@@ -69,5 +69,7 @@ export function smallTalk(message: string): string | null {
 }
 
 /** Whether answering takes an AI call: no hard rule, small talk or "Did you mean" (the eval's wait and cost). */
-export const needsAi = (question: string) =>
-  matchRule(question) === null && smallTalk(question) === null && !isShort(question);
+export const needsAi = (question: string, history: readonly { answered: boolean }[] = []) =>
+  matchRule(question) === null &&
+  smallTalk(question) === null &&
+  (!isShort(question) || history.some((turn) => turn.answered));

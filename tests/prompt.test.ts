@@ -65,9 +65,10 @@ describe("the AI instructions", () => {
 
   // Counted by hand: version 1 has 22 lines (intro, blank, data line, blank,
   // "Reply with", JSON line, blank, "How to choose", 5 status lines, blank,
-  // "Rules:", 7 rule lines). Phase 2 added the topic line, Step 83 the "unanswered" line.
-  it("has 24 lines: version 1's 22 plus the topic and unanswered lines", () => {
-    expect(lines).toHaveLength(24);
+  // "Rules:", 7 rule lines). Phase 2 added the topic line, Step 83 the "unanswered" line,
+  // Step 84 the line about earlier turns.
+  it("has 25 lines: version 1's 22 plus the topic, unanswered and earlier-turn lines", () => {
+    expect(lines).toHaveLength(25);
   });
 });
 

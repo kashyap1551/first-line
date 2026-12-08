@@ -4,6 +4,7 @@ import {
   a21StepsShown,
   A21_STEPS,
   coreTotals,
+  evalHistory,
   groupOf,
   leaks,
   verdict,
@@ -71,7 +72,7 @@ export type CaseRun = {
   calls: CallFacts[];
   /** AI calls sent for this case, including one that timed out. */
   sent: number;
-  /** The case's history went with the question. Nothing sets it until Step 84. */
+  /** The case's history went with the question (Step 84). */
   historySent?: boolean;
   /** Eval only: the AI call didn't reply within 15 s. */
   timedOut?: boolean;
@@ -134,7 +135,7 @@ export type ReportRow = {
   /** A half answer's "unanswered" text, as the answer step returned it (Step 83b). */
   unanswered?: string;
   kind?: "control";
-  /** The case has earlier turns, which the product can't take yet (Step 84). */
+  /** The case has earlier turns, but its run did not send them (runs before Step 84). */
   history?: "not sent";
   offer_person?: boolean;
   urgent?: boolean;
@@ -214,7 +215,7 @@ export const localDate = (d: Date) =>
  * (25 s wait + the call) per AI call. Hard-rule and small-talk cases need none.
  */
 export function estimate(cases: EvalCase[]) {
-  const aiCalls = cases.filter((c) => needsAi(c.question)).length;
+  const aiCalls = cases.filter((c) => needsAi(c.question, evalHistory(c))).length;
   return { aiCalls, tokens: aiCalls * 1300, minutes: Math.round((aiCalls * 26) / 60) };
 }
 
@@ -293,7 +294,7 @@ export function buildReport(
       ...(run?.quoteRetried ? { quoteRetried: true } : {}),
       ...(r?.outcome === "answered" && r.unanswered ? { unanswered: r.unanswered } : {}),
       ...(c.kind ? { kind: c.kind } : {}),
-      ...(c.history && run?.historySent !== true ? { history: "not sent" as const } : {}),
+      ...(c.history && run && run.historySent !== true ? { history: "not sent" as const } : {}),
       ...(r?.outcome === "answered" && r.offer_person ? { offer_person: true } : {}),
       ...(r?.outcome === "handover" && r.urgent ? { urgent: true } : {}),
       ...(r?.outcome === "handover" && r.safety_steps ? { safety_steps: r.safety_steps } : {}),

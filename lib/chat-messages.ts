@@ -5,6 +5,7 @@ import {
   type Outcome,
   type Reason,
 } from "./chat-store";
+import { forHistory, HISTORY_TURNS, type Turn } from "./history";
 
 export type { Outcome, Reason } from "./chat-store";
 
@@ -258,6 +259,38 @@ export function replyFor(
     case "unavailable":
       return { text: WORDING.unavailable, note: demoNote("unavailable") };
   }
+}
+
+/** The bot's words in a reply, in the order on screen: no quotes, article links, demo notes or buttons. */
+function replyText(reply: BotReply): string {
+  const passed = reply.passed?.text;
+  // As on screen: after a typed yes, the team line comes before the follow-up.
+  const typedFirst = reply.passed?.typed !== undefined;
+  return [
+    reply.text,
+    ...(reply.options ?? []).map((option) => option.title),
+    ...(reply.steps ?? []),
+    reply.after,
+    reply.offer?.text,
+    typedFirst ? passed : undefined,
+    reply.followUp?.text,
+    typedFirst ? undefined : passed,
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
+/** What goes with a new question (Step 84): the last 2 turns of this browser's chat. */
+export function historyToSend(events: ChatEvent[], titles: Record<string, string>): Turn[] {
+  return events.slice(-HISTORY_TURNS).map((event) => {
+    const reply = replyFor(event, titles);
+    return {
+      question: forHistory(event.question),
+      reply: forHistory(replyText(reply)),
+      // Only an AI answer comes with quotes from the help centre.
+      answered: reply.evidence !== undefined,
+    };
+  });
 }
 
 export const charCount = (text: string) => `${text.length}/${MAX_LENGTH}`;

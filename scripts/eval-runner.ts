@@ -15,7 +15,7 @@ import {
   type Label,
   type Stop,
 } from "../lib/eval-report";
-import type { EvalCase } from "../lib/eval-score";
+import { evalHistory, type EvalCase } from "../lib/eval-score";
 import { checksText } from "../lib/eval-v3";
 import { needsAi } from "../lib/smalltalk";
 
@@ -109,6 +109,7 @@ async function attemptCase(c: EvalCase, deps: RunDeps, callsLeft: number): Promi
     },
     articles: deps.articles,
     aiEnabled: deps.aiEnabled,
+    history: evalHistory(c),
     // The quote retry is an AI call like any other: wait before it (25 s between eval calls).
     beforeRetry: async () => {
       if (sent >= callsLeft) return; // it will be held back, so there is nothing to wait for
@@ -146,6 +147,7 @@ async function attemptCase(c: EvalCase, deps: RunDeps, callsLeft: number): Promi
     seconds,
     noReply,
     overLimit,
+    ...(c.history ? { historySent: true } : {}),
     ...(quoteRetried ? { quoteRetried } : {}),
     ...(timedOut ? { timedOut } : {}),
     ...(checkFailure ? { checkFailure } : {}),
@@ -177,7 +179,7 @@ export async function runCases(deps: RunDeps): Promise<{ runs: CaseRun[]; stop: 
       deps.log(`${step} stopped: ${why}`);
       return { runs, stop: { id: c.id, why } };
     };
-    if (needsAi(c.question)) {
+    if (needsAi(c.question, evalHistory(c))) {
       if (callsSent >= maxCalls) return stopAtLimit();
       await deps.sleep(deps.waitMs);
     }

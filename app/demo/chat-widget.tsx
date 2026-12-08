@@ -6,6 +6,7 @@ import {
   UI,
   canSend,
   charCount,
+  historyToSend,
   questionsLeftText,
   replyFor,
   type BotReply,
@@ -227,15 +228,20 @@ export function ChatWidget({ titles }: { titles: Record<string, string> }) {
 
   const canPick = loaded && !atCap && !waiting;
 
-  /** Sends one question and keeps what comes back. */
+  /** Sends one question, with the last turns of the chat, and keeps what comes back. */
   async function submit(question: string, fromTitle: boolean) {
     setPending(question);
+    const history = historyToSend(store.load(), titles);
     let body: unknown = null;
     try {
       const response = await fetch("/api/answer", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(fromTitle ? { question, from_title: true } : { question }),
+        body: JSON.stringify({
+          question,
+          ...(fromTitle ? { from_title: true } : {}),
+          ...(history.length > 0 ? { history } : {}),
+        }),
       });
       body = await response.json().catch(() => null);
     } catch {

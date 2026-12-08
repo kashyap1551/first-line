@@ -79,7 +79,7 @@ Numbers from 7 Dec 2026.
 
 - English only. Other languages go to a person.
 - A security message in another language goes to a person but isn't marked urgent.
-- A very short message (one or two words) gets "Did you mean" or "say a bit more" even when it is urgent, such as "locked out"; the reply always offers a person.
+- A very short message (one or two words) gets "Did you mean" or "say a bit more" even when it is urgent, such as "locked out"; the reply always offers a person. Hard-rule words such as "hacked" or "refund" still go straight to a person.
 - Keyword search misses different wording ("dollars" vs "USD") and long questions. These end up as handovers, not wrong answers.
 - Hard rules match words, not meaning. Since version 2 the AI also labels what each question is about, and code sends the six hard-rule topics to a person; all 6 reworded requests were handed over in both counted runs. It still depends on the AI's judgement, and the messages in Known issues were tried only once on it (7 Dec).
 - The AI sometimes quotes more than the rule allows (three sentences, or two that aren't next to each other), and the question goes to a person. This is why counted run 2 missed the answer bar.

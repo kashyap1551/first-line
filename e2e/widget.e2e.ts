@@ -438,7 +438,13 @@ test("a customer types one word, picks a title from Did you mean, and only that 
   await chatLog(page).getByRole("button", { name: "Invoice numbering" }).click();
   await expect(chatLog(page).getByText("Invoices are numbered automatically.")).toBeVisible();
   await expect(questionsLeft(page, 19)).toBeVisible();
-  expect(sent).toEqual([{ question: "invoices" }, { question: "Invoice numbering", from_title: true }]);
+  // Step 84: the second request carries the turn before it.
+  const clarifyTurn = {
+    question: "invoices",
+    reply: `${DID_YOU_MEAN}\nCreate and send an invoice\nInvoice numbering\nEdit, void or delete an invoice`,
+    answered: false,
+  };
+  expect(sent).toEqual([{ question: "invoices" }, { question: "Invoice numbering", from_title: true, history: [clarifyTurn] }]);
   await fake.stop();
 });
 
@@ -591,4 +597,33 @@ test("an answer citing two articles shows each quote under one heading, with its
   await page.goto("/team/billing");
   await settled(page);
   await expect(page.locator("blockquote")).toHaveText(TWO_QUOTES);
+});
+
+// Step 84: each new question carries the last 2 turns of this chat, and nothing older.
+test("a customer's follow-ups carry the last 2 turns of the chat, each cut to 300 characters", async ({ page }) => {
+  const sent: { history?: unknown }[] = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname === "/api/answer") sent.push(request.postDataJSON());
+  });
+  await interceptAnswer(page, A04_REPLY);
+  const long = `Can I pay with PayPal? ${"x".repeat(400)}`;
+  await askAndWait(page, long, 19);
+  await askAndWait(page, "and by card?", 18);
+  await askAndWait(page, "why?", 17); // short, but it follows an answer, so it is sent as usual
+  await page.reload();
+  await settled(page);
+  await askAndWait(page, "and by bank transfer?", 16);
+
+  const turn = (question: string) => ({ question, reply: A04_REPLY.answer, answered: true });
+  expect(sent.map((body) => body.history)).toEqual([
+    undefined,
+    [turn(long.slice(0, 300))],
+    [turn(long.slice(0, 300)), turn("and by card?")],
+    [turn("and by card?"), turn("why?")],
+  ]);
+
+  await page.getByRole("button", { name: "Clear demo data" }).click();
+  await page.getByRole("button", { name: "Yes, clear demo data" }).click();
+  await askAndWait(page, "Can I pay with PayPal?", 19);
+  expect(sent.at(-1)?.history).toBeUndefined();
 });

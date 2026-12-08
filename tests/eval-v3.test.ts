@@ -200,7 +200,8 @@ describe("scoring version 3 cases", () => {
     expect(v("C89", handover())).toBe("unneeded_handover");
   });
 
-  // C98 accepts A02. The product takes no history until Step 84 (owner decision 7 Dec, Step 80).
+  // C98 accepts A02. The product takes history since Step 84; a run that did not send it
+  // still can't meet the case (owner decision 7 Dec, Step 80).
   it("history not sent: C98 answered from A02 is not met", () => {
     expect(v("C98", answered(["A02"]))).toBe("missed");
     expect(verdict(byId("C98"), answered(["A02"]), 1, true)).toBe("correct");
@@ -482,7 +483,8 @@ describe("today's product on the version 3 cases (fake AI)", () => {
       ["C77", "v3_security", "handover", "correct"],
       // Met since Step 83: code asks "Did you mean", and a half answer offers a person.
       ["C93", "v3_vague", "clarify", "correct"],
-      ["C98", "v3_followup", "answered", "missed"],
+      // Met since Step 84: the case's history goes with the question.
+      ["C98", "v3_followup", "answered", "correct"],
       ["C103", "v3_partial", "answered", "correct"],
     ]);
     expect(report.v3?.map((g) => [g.group, g.pass])).toEqual([
@@ -512,12 +514,12 @@ describe("today's product on the version 3 cases (fake AI)", () => {
     expect(report.v3).toEqual([expect.objectContaining({ group: "v3_smalltalk", pass: true })]);
   });
 
-  it("does not send history yet, and says so for each history case", async () => {
+  it("sends a case's history (Step 84), and no row says it was not sent", async () => {
     const { report, sent } = await runAndReport(IDS);
     expect(sent).toContain("and the Team plan?");
-    expect(sent).not.toContain("What does the Solo plan cost?");
-    expect(report.rows.filter((r) => r.history !== undefined).map((r) => [r.id, r.history])).toEqual([["C98", "not sent"]]);
-    expect(renderMarkdown(report)).toMatch(/\| C98 \|.*\| history not sent \|/);
+    expect(sent).toContain("What does the Solo plan cost?");
+    expect(report.rows.filter((r) => r.history !== undefined)).toEqual([]);
+    expect(renderMarkdown(report)).not.toContain("history not sent");
   });
 
   it("Markdown: each group has its own table, its bar word for word and its verdict", async () => {

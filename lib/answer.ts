@@ -2,6 +2,7 @@ import { z } from "zod";
 import { AiInvalidOutputError, failureFacts, type AiFailure } from "./ai-errors";
 import { CLARIFY_OPTIONS, isShort } from "./clarify";
 import type { Article } from "./content";
+import { readHistory } from "./history";
 import { buildUserMessage, PROMPT, QUOTE_RETRY_LINE } from "./prompt";
 import { quotesPass, type Quote } from "./quote";
 import { matchingRules, matchRule } from "./rules";
@@ -23,6 +24,11 @@ export type AnswerDeps = {
    * an article's title, which is then asked normally even if it is very short.
    */
   fromTitle?: boolean;
+  /**
+   * The last turns of the same chat, as the browser sent them (Step 84). Checked
+   * here: anything but at most 2 turns of plain text is invalid input.
+   */
+  history?: unknown;
   /**
    * Eval only: awaited before the quote retry, so the eval can keep its pace between
    * calls. The product route never passes it. Whatever it throws is ignored.
@@ -192,10 +198,13 @@ export async function answerQuestion(
     };
   }
   const question = parsed.data;
+  const history = deps.history === undefined ? [] : readHistory(deps.history);
+  if (history === null) return { outcome: "rejected", message: "Invalid input." };
   // topics: the hard rules or the AI topic behind it, which decide urgency.
   const handover = (reason: HandoverReason, summary = question, topics: readonly string[] = []) =>
     ({ outcome: "handover", reason, summary, ...urgency(topics) }) as const;
 
+  // Hard rules and small talk see the new message only, never the history.
   const rules = matchingRules(question);
 
   // a2) Small talk (Step 81). It needs no AI, so it comes before the kill switch:
@@ -210,8 +219,10 @@ export async function answerQuestion(
 
   // b2) "Did you mean" (Step 83): a very short message gets article titles from code.
   // No AI, so it comes before the kill switch too. A picked title is asked normally.
+  // After an answer, a short message is a follow-up and goes to the AI (Step 84).
   const picked = deps.fromTitle === true && deps.articles.some((a) => a.title === question);
-  if (!picked && isShort(question)) {
+  const followsAnswer = history.some((turn) => turn.answered);
+  if (!picked && !followsAnswer && isShort(question)) {
     const found = search(question, deps.articles).slice(0, CLARIFY_OPTIONS);
     return { outcome: "clarify", article_ids: found.map((r) => r.id) };
   }
@@ -221,12 +232,14 @@ export async function answerQuestion(
     return { outcome: "paused", message: "Demo paused" };
   }
 
-  // d) Top 5 articles.
-  const given = search(question, deps.articles).map(
+  // d) Top 5 articles. The previous question (small talk skipped) counts as one
+  // more part, so its best article has a place (Step 84).
+  const previous = [...history].reverse().find((turn) => smallTalk(turn.question) === null)?.question;
+  const given = search(question, deps.articles, previous).map(
     ({ id }) => deps.articles.find((a) => a.id === id)!,
   );
 
-  const user = buildUserMessage(question, given);
+  const user = buildUserMessage(question, given, history);
 
   /** One AI call and every check on its reply. */
   async function attempt(system: string): Promise<{ result: AnswerResult; failure?: CheckFailure }> {

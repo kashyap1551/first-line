@@ -12,11 +12,14 @@ export async function POST(request: Request) {
   if (!hasAccess(request.headers.get("cookie"), process.env.DEMO_ACCESS_CODE)) return accessNeededResponse();
 
   let question: unknown;
+  let history: unknown;
   let fromTitle = false;
   try {
     const body: unknown = await request.json();
     if (typeof body === "object" && body !== null) {
       question = "question" in body ? body.question : undefined;
+      // The last turns of the same chat (Step 84), checked in lib/answer.ts.
+      history = "history" in body ? body.history : undefined;
       // A title picked from "Did you mean" (Step 83).
       fromTitle = "from_title" in body && body.from_title === true;
     }
@@ -29,6 +32,7 @@ export async function POST(request: Request) {
     articles,
     aiEnabled: process.env.AI_ENABLED,
     fromTitle,
+    history,
   });
   return Response.json(result, {
     status: result.outcome === "rejected" ? 400 : 200,
