@@ -204,6 +204,16 @@
     - **Not checked:** that a logged-out visitor can open the GitHub link (the address matches this repo's remote).
     - **Breaks (restored):** the VAT sentence shown although quoted (4 tests, e.g. "a quote that already includes it is not followed by it: the sentence alone"); no cached-token field (5, e.g. "records the cached input tokens from the reply body"); a 25 s wait (3, e.g. "the eval waits 30 seconds before each AI call").
 
+53. **Step 86a (8 Dec, on `v3`): last wording fixes, then a practice run that measured cached tokens (not counted).**
+    - **Wording and approvals (`5ec250e`, tests first):** item 52's two "market" places now name Intercom's rule; the Step 84 choices and item 50's Step 83b choice are approved (DECISIONS 2026-12-08, Step 86a).
+    - **The run (Chinmay's go, eval key, at most 25 calls):** 20 cases (C83–C92, C98–C106, C116), at `5ec250e`, fingerprint `4ccfc51b…b920`. COMPLETE: 20 AI calls, no quote or network retries, no timeouts, 34,115 tokens (29,919 sent + 4,196 reply), 10 min 18 s. Report committed as written (`3e53ca0`): `docs/evals/2026-12-08-v3-practice-2/`.
+    - **Cached tokens:** 4,096 of 29,919 prompt tokens (13.7%), on only 4 of 20 calls (C91, C92, C99, C106), 1,024 each. The first call had 0, and so did 15 of the 19 after it.
+    - **Limits:** the busiest 60 seconds had 3,618 tokens (limit 4,000). 1,706 tokens a call (estimate 1,690). A full run of 99 calls would be about 169,000 tokens, about 149,000 counted if caching stayed at this rate, against 80,000 tokens and 100 requests a day. The eval project's use on 8 Dec: 62,023 tokens, 37 requests (with item 50).
+    - **Results:** groups run complete: different words 4 of 6, **FAIL** (bar 5; C85 and C87 handed over, `ai_unsure`: search never gave A01 or A05, the misses of item 47); two-part 4 of 4, follow-ups 5 of 5, half-answerable 4 of 4, all PASS. Outside review: only C116 ran. No wrong answers by the code.
+    - **For hand scoring (claims the quote doesn't support):** C84 ("view invoices": no article says it), C90 ("Team members (including assistants)": the quote is about Members only), C83 ("setting the invoice currency": the article says on each client), C92 (as in item 50), C89 ("send it by email"), C106 ("in Settings → Business details"), C88 ("open the recurring schedule").
+    - **Nothing changed because of the results.**
+    - **Browser tests:** one run failed ("a keyboard user reaches a long conversation…") while other projects' lint and browser tests loaded the Mac, as in item 50; the next full run passed, 152 of 152. No test changed.
+
 ## Live deploy (1 Dec 2026; launched with PR #7 the same day)
 Done by Chinmay in the Vercel dashboard, not in code. Variable names only here, never values.
 - **Project:** Vercel project "first-line", Hobby plan. Production URL: https://first-line-sand.vercel.app. It deploys from `main`: `a20190e` at first, `cdee072` (PR #7) since 1 Dec. `go-live` is merged.
@@ -226,6 +236,7 @@ Done by Chinmay in the Vercel dashboard, not in code. Variable names only here, 
 - **Closed (Step 54):** the question whether to pin `fra1` in the repo. Chinmay's decision: yes; `vercel.json` holds `"regions": ["fra1"]`.
 
 ## Where we stopped
+- **Date:** 2026-12-08, Step 86a (wording, cached-token practice run; item 53): branch `v3`, committed and pushed, not merged. `npm run check` passes (1542 tests); `npm run e2e` passes (152 = 76 Chromium + 76 WebKit). **Next:** Chinmay decides on the eval project's caps or a provider switch before any full run, using item 53's numbers.
 - **Date:** 2026-12-08, Step 85 (small fixes, cached tokens, 30 s wait; item 52): branch `v3`, committed and pushed, not merged. `npm run check` passes (1541 tests); `npm run e2e` passes (152 = 76 Chromium + 76 WebKit). **Next:** Step 86a, a practice run that measures cached tokens (needs Chinmay's go). Still waiting for Chinmay: the Step 84 choices in DECISIONS, and the choice in item 50.
 - **Date:** 2026-12-08, Steps 84a and 84 (one quote per cited article; the chat is remembered; item 51): branch `v3`, committed and pushed, not merged. `npm run check` passes (1521 tests); `npm run e2e` passes (148 = 74 Chromium + 74 WebKit). **Next:** Step 85, small fixes. Waiting for Chinmay: the Step 84 choices in DECISIONS, and the choice in item 50. Before any full eval run: the eval project's daily and per-minute caps.
 - **Date:** 2026-12-08, Step 83b (half-answer fixes, version 3 practice run; item 50): branch `v3`, committed and pushed, not merged. `npm run check` passes (1419 tests); `npm run e2e` passes (144 = 72 Chromium + 72 WebKit). **Next:** Step 84, remember the chat. Waiting for Chinmay: the choice in item 50. Before any full eval run: the eval project's daily caps.
