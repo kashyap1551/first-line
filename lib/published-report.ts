@@ -20,6 +20,8 @@ const RUN_NAMES: Record<string, string> = {
   "v2-practice": "practice run, version 2, not counted",
   "v2-counted-1": "counted run 1, version 2",
   "v2-counted-2": "counted run 2, version 2",
+  // Approved by Chinmay on 8 Dec (Step 83b).
+  "v3-practice": "practice run, version 3, not counted",
 };
 
 /** The run's name for visitors. An unknown label throws, so the build stops. */

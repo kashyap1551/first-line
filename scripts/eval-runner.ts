@@ -52,6 +52,8 @@ export type RunDeps = {
   sleep: (ms: number) => Promise<void>;
   waitMs: number;
   log: (line: string) => void;
+  /** Never send more AI calls than this in one run, retries included (Step 83b). */
+  maxCalls?: number;
 };
 
 const CODE_SHAPED = /^[A-Z][A-Z0-9_]{1,63}$/;
@@ -74,9 +76,11 @@ export function networkErrorCode(error: unknown): string | null {
 type Attempt = Omit<CaseRun, "id"> & {
   /** The AI call got no HTTP reply at all (failure type "error", no status, not a timeout). */
   noReply: { code: string | null } | null;
+  /** A call was held back because the run's limit on AI calls was used up. */
+  overLimit: boolean;
 };
 
-async function attemptCase(c: EvalCase, deps: RunDeps): Promise<Attempt> {
+async function attemptCase(c: EvalCase, deps: RunDeps, callsLeft: number): Promise<Attempt> {
   const started = performance.now();
   // Eval only: keep why a source or quote check failed (the product never asks).
   let checkFailure: CheckFailure | undefined;
@@ -85,10 +89,16 @@ async function attemptCase(c: EvalCase, deps: RunDeps): Promise<Attempt> {
   // Eval only: count calls sent (a timed-out call never replies) and spot a timeout.
   let sent = 0;
   let timedOut = false;
+  let overLimit = false;
+  let quoteRetried = false;
   // Eval only: the error the AI call threw, if any (kept in memory, never logged).
   let thrown: { error: unknown } | undefined;
   const result = await answerQuestion(c.question, {
     callAi: async (request) => {
+      if (sent >= callsLeft) {
+        overLimit = true;
+        throw new Error("the eval's limit on AI calls is used up");
+      }
       sent += 1;
       try {
         return await deps.callAi(request);
@@ -100,7 +110,11 @@ async function attemptCase(c: EvalCase, deps: RunDeps): Promise<Attempt> {
     articles: deps.articles,
     aiEnabled: deps.aiEnabled,
     // The quote retry is an AI call like any other: wait before it (25 s between eval calls).
-    beforeRetry: () => deps.sleep(deps.waitMs),
+    beforeRetry: async () => {
+      if (sent >= callsLeft) return; // it will be held back, so there is nothing to wait for
+      quoteRetried = true;
+      await deps.sleep(deps.waitMs);
+    },
     onCheckFailed: (failure) => {
       checkFailure = failure;
     },
@@ -119,6 +133,7 @@ async function attemptCase(c: EvalCase, deps: RunDeps): Promise<Attempt> {
   const noReply =
     result.outcome === "unavailable" &&
     !timedOut &&
+    !overLimit &&
     thrown !== undefined &&
     failureFacts(thrown.error).type === "error" &&
     calls.length === sent - 1
@@ -130,6 +145,8 @@ async function attemptCase(c: EvalCase, deps: RunDeps): Promise<Attempt> {
     sent,
     seconds,
     noReply,
+    overLimit,
+    ...(quoteRetried ? { quoteRetried } : {}),
     ...(timedOut ? { timedOut } : {}),
     ...(checkFailure ? { checkFailure } : {}),
     ...(topic ? { topic } : {}),
@@ -143,19 +160,36 @@ async function attemptCase(c: EvalCase, deps: RunDeps): Promise<Attempt> {
  * run goes on, a second stops it (owner decision 2026-11-28, Step 15). A call
  * that got no HTTP reply at all is sent once more after the normal wait, at most
  * EVAL_MAX_RETRIES times per run; a retry that again gets no reply, or one more
- * call with no reply, stops the run (owner decision 4 Dec, Step 72b).
+ * call with no reply, stops the run (owner decision 4 Dec, Step 72b). With
+ * maxCalls set, no call beyond it is ever sent: the run stops there (Step 83b).
  */
 export async function runCases(deps: RunDeps): Promise<{ runs: CaseRun[]; stop: Stop }> {
   const runs: CaseRun[] = [];
   let timeouts = 0;
   let retriesUsed = 0;
+  let callsSent = 0;
+  const maxCalls = deps.maxCalls ?? Infinity;
   for (const [i, c] of deps.cases.entries()) {
-    if (needsAi(c.question)) await deps.sleep(deps.waitMs);
     const step = `[${i + 1}/${deps.cases.length}] ${c.id}`;
     const withCode = (code: string | null) => (code === null ? "" : `: ${code}`);
+    const stopAtLimit = () => {
+      const why = `call limit of ${maxCalls} AI calls reached`;
+      deps.log(`${step} stopped: ${why}`);
+      return { runs, stop: { id: c.id, why } };
+    };
+    if (needsAi(c.question)) {
+      if (callsSent >= maxCalls) return stopAtLimit();
+      await deps.sleep(deps.waitMs);
+    }
 
-    let attempt = await attemptCase(c, deps);
+    let attempt = await attemptCase(c, deps, maxCalls - callsSent);
+    callsSent += attempt.sent;
     let retry: CaseRun["retry"];
+    // A retry after no reply would be one call too many.
+    if (attempt.overLimit || (attempt.noReply && callsSent >= maxCalls)) {
+      runs.push(caseRun(c.id, attempt, retry));
+      return stopAtLimit();
+    }
     if (attempt.noReply && retriesUsed < EVAL_MAX_RETRIES) {
       retriesUsed += 1;
       retry = { code: attempt.noReply.code };
@@ -164,13 +198,18 @@ export async function runCases(deps: RunDeps): Promise<{ runs: CaseRun[]; stop: 
       );
       await deps.sleep(deps.waitMs);
       const first = attempt;
-      const second = await attemptCase(c, deps);
+      const second = await attemptCase(c, deps, maxCalls - callsSent);
+      callsSent += second.sent;
       attempt = {
         ...second,
         calls: [...first.calls, ...second.calls],
         sent: first.sent + second.sent,
         seconds: first.seconds + second.seconds,
       };
+      if (second.overLimit) {
+        runs.push(caseRun(c.id, attempt, retry));
+        return stopAtLimit();
+      }
       if (second.noReply) {
         runs.push(caseRun(c.id, attempt, retry));
         deps.log(`${step} unavailable  (${attempt.seconds.toFixed(1)} s)`);
@@ -217,8 +256,10 @@ export async function runCases(deps: RunDeps): Promise<{ runs: CaseRun[]; stop: 
 
 /** The record kept for a case: the attempt's facts, plus the retry when there was one. */
 function caseRun(id: string, attempt: Attempt, retry: CaseRun["retry"]): CaseRun {
-  const run: CaseRun & { noReply?: Attempt["noReply"] } = { id, ...attempt, ...(retry ? { retry } : {}) };
-  delete run.noReply; // used only to decide on a retry; not part of the record
+  const run: CaseRun & Partial<Pick<Attempt, "noReply" | "overLimit">> = { id, ...attempt, ...(retry ? { retry } : {}) };
+  // Used only while running; not part of the record.
+  delete run.noReply;
+  delete run.overLimit;
   return run;
 }
 
@@ -268,7 +309,7 @@ export function writeReport(dir: string, report: EvalReport) {
   return { md, json };
 }
 
-export type EvalArgs = { label: Label; cases: string; out: string };
+export type EvalArgs = { label: Label; cases: string; out: string; maxCalls?: number };
 
 const casesInsideRepo = (label: string) =>
   `Refusing to start: --label ${label} needs a --cases file OUTSIDE the project folder, so held-out questions never land in the repo.`;
@@ -307,6 +348,7 @@ export function parseEvalArgs(argv: string[], projectDir: string = process.cwd()
         label: { type: "string" },
         cases: { type: "string", default: "evals/cases.json" },
         out: { type: "string", default: "docs/evals" },
+        "max-calls": { type: "string" },
       },
       strict: true,
       allowPositionals: false,
@@ -323,7 +365,16 @@ export function parseEvalArgs(argv: string[], projectDir: string = process.cwd()
     if (heldOut && isInside(resolve(projectDir, values.out), projectDir)) {
       return { error: outInsideRepo(label) };
     }
-    return { label: label as Label, cases: values.cases, out: values.out };
+    const max = values["max-calls"];
+    if (max !== undefined && !/^[1-9]\d*$/.test(max)) {
+      return { error: "--max-calls must be a whole number of at least 1" };
+    }
+    return {
+      label: label as Label,
+      cases: values.cases,
+      out: values.out,
+      ...(max === undefined ? {} : { maxCalls: Number(max) }),
+    };
   } catch (error) {
     return { error: error instanceof Error ? error.message : String(error) };
   }

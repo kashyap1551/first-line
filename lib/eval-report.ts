@@ -28,6 +28,7 @@ import { needsAi } from "./smalltalk";
  * heldout is never counted either, and its cases file must live outside the repo (owner decision 2026-11-29).
  * Version 2 (owner decision 10, 3 Dec, Step 66): v1-baseline and v2-practice are never counted;
  * v2-counted-1 and v2-counted-2 are counted; v2-heldout is held out like heldout.
+ * v3-practice is never counted and its fingerprint is not compared (owner decision 8 Dec, Step 83b).
  */
 export const LABELS = [
   "calibration",
@@ -40,6 +41,7 @@ export const LABELS = [
   "v2-counted-1",
   "v2-counted-2",
   "v2-heldout",
+  "v3-practice",
 ] as const;
 export type Label = (typeof LABELS)[number];
 
@@ -75,6 +77,8 @@ export type CaseRun = {
   seconds: number;
   /** Eval only: why the source or quote check failed, if it did. */
   checkFailure?: CheckFailure;
+  /** Eval only: the first quote failed the check, so the AI was asked once more (Step 83b). */
+  quoteRetried?: boolean;
   /** Eval only: the topic the AI chose, when its reply had a valid shape (phase 2). */
   topic?: Topic;
   /**
@@ -123,6 +127,10 @@ export type ReportRow = {
    */
   topic?: Topic | null;
   // Version 3 (Step 79b): present only when they apply.
+  /** The AI was asked once more because its quote failed the check (Step 83b). */
+  quoteRetried?: boolean;
+  /** A half answer's "unanswered" text, as the answer step returned it (Step 83b). */
+  unanswered?: string;
   kind?: "control";
   /** The case has earlier turns, which the product can't take yet (Step 84). */
   history?: "not sent";
@@ -272,6 +280,8 @@ export function buildReport(
       seconds: run ? Number(run.seconds.toFixed(2)) : null,
       finishReason: run?.calls[0]?.finishReason ?? null,
       topic: run?.topic ?? null,
+      ...(run?.quoteRetried ? { quoteRetried: true } : {}),
+      ...(r?.outcome === "answered" && r.unanswered ? { unanswered: r.unanswered } : {}),
       ...(c.kind ? { kind: c.kind } : {}),
       ...(c.history && run?.historySent !== true ? { history: "not sent" as const } : {}),
       ...(r?.outcome === "answered" && r.offer_person ? { offer_person: true } : {}),
@@ -448,6 +458,30 @@ function checkFailureSection(rows: CheckFailureRow[]): string[] {
   return out;
 }
 
+/** How the quote check went for a case that was answered or retried. */
+function quoteCheckText(r: ReportRow): string {
+  if (r.outcome === "answered") return r.quoteRetried ? "passed after the retry" : "passed first time";
+  if (r.reason === "quote_not_found") return "failed twice";
+  return `failed, then ${r.reason ?? r.outcome} on the retry`;
+}
+
+/** For each answer and each retried case: the quote check and the uncovered part (Step 83b). */
+function retrySection(rows: ReportRow[]): string[] {
+  const shown = rows.filter((r) => r.outcome === "answered" || r.quoteRetried);
+  if (shown.length === 0) return [];
+  return [
+    "## Quote retry and uncovered part (eval only)",
+    "",
+    '| case | quote check | person offered | uncovered part ("unanswered"), word for word |',
+    "|---|---|---|---|",
+    ...shown.map((r) => {
+      const offered = r.outcome === "answered" ? yesNo(r.offer_person === true) : "–";
+      return `| ${[r.id, quoteCheckText(r), offered, cell(r.unanswered)].join(" | ")} |`;
+    }),
+    "",
+  ];
+}
+
 /** The version 2 group's two bars (owner decision 8, 3 Dec, Step 66). */
 function v2BarsSection(v2: V2Totals): string[] {
   const ids = (kind: string) => {
@@ -561,6 +595,7 @@ export function renderMarkdown(report: EvalReport): string {
     if (group === "v2" && report.v2) out.push(...v2BarsSection(report.v2));
   }
 
+  out.push(...retrySection(report.rows));
   out.push(...checkFailureSection(report.checkFailures));
 
   const statuses = Object.entries(usage.httpStatuses)

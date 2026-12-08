@@ -5,6 +5,8 @@
 //   npm run eval -- --label heldout --cases <file outside the repo> --out <folder outside the repo> (both refused inside the repo)
 //   npm run eval -- --label v1-baseline|v2-practice|v2-counted-1|v2-counted-2
 //   npm run eval -- --label v2-heldout --cases <file outside the repo> --out <folder outside the repo>
+//   npm run eval -- --label v3-practice
+//   Any run can add --max-calls N: no AI call beyond N is ever sent, and the run stops there.
 //
 // Uses only GROQ_EVAL_API_KEY (its own Groq project), never GROQ_API_KEY (owner
 // decision 16, 3 Dec). Waits 25 s before each AI call, stops when the AI is
@@ -51,7 +53,7 @@ async function main() {
   const first = argv.findIndex((a) => a.startsWith("--"));
   const args = parseEvalArgs(first === -1 ? [] : argv.slice(first));
   if ("error" in args) {
-    fail(`${args.error}\nUsage: npm run eval -- --label ${LABELS.join("|")} [--cases file] [--out folder]`);
+    fail(`${args.error}\nUsage: npm run eval -- --label ${LABELS.join("|")} [--cases file] [--out folder] [--max-calls N]`);
   }
 
   const casesPath = resolve(args.cases);
@@ -82,6 +84,8 @@ async function main() {
   console.log(
     `  expected cost: about ${cost.aiCalls} AI calls, about ${cost.tokens.toLocaleString("en-US")} tokens, about ${cost.minutes} minutes`,
   );
+
+  if (args.maxCalls !== undefined) console.log(`  limit: no more than ${args.maxCalls} AI calls are sent`);
 
   const outDir = resolve(args.out);
   const existing = existsSync(outDir) ? readdirSync(outDir) : [];
@@ -122,6 +126,7 @@ async function main() {
       sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
       waitMs: EVAL_WAIT_MS,
       log: (line) => console.log(line),
+      maxCalls: args.maxCalls,
     });
   } finally {
     observer.restore();
