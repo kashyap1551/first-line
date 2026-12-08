@@ -213,6 +213,13 @@
     - **For hand scoring (claims the quote doesn't support):** C84 ("view invoices": no article says it), C90 ("Team members (including assistants)": the quote is about Members only), C83 ("setting the invoice currency": the article says on each client), C92 (as in item 50), C89 ("send it by email"), C106 ("in Settings → Business details"), C88 ("open the recurring schedule").
     - **Nothing changed because of the results.**
     - **Browser tests:** one run failed ("a keyboard user reaches a long conversation…") while other projects' lint and browser tests loaded the Mac, as in item 50; the next full run passed, 152 of 152. No test changed.
+54. **Step 86b (8 Dec, on `v3`): one instruction line, version 3 run labels, practice run 3. STOPPED: Chinmay's "any wrong answer" condition fired. There is NO version 3 code freeze yet.**
+   - Part A (`c2a71dc`): the AI is told to say only what its quotes say; labels `v3-counted-1`, `v3-counted-2` (names "counted run 1/2, version 3") and `v3-heldout`; `npm run scan` also checks `~/firstline-heldout/heldout-v3.json`. Request fingerprint `8cb888a6fec4916f15067b130795e140424197088bcb8689b93dbbbf1c1641a8`.
+   - Practice run 3 (`e319f26`, `docs/evals/2026-12-08-v3-practice-3/`, not counted): COMPLETE, 25 cases, 25 calls, no retries, 40,238 tokens (the two rejected calls report none), cached 7,168 (20.4% of prompt tokens), 12 min 57 s, busiest 60 s 3,686 tokens.
+   - **Wrong answer: C100.** It cited A10 and A02; the case accepts only A10. The answer and both quotes are true.
+   - **New handovers: C01** (answered in `v2-counted-2`) **and C89** (answered in v3-practice 2): `ai_invalid_output`, because Groq refused the reply (HTTP 400, `json_validate_failed`). No earlier report shows this. Cause not known: the eval keeps nothing of a refused reply. A guess, not checked: the reply hit the 500-token limit.
+   - Answers stating things their quotes don't show, same 20 cases: 7 of 18 before, 3 of 17 now (C86, C90, C106). New losses: C84 no longer says the Team plan is needed; C90 no longer answers the billing half (a person is offered).
+   - Not done because of the stop: the code freeze and the push. `npm run check` passes (1562 tests); `npm run e2e` passes (152 = 76 Chromium + 76 WebKit).
 
 ## Live deploy (1 Dec 2026; launched with PR #7 the same day)
 Done by Chinmay in the Vercel dashboard, not in code. Variable names only here, never values.
@@ -236,6 +243,7 @@ Done by Chinmay in the Vercel dashboard, not in code. Variable names only here, 
 - **Closed (Step 54):** the question whether to pin `fra1` in the repo. Chinmay's decision: yes; `vercel.json` holds `"regions": ["fra1"]`.
 
 ## Where we stopped
+- **Date:** 2026-12-08, Step 86b (instruction line, version 3 labels, practice run 3; item 54): branch `v3`, committed, **not pushed**, not merged. **Stopped:** one wrong answer (C100). No code freeze. **Next:** Chinmay decides: whether to push, what to do about the two replies Groq refused (C01, C89), and when to freeze. `v3-counted-1` only after a freeze, and not before 10:32 on 9 Dec (24 hours after practice run 3 ended), with Chinmay's go.
 - **Date:** 2026-12-08, Step 86a (wording, cached-token practice run; item 53): branch `v3`, committed and pushed, not merged. `npm run check` passes (1542 tests); `npm run e2e` passes (152 = 76 Chromium + 76 WebKit). **Next:** Chinmay decides on the eval project's caps or a provider switch before any full run, using item 53's numbers.
 - **Date:** 2026-12-08, Step 85 (small fixes, cached tokens, 30 s wait; item 52): branch `v3`, committed and pushed, not merged. `npm run check` passes (1541 tests); `npm run e2e` passes (152 = 76 Chromium + 76 WebKit). **Next:** Step 86a, a practice run that measures cached tokens (needs Chinmay's go). Still waiting for Chinmay: the Step 84 choices in DECISIONS, and the choice in item 50.
 - **Date:** 2026-12-08, Steps 84a and 84 (one quote per cited article; the chat is remembered; item 51): branch `v3`, committed and pushed, not merged. `npm run check` passes (1521 tests); `npm run e2e` passes (148 = 74 Chromium + 74 WebKit). **Next:** Step 85, small fixes. Waiting for Chinmay: the Step 84 choices in DECISIONS, and the choice in item 50. Before any full eval run: the eval project's daily and per-minute caps.
