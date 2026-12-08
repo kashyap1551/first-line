@@ -4,6 +4,7 @@ type GroqReply = {
   choices?: { finish_reason?: unknown }[];
   usage?: {
     prompt_tokens?: unknown;
+    prompt_tokens_details?: { cached_tokens?: unknown };
     completion_tokens?: unknown;
     completion_tokens_details?: { reasoning_tokens?: unknown };
   };
@@ -32,6 +33,8 @@ export function observeGroqCalls() {
       errorCode: asString(body?.error?.code),
       finishReason: asString(body?.choices?.[0]?.finish_reason),
       promptTokens: asNumber(body?.usage?.prompt_tokens),
+      // Input read from Groq's cache (part of the prompt tokens); 0 when it says nothing.
+      cachedTokens: asNumber(body?.usage?.prompt_tokens_details?.cached_tokens) ?? 0,
       completionTokens: asNumber(body?.usage?.completion_tokens),
       reasoningTokens: asNumber(body?.usage?.completion_tokens_details?.reasoning_tokens),
     });

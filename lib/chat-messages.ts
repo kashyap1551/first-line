@@ -6,6 +6,7 @@ import {
   type Reason,
 } from "./chat-store";
 import { forHistory, HISTORY_TURNS, type Turn } from "./history";
+import { squash } from "./quote";
 
 export type { Outcome, Reason } from "./chat-store";
 
@@ -105,8 +106,9 @@ const REASON_NOTES: Record<Reason, string> = {
 };
 
 const OUTCOME_NOTES: Record<Outcome, string> = {
+  // Approved by Chinmay on 8 Dec (Step 85): there is one quote per cited article.
   answered:
-    "Answered from the help articles. Code checked that the quote is copied word for word from the cited article (one or two whole sentences). Tallyfox is billed only if the customer clicks Yes.",
+    "Answered from the help articles. Code checked that each quote is copied word for word from its cited article (one or two whole sentences). Tallyfox is billed only if the customer clicks Yes.",
   handover: "Handed over to a person.",
   declined: "Off-topic: not about Tallyfox, so the AI declined. Not billed.",
   unavailable:
@@ -151,7 +153,8 @@ export type BotReply = {
   /** Each quote with the title of its article (Step 84a). */
   evidence?: {
     label: string;
-    quotes: { quote: string; sources: { id: string; title: string }[] }[];
+    /** `also`: a sentence of that article that code adds under the quote (Step 85). */
+    quotes: { quote: string; also?: string; sources: { id: string; title: string }[] }[];
   };
   feedback?: { question: string; given: Feedback };
   /** A further bot message. `typed`: what the customer wrote just before it. */
@@ -162,10 +165,16 @@ export type BotReply = {
   note?: string;
 };
 
+/** True if the quote has the sentence. A quote may leave out its final full stop. */
+const includesSentence = (quote: string, sentence: string) =>
+  squash(quote).includes(sentence.replace(/[.!?]$/, ""));
+
 /** What the customer sees for one question in the record. */
 export function replyFor(
   event: ChatEvent,
   titles: Record<string, string>,
+  /** From priceNotesById: not needed for the history, which leaves quotes out. */
+  priceNotes: Record<string, string> = {},
 ): BotReply {
   const passedOn = event.reason === "partial_passed";
   const wasAnswered =
@@ -174,14 +183,20 @@ export function replyFor(
 
   if (wasAnswered) {
     const source = (id: string) => ({ id, title: titles[id] ?? id });
+    const shownQuote = (quote: string, ids: string[]) => {
+      const also = ids
+        .map((id) => priceNotes[id])
+        .find((sentence) => sentence !== undefined && !includesSentence(quote, sentence));
+      return { quote, ...(also ? { also } : {}), sources: ids.map(source) };
+    };
     const reply: BotReply = {
       text: event.answer ?? "",
       evidence: {
         label: WORDING.fromHelpCentre,
         // A record saved before Step 84a has one quote for all its cited articles.
         quotes: event.quotes
-          ? event.quotes.map((q) => ({ quote: q.quote, sources: [source(q.article_id)] }))
-          : [{ quote: event.quote ?? "", sources: (event.cited_ids ?? []).map(source) }],
+          ? event.quotes.map((q) => shownQuote(q.quote, [q.article_id]))
+          : [shownQuote(event.quote ?? "", event.cited_ids ?? [])],
       },
       feedback: { question: WORDING.askFeedback, given: event.feedback },
       // Passed on, it is never billed, so only the "won't be billed" note stays (Step 83b).

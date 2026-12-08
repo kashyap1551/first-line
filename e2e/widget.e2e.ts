@@ -627,3 +627,31 @@ test("a customer's follow-ups carry the last 2 turns of the chat, each cut to 30
   await askAndWait(page, "Can I pay with PayPal?", 19);
   expect(sent.at(-1)?.history).toBeUndefined();
 });
+
+// Step 85: a price quote that leaves out "Prices exclude VAT." is followed by it, from code.
+const SOLO_QUOTE =
+  "Solo: €9 per month or €90 per year, with unlimited invoices, no Tallyfox branding, recurring invoices and payment reminders.";
+const TEAM_AND_VAT_QUOTE =
+  "Team: €29 per month or €290 per year, with everything in Solo plus up to 5 users, roles and expense tracking. Prices exclude VAT.";
+const a02Reply = (quote: string) => ({
+  outcome: "answered" as const,
+  answer: "Here is what the plans cost.",
+  cited_ids: ["A02"],
+  quotes: [{ article_id: "A02", quote }],
+});
+
+test("a customer asking a price sees Prices exclude VAT. under the quote that leaves it out", async ({ page }) => {
+  await interceptAnswer(page, a02Reply(SOLO_QUOTE));
+  await askAndWait(page, "How much is the Solo plan?", 19);
+
+  await expect(chatLog(page).locator("blockquote")).toHaveText([SOLO_QUOTE, "Prices exclude VAT."]);
+  // Both sit above the article's title.
+  await expect(chatLog(page)).toContainText(/payment reminders\.[\s\S]*Prices exclude VAT\.[\s\S]*Plans and prices/);
+});
+
+test("a customer sees Prices exclude VAT. only once when the quote already has it", async ({ page }) => {
+  await interceptAnswer(page, a02Reply(TEAM_AND_VAT_QUOTE));
+  await askAndWait(page, "How much is the Team plan?", 19);
+
+  await expect(chatLog(page).locator("blockquote")).toHaveText([TEAM_AND_VAT_QUOTE]);
+});

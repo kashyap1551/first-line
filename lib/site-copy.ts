@@ -1,8 +1,9 @@
 // Site-wide wording approved by Chinmay on 28 Nov (Step 17); the footer wording
 // was approved by Chinmay on 30 Nov. The /how-it-works re-check step and the
 // "Added 3 Dec" line were approved by Chinmay on 3 Dec (Step 63). The version 2 lines were approved
-// by Chinmay on 7 Dec (Step 78). The Impressum (final) and the privacy page
-// (draft, final read in Step 40) were approved by Chinmay on 30 Nov (Step 38).
+// by Chinmay on 7 Dec (Step 78), the name of Intercom's rule on 8 Dec (Step 85).
+// The Impressum (final) and the privacy page (draft, final read in Step 40) were
+// approved by Chinmay on 30 Nov (Step 38).
 // Pinned word for word in tests/how-it-works.test.tsx, tests/site-pages.test.tsx
 // and tests/access-gate.test.tsx.
 
@@ -59,7 +60,7 @@ export const HOW_IT_WORKS: { title: string; sections: CopySection[]; credit: str
       blocks: [
         {
           kind: "p",
-          text: 'Only questions the customer marked as solved. A customer who goes quiet is shown as "unverified" and never billed. The billing page shows the same month under both rules side by side: confirmed only (FirstLine) and "silence counts too" (a common market default).',
+          text: 'Only questions the customer marked as solved. A customer who goes quiet is shown as "unverified" and never billed. The billing page shows the same month under both rules side by side: confirmed only (FirstLine) and "silence counts too" (the rule Intercom\'s Fin uses).',
         },
       ],
     },

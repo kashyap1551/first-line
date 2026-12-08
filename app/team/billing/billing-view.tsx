@@ -54,6 +54,7 @@ export function BillingView() {
     {
       rule: "market" as const,
       label: BILLING.silenceCounts,
+      hint: BILLING.silenceCountsHint,
       cents: s.marketBillCents,
       formula: `(${s.resolved} resolved + ${s.unconfirmed} unconfirmed) × ${price}`,
     },
@@ -157,7 +158,10 @@ export function BillingView() {
                 rule === bill.rule ? "border-indigo-600 ring-2 ring-indigo-600" : "border-zinc-200"
               }`}
             >
-              <p className="text-sm text-zinc-600">{bill.label}</p>
+              <p className="text-sm text-zinc-600">
+                {bill.label}
+                {bill.hint && <span className="block text-xs">{bill.hint}</span>}
+              </p>
               <p className="mt-1 text-3xl font-semibold">{formatEuro(bill.cents)}</p>
               <p className="mt-1 text-xs text-zinc-500">{bill.formula}</p>
               {bill.rule === "market" && (

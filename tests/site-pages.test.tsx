@@ -68,6 +68,13 @@ describe("navigation", () => {
     expect(html).toMatch(/<a[^>]*href="\/how-it-works"[^>]*>How it&#x27;s measured<\/a>/);
     expect(html).toMatch(/<a[^>]*href="\/demo"[^>]*>Try the demo<\/a>/);
   });
+
+  it("landing page: 'See the code on GitHub' goes to the repository, in the same tab (Step 85)", () => {
+    const html = renderToStaticMarkup(<Home />);
+    const link = /<a[^>]*>See the code on GitHub<\/a>/.exec(html)?.[0] ?? "";
+    expect(link).toContain('href="https://github.com/kashyap1551/first-line"');
+    expect(link).not.toContain("target=");
+  });
 });
 
 /** The visible text of <main>, one line per heading, paragraph or list item. */

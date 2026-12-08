@@ -56,6 +56,8 @@ function Bubble({ from, children }: { from: "customer" | "bot"; children: React.
   );
 }
 
+const QUOTE_BLOCK = "border-l-4 border-indigo-300 bg-indigo-50 px-3 py-2 text-zinc-800 italic";
+
 const CHOICE_BUTTON =
   "rounded-full border border-zinc-300 px-3 py-1 text-left text-sm hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-indigo-600 disabled:cursor-not-allowed disabled:text-zinc-500 disabled:hover:bg-transparent";
 
@@ -109,9 +111,8 @@ function BotMessage({
             <p className="text-xs font-semibold text-zinc-600">{reply.evidence.label}</p>
             {reply.evidence.quotes.map((item, i) => (
               <div key={i} className={i === 0 ? "mt-1" : "mt-2"}>
-                <blockquote className="border-l-4 border-indigo-300 bg-indigo-50 px-3 py-2 text-zinc-800 italic">
-                  {item.quote}
-                </blockquote>
+                <blockquote className={QUOTE_BLOCK}>{item.quote}</blockquote>
+                {item.also && <blockquote className={`mt-1 ${QUOTE_BLOCK}`}>{item.also}</blockquote>}
                 <ul className="mt-1 text-xs">
                   {item.sources.map((s) => (
                     <li key={s.id}>
@@ -199,7 +200,13 @@ function BotMessage({
   );
 }
 
-export function ChatWidget({ titles }: { titles: Record<string, string> }) {
+export function ChatWidget({
+  titles,
+  priceNotes,
+}: {
+  titles: Record<string, string>;
+  priceNotes: Record<string, string>;
+}) {
   const events = useEvents();
   const [text, setText] = useState("");
   const [pending, setPending] = useState<string | null>(null);
@@ -306,7 +313,7 @@ export function ChatWidget({ titles }: { titles: Record<string, string> }) {
             <div key={event.id} className="flex flex-col gap-3">
               <Bubble from="customer">{event.question}</Bubble>
               <BotMessage
-                reply={replyFor(event, titles)}
+                reply={replyFor(event, titles, priceNotes)}
                 canPick={canPick}
                 onPick={(title) => void submit(title, true)}
                 onFeedback={(fb) => store.save(setFeedback(store.load(), event.id, fb))}

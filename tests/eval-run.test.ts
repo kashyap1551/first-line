@@ -295,16 +295,16 @@ describe("dry run with a fake AI", () => {
 });
 
 describe("before the run", () => {
-  // The wait became 25 s by owner decision 14 (3 Dec, Step 66); with 20 s this was about 15 minutes.
-  // 1,300 tokens a call (v2-counted-2: 67,801 tokens over 53 calls), owner decision 7 Dec, Step 80.
-  it("expected cost for the 125 cases: 92 AI calls, about 119,600 tokens, about 40 minutes", () => {
+  // Step 85 (owner decision 8 Dec): 220 tokens of reply a call (v3-practice: 3,739 over 17 calls)
+  // on top of about 1,470 sent (today's request, 3.98 characters a token), and a 30 s wait.
+  it("expected cost for the 125 cases: 92 AI calls, about 155,480 tokens, about 48 minutes", () => {
     // 125 cases (C61–C125 added 7 Dec, Step 79b) minus 18 hard-rule cases:
     // C29–C34, C50, C70, C76, C110, C111, C117 (12), and since the Step 80 words
     // also C71, C73, C75, C78, C112, C118 (6) = 107; since Step 81 code answers
     // the small talk C61–C68 (8) = 99; since Step 83 code asks "Did you mean" for
     // C43, C93–C97 and C124 (7) = 92 AI calls. Quote retries are not guessed here.
-    // 92 × 1,300 = 119,600. 92 × (25 s wait + about 1 s) = 2,392 s ≈ 40 minutes.
-    expect(estimate(allCases)).toEqual({ aiCalls: 92, tokens: 119_600, minutes: 40 });
+    // 92 × (1,470 + 220) = 92 × 1,690 = 155,480. 92 × (30 s wait + about 1 s) = 2,852 s ≈ 48 minutes.
+    expect(estimate(allCases)).toEqual({ aiCalls: 92, tokens: 155_480, minutes: 48 });
   });
 
   it("refuses a second counted run on the same local date", () => {
@@ -785,7 +785,7 @@ describe("timeouts (owner decisions 28 Nov, Step 15)", () => {
 });
 
 // Step 83: a failed quote is sent once more. The eval waits before that call too
-// (25 s between eval calls) and counts both.
+// (30 s between eval calls) and counts both.
 describe("the quote retry in an eval run", () => {
   const CASE = pick("C06");
   // A sentence of A06, copied by hand; the first reply quotes only a piece of it.

@@ -9,7 +9,7 @@
 //   Any run can add --max-calls N: no AI call beyond N is ever sent, and the run stops there.
 //
 // Uses only GROQ_EVAL_API_KEY (its own Groq project), never GROQ_API_KEY (owner
-// decision 16, 3 Dec). Waits 25 s before each AI call, stops when the AI is
+// decision 16, 3 Dec). Waits 30 s before each AI call, stops when the AI is
 // unavailable and writes <out>/<date>-<label>.md and .json. The one exception: a
 // call that got no HTTP reply at all is sent once more after the wait, at most 2
 // times per run (owner decision 4 Dec, Step 72b). Never prints or writes the key.

@@ -185,9 +185,9 @@ describe("demo notes: every reason and outcome has one", () => {
     expect(new Set(notes).size).toBe(ALL_REASONS.length);
   });
 
-  it("the answered note, exactly as approved (new wording 28 Nov, Step 14)", () => {
+  it("the answered note, exactly as approved (new wording 8 Dec, Step 85)", () => {
     expect(demoNote("answered")).toBe(
-      "Answered from the help articles. Code checked that the quote is copied word for word from the cited article (one or two whole sentences). Tallyfox is billed only if the customer clicks Yes.",
+      "Answered from the help articles. Code checked that each quote is copied word for word from its cited article (one or two whole sentences). Tallyfox is billed only if the customer clicks Yes.",
     );
   });
 

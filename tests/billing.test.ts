@@ -205,7 +205,11 @@ describe("billing page wording, exactly as approved", () => {
     expect(BILLING.priceLabel).toBe("Price per resolution");
     expect(BILLING.priceHint).toBe("Our assumption to test, not a market price");
     expect(BILLING.confirmedOnly).toBe("Confirmed only (FirstLine)");
-    expect(BILLING.silenceCounts).toBe("Silence counts too (market default)");
+    // Step 85 (approved 8 Dec): the long wording is a hint under the label on the second bill.
+    expect(BILLING.silenceCounts).toBe("Silence counts too");
+    expect(BILLING.silenceCountsHint).toBe(
+      "(the rule Intercom's Fin uses: a chat counts as resolved after 24 hours of silence)",
+    );
     expect(BILLING.marketNote).toBe(
       "In the market rule, a chat counts as resolved if the customer doesn't ask for more help within 24 hours. This demo counts silent chats straight away.",
     );

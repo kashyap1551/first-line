@@ -128,9 +128,10 @@ describe("the eval's own key (decision 16)", () => {
   });
 });
 
-describe("the 25-second wait (decision 14)", () => {
-  it("the eval waits 25 seconds before each AI call", () => {
-    expect(EVAL_WAIT_MS).toBe(25_000);
+// 30 s since Step 85 (owner decision 8 Dec); 25 s from decision 14 until then.
+describe("the 30-second wait", () => {
+  it("the eval waits 30 seconds before each AI call", () => {
+    expect(EVAL_WAIT_MS).toBe(30_000);
     const source = readFileSync(new URL("../scripts/eval.ts", import.meta.url), "utf8");
     expect(source).toContain("waitMs: EVAL_WAIT_MS");
     expect(source).not.toMatch(/20_000/);

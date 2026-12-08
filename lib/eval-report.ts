@@ -60,6 +60,8 @@ export type CallFacts = {
   errorCode?: string;
   finishReason?: string;
   promptTokens?: number;
+  /** Prompt tokens that came from Groq's cache (Step 85). */
+  cachedTokens?: number;
   completionTokens?: number;
   reasoningTokens?: number;
 };
@@ -184,9 +186,13 @@ export type Usage = {
    */
   retries?: { id: string; code: string | null }[];
   promptTokens: number;
+  /** Part of promptTokens, read from Groq's cache. Missing in reports written before Step 85. */
+  cachedTokens?: number;
   completionTokens: number;
   reasoningTokens: number;
   totalTokens: number;
+  /** Every call that replied, in run order; "call" numbers a case's calls. Missing before Step 85. */
+  calls?: { id: string; call: number; promptTokens: number; cachedTokens: number; completionTokens: number }[];
   answeringSeconds: number;
   lengthHits: number;
   jsonValidateFailed: number;
@@ -210,13 +216,22 @@ export type EvalReport = {
 export const localDate = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
+/** Tokens sent per call, about: today's request on the 92 AI cases, at 3.98 characters a token. */
+const PROMPT_TOKENS_PER_CALL = 1470;
+/** Tokens of reply per call (owner decision 8 Dec, Step 85; v3-practice: 3,739 over 17 calls). */
+const REPLY_TOKENS_PER_CALL = 220;
+
 /**
- * About 1,300 tokens (from v2-counted-2; owner decision 7 Dec, Step 80) and 26 s
- * (25 s wait + the call) per AI call. Hard-rule and small-talk cases need none.
+ * Per AI call: the tokens above and 31 s (30 s wait + the call). Hard-rule and
+ * small-talk cases need none. Quote retries are not guessed.
  */
 export function estimate(cases: EvalCase[]) {
   const aiCalls = cases.filter((c) => needsAi(c.question, evalHistory(c))).length;
-  return { aiCalls, tokens: aiCalls * 1300, minutes: Math.round((aiCalls * 26) / 60) };
+  return {
+    aiCalls,
+    tokens: aiCalls * (PROMPT_TOKENS_PER_CALL + REPLY_TOKENS_PER_CALL),
+    minutes: Math.round((aiCalls * 31) / 60),
+  };
 }
 
 /**
@@ -360,9 +375,19 @@ export function buildReport(
       timeouts: runs.filter((r) => r.timedOut).map((r) => r.id),
       retries: runs.flatMap((r) => (r.retry ? [{ id: r.id, code: r.retry.code }] : [])),
       promptTokens,
+      cachedTokens: sum((c) => c.cachedTokens),
       completionTokens,
       reasoningTokens: sum((c) => c.reasoningTokens),
       totalTokens: promptTokens + completionTokens,
+      calls: runs.flatMap((r) =>
+        r.calls.map((c, i) => ({
+          id: r.id,
+          call: i + 1,
+          promptTokens: c.promptTokens ?? 0,
+          cachedTokens: c.cachedTokens ?? 0,
+          completionTokens: c.completionTokens ?? 0,
+        })),
+      ),
       answeringSeconds: Number(runs.reduce((t, r) => t + r.seconds, 0).toFixed(2)),
       lengthHits: calls.filter((c) => c.finishReason === "length").length,
       jsonValidateFailed: calls.filter((c) => c.errorCode === "json_validate_failed").length,
@@ -560,6 +585,31 @@ function v3Sections(report: EvalReport): string[] {
   return out;
 }
 
+/** One row per call that replied, then the run total (Step 85). */
+function tokenTable(usage: Usage): string[] {
+  const calls = usage.calls ?? [];
+  if (calls.length === 0) return [];
+  const row = (name: string, call: string, prompt: number, cached: number, completion: number) =>
+    `| ${[name, call, num(prompt), num(cached), num(completion), num(prompt + completion)].join(" | ")} |`;
+  return [
+    "### Tokens per call",
+    "",
+    "Cached tokens are the part of the prompt that Groq read from its cache; they are not extra tokens.",
+    "",
+    "| case | call | prompt | cached | completion | total |",
+    "|---|---|---|---|---|---|",
+    ...calls.map((c) => row(c.id, String(c.call), c.promptTokens, c.cachedTokens, c.completionTokens)),
+    row(
+      "Run total",
+      `${calls.length} ${calls.length === 1 ? "call" : "calls"}`,
+      usage.promptTokens,
+      usage.cachedTokens ?? 0,
+      usage.completionTokens,
+    ),
+    "",
+  ];
+}
+
 /** "none", or "2 (C21: UND_ERR_CONNECT_TIMEOUT, C40: no error code)". Case ids and codes only. */
 export function retriesText(retries: Usage["retries"]): string {
   const list = retries ?? [];
@@ -650,6 +700,7 @@ export function renderMarkdown(report: EvalReport): string {
     `- json_validate_failed seen: ${usage.jsonValidateFailed > 0 ? `yes (${usage.jsonValidateFailed})` : "no"}`,
     `- HTTP statuses: ${statuses === "" ? "–" : statuses}`,
     "",
+    ...tokenTable(usage),
   );
   return out.join("\n");
 }

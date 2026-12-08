@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { articles } from "@/lib/help-centre";
-import { groupByCategory, titlesById } from "@/lib/help-page";
+import { groupByCategory, priceNotesById, titlesById } from "@/lib/help-page";
 import { SiteNav } from "../components/site-nav";
 import { SiteFooter } from "../components/site-footer";
 import { ChatWidget } from "./chat-widget";
@@ -50,7 +50,7 @@ export default function DemoPage() {
         </main>
 
         <aside className="order-first lg:sticky lg:top-6 lg:order-none lg:self-start">
-          <ChatWidget titles={titlesById(articles)} />
+          <ChatWidget titles={titlesById(articles)} priceNotes={priceNotesById(articles)} />
         </aside>
       </div>
       <SiteFooter />

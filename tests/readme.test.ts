@@ -34,6 +34,12 @@ describe("README.md results", () => {
     expect(README).toContain(measuredMarkdown(measuredBlock(loadPublishedReport())).join("\n"));
   });
 
+  it("Known limits: the short-message line, exactly as approved (8 Dec, Step 85)", () => {
+    expect(README.split("\n")).toContain(
+      '- A very short message (one or two words) gets "Did you mean" or "say a bit more" unless it follows an answer, even when it is urgent, such as "locked out"; the reply always offers a person. Hard-rule words such as "hacked" or "refund" still go straight to a person.',
+    );
+  });
+
   it("README.md has no key-like text", () => {
     // Groq keys start with this prefix. It is built from pieces so this file never
     // contains the literal text, which the pre-push secret scan looks for.

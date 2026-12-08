@@ -164,7 +164,7 @@ test.describe("screens with data", () => {
   test("the team selects the market rule on /team/billing, and axe finds no serious or critical problem", async () => {
     await page.goto("/team/billing");
     await settled(page);
-    await page.locator("fieldset label").filter({ hasText: "Silence counts too (market default)" }).click();
+    await page.locator("fieldset label").filter({ hasText: "Silence counts too" }).click();
     await expect(billCards(page).nth(1)).toHaveAttribute("aria-current", "true");
     expect(await seriousViolations(page, "/team/billing, market rule")).toEqual([]);
   });

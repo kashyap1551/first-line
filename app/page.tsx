@@ -27,6 +27,12 @@ export default function Home() {
           >
             How it&apos;s measured
           </Link>
+          <a
+            href="https://github.com/kashyap1551/first-line"
+            className="font-medium text-indigo-700 underline underline-offset-4 hover:text-indigo-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+          >
+            See the code on GitHub
+          </a>
         </div>
       </div>
     </main>

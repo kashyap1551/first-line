@@ -29,7 +29,9 @@ const Q1 = "Can I pay with PayPal?";
 const Q2 = "How do I cancel my subscription?";
 const Q3 = "I want to stop my subscription";
 const CONFIRMED = "Confirmed only (FirstLine)";
-const MARKET = "Silence counts too (market default)";
+const MARKET = "Silence counts too";
+// Step 85 (approved 8 Dec): shown under the label on the second bill.
+const MARKET_HINT = "(the rule Intercom's Fin uses: a chat counts as resolved after 24 hours of silence)";
 
 test.describe.configure({ mode: "serial" });
 
@@ -92,6 +94,8 @@ test("the team sees the tiles for one resolved, one silent and one rejected answ
 
   await expectBills(["€0.50", "€1.00"], "€0.50");
   await expect(billCards(page).nth(1)).toContainText("€0.50 of this bill (50%) is for chats nobody confirmed.");
+  await expect(billCards(page).nth(1).getByText(MARKET_HINT, { exact: true })).toBeVisible();
+  await expect(billCards(page).nth(0)).not.toContainText("Intercom");
 
   await expect(page.getByRole("heading", { name: "Unverified chats (1)" })).toBeVisible();
   const unverified = page.locator('section[aria-labelledby="unverified-heading"] li');

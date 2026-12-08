@@ -20,7 +20,9 @@ export const BILLING = {
   priceLabel: "Price per resolution",
   priceHint: "Our assumption to test, not a market price",
   confirmedOnly: "Confirmed only (FirstLine)",
-  silenceCounts: "Silence counts too (market default)",
+  silenceCounts: "Silence counts too",
+  // Approved by Chinmay on 8 Dec (Step 85). Under the label: too long for the rule switch.
+  silenceCountsHint: "(the rule Intercom's Fin uses: a chat counts as resolved after 24 hours of silence)",
   marketNote:
     "In the market rule, a chat counts as resolved if the customer doesn't ask for more help within 24 hours. This demo counts silent chats straight away.",
 } as const;

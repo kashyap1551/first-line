@@ -35,7 +35,7 @@ What happens to a question
 7. The customer decides. "Did this solve it?" Yes is the only thing that counts as resolved.
 
 What gets billed
-Only questions the customer marked as solved. A customer who goes quiet is shown as "unverified" and never billed. The billing page shows the same month under both rules side by side: confirmed only (FirstLine) and "silence counts too" (a common market default).
+Only questions the customer marked as solved. A customer who goes quiet is shown as "unverified" and never billed. The billing page shows the same month under both rules side by side: confirmed only (FirstLine) and "silence counts too" (the rule Intercom's Fin uses).
 
 How it's measured
 [the generated block, see 2]

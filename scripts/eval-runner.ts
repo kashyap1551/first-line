@@ -22,8 +22,8 @@ import { needsAi } from "../lib/smalltalk";
 // The parts of the eval runner that tests can drive with a fake AI.
 // scripts/eval.ts wires them to the real Groq call.
 
-/** The wait before each AI call (owner decision 14, 3 Dec, Step 66; was 20 s). */
-export const EVAL_WAIT_MS = 25_000;
+/** The wait before each AI call (owner decision 8 Dec, Step 85; was 25 s, and 20 s before Step 66). */
+export const EVAL_WAIT_MS = 30_000;
 
 /** Retries per run for an AI call that got no HTTP reply at all (owner decision 4 Dec, Step 72b). */
 export const EVAL_MAX_RETRIES = 2;
@@ -110,7 +110,7 @@ async function attemptCase(c: EvalCase, deps: RunDeps, callsLeft: number): Promi
     articles: deps.articles,
     aiEnabled: deps.aiEnabled,
     history: evalHistory(c),
-    // The quote retry is an AI call like any other: wait before it (25 s between eval calls).
+    // The quote retry is an AI call like any other: wait before it (30 s between eval calls).
     beforeRetry: async () => {
       if (sent >= callsLeft) return; // it will be held back, so there is nothing to wait for
       quoteRetried = true;
