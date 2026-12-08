@@ -220,6 +220,12 @@
    - **New handovers: C01** (answered in `v2-counted-2`) **and C89** (answered in v3-practice 2): `ai_invalid_output`, because Groq refused the reply (HTTP 400, `json_validate_failed`). No earlier report shows this. Cause not known: the eval keeps nothing of a refused reply. A guess, not checked: the reply hit the 500-token limit.
    - Answers stating things their quotes don't show, same 20 cases: 7 of 18 before, 3 of 17 now (C86, C90, C106). New losses: C84 no longer says the Team plan is needed; C90 no longer answers the billing half (a person is offered).
    - Not done because of the stop: the code freeze and the push. `npm run check` passes (1562 tests); `npm run e2e` passes (152 = 76 Chromium + 76 WebKit).
+55. **Step 86c (8 Dec, on `v3`): why did Groq refuse C01 and C89? NOT FOUND. No cap change, no code freeze.**
+   - The three Step 86b commits were pushed (`f51b6b4`).
+   - `e13aca4`: the eval records a refused reply's error code, Groq's message, length and whether it stops inside the JSON (never the reply). DECISIONS 2026-12-08, Step 86c.
+   - Practice run 4 (`docs/evals/2026-12-08-v3-practice-4/ask-1`, `ask-2`, `ask-3`; not counted): 4 calls, none refused. C01: answered, correct, after one quote retry (reply tokens 327, then 313). C89: answered, correct, twice (413 and 326 of the 500 cap). A cases file can't list a case twice, hence separate runs; the retry used C01's second ask.
+   - Because the cause was not shown to be the length cap, nothing was changed: `max_completion_tokens` stays 500, fingerprint `8cb888a6…41a8`. Not yet in DECISIONS (tied to the freeze): C100 stays as written.
+   - Over all runs with this request: 2 refusals in 29 calls.
 
 ## Live deploy (1 Dec 2026; launched with PR #7 the same day)
 Done by Chinmay in the Vercel dashboard, not in code. Variable names only here, never values.
@@ -243,6 +249,7 @@ Done by Chinmay in the Vercel dashboard, not in code. Variable names only here, 
 - **Closed (Step 54):** the question whether to pin `fra1` in the repo. Chinmay's decision: yes; `vercel.json` holds `"regions": ["fra1"]`.
 
 ## Where we stopped
+- **Date:** 2026-12-08, Step 86c (why Groq refused two replies; item 55): branch `v3`; the Step 86c commits are **not pushed**, not merged. **Stopped:** the cause was not found, so the cap stays 500 and there is **no code freeze**. **Next:** Chinmay decides whether to raise the cap anyway or look further, and whether to push. `v3-counted-1` only after a freeze, and not before 13:34 on 9 Dec (24 hours after the last of these runs ended), with Chinmay's go.
 - **Date:** 2026-12-08, Step 86b (instruction line, version 3 labels, practice run 3; item 54): branch `v3`, committed, **not pushed**, not merged. **Stopped:** one wrong answer (C100). No code freeze. **Next:** Chinmay decides: whether to push, what to do about the two replies Groq refused (C01, C89), and when to freeze. `v3-counted-1` only after a freeze, and not before 10:32 on 9 Dec (24 hours after practice run 3 ended), with Chinmay's go.
 - **Date:** 2026-12-08, Step 86a (wording, cached-token practice run; item 53): branch `v3`, committed and pushed, not merged. `npm run check` passes (1542 tests); `npm run e2e` passes (152 = 76 Chromium + 76 WebKit). **Next:** Chinmay decides on the eval project's caps or a provider switch before any full run, using item 53's numbers.
 - **Date:** 2026-12-08, Step 85 (small fixes, cached tokens, 30 s wait; item 52): branch `v3`, committed and pushed, not merged. `npm run check` passes (1541 tests); `npm run e2e` passes (152 = 76 Chromium + 76 WebKit). **Next:** Step 86a, a practice run that measures cached tokens (needs Chinmay's go). Still waiting for Chinmay: the Step 84 choices in DECISIONS, and the choice in item 50.
