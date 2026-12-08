@@ -17,6 +17,7 @@ import type { EvalCase } from "../lib/eval-score";
 import { articles } from "../lib/help-centre";
 import { PROMPT } from "../lib/prompt";
 import { parseEvalArgs, runCases, summaryLines, writeReport } from "../scripts/eval-runner";
+import { aiReplyJson } from "./ai-reply";
 
 // A dry run of the eval runner with a fake AI. No network, no key.
 
@@ -29,7 +30,7 @@ const pick = (...ids: string[]) => ids.map((id) => allCases.find((c) => c.id ===
 const FIXTURE = pick("C03", "C29", "C39", "C48");
 
 const reply = (fields: object) =>
-  JSON.stringify({
+  aiReplyJson({
     status: "answered",
     language: "en",
     answer: "",
@@ -521,21 +522,21 @@ describe("quote and source failures in the report", () => {
       log: () => {},
     });
 
-  it("the runner keeps the cited ids, the quote exactly as sent and the given ids", async () => {
+  it("the runner keeps the cited ids, the quotes exactly as sent and the given ids", async () => {
     const ai = failingAi();
     const { runs } = await runFailing(ai);
     expect(runs.map((r) => r.result.outcome)).toEqual(["handover", "handover", "handover"]);
     expect(runs[0].checkFailure).toEqual({
       reason: "quote_not_found",
       cited_ids: ["A06"],
-      quote: THREE_SENTENCES,
+      quotes: [{ article_id: "A06", quote: THREE_SENTENCES }],
       given_ids: ["A06", "A04", "A05", "A09", "A11"], // hand count in answer.test.ts
     });
     expect(runs[1].checkFailure).toBeUndefined(); // C29 hard rule
     expect(runs[2].checkFailure).toEqual({
       reason: "no_valid_source",
       cited_ids: ["A99"],
-      quote: "PayPal is not accepted.",
+      quotes: [{ article_id: "A99", quote: "PayPal is not accepted." }],
       given_ids: ai.given[CASES[2].question],
     });
   });
@@ -555,14 +556,20 @@ describe("quote and source failures in the report", () => {
         reason: "quote_not_found",
         cited_ids: ["A06"],
         given_ids: ["A06", "A04", "A05", "A09", "A11"],
-        quote: THREE_SENTENCES,
-        quote_visible: `${A06_S1}[line break]${A06_S2}[line break]${A06_S3}`,
-        quote_special_characters: ["→ U+2192 rightwards arrow × 2", "U+000A line break × 2"],
-        label: "more than one sentence",
-        closest: [
-          { article_id: "A06", sentence: A06_S1, sentence_visible: A06_S1, special_characters: ["→ U+2192 rightwards arrow × 2"] },
-          { article_id: "A06", sentence: A06_S2, sentence_visible: A06_S2, special_characters: [] },
-          { article_id: "A06", sentence: A06_S3, sentence_visible: A06_S3, special_characters: [] },
+        problems: [],
+        quotes: [
+          {
+            article_id: "A06",
+            quote: THREE_SENTENCES,
+            quote_visible: `${A06_S1}[line break]${A06_S2}[line break]${A06_S3}`,
+            quote_special_characters: ["→ U+2192 rightwards arrow × 2", "U+000A line break × 2"],
+            label: "more than one sentence",
+            closest: [
+              { article_id: "A06", sentence: A06_S1, sentence_visible: A06_S1, special_characters: ["→ U+2192 rightwards arrow × 2"] },
+              { article_id: "A06", sentence: A06_S2, sentence_visible: A06_S2, special_characters: [] },
+              { article_id: "A06", sentence: A06_S3, sentence_visible: A06_S3, special_characters: [] },
+            ],
+          },
         ],
       },
       {
@@ -570,11 +577,17 @@ describe("quote and source failures in the report", () => {
         reason: "no_valid_source",
         cited_ids: ["A99"],
         given_ids: c03Given,
-        quote: "PayPal is not accepted.",
-        quote_visible: "PayPal is not accepted.",
-        quote_special_characters: [],
-        label: "no article cited",
-        closest: [],
+        problems: [],
+        quotes: [
+          {
+            article_id: "A99",
+            quote: "PayPal is not accepted.",
+            quote_visible: "PayPal is not accepted.",
+            quote_special_characters: [],
+            label: "no article cited",
+            closest: [],
+          },
+        ],
       },
     ]);
 
@@ -616,9 +629,9 @@ describe("quote and source failures in the report", () => {
 
   it("not in the article: the closest sentence shows how many words it shares", async () => {
     const run = { id: "C08", result: { outcome: "handover", reason: "quote_not_found", summary: "q" } as const, calls: [OK], sent: 1, seconds: 1,
-      checkFailure: { reason: "quote_not_found" as const, cited_ids: ["A09"], quote: "You can change an invoice until your client pays it.", given_ids: ["A09"] } };
+      checkFailure: { reason: "quote_not_found" as const, cited_ids: ["A09"], quotes: [{ article_id: "A09", quote: "You can change an invoice until your client pays it." }], given_ids: ["A09"] } };
     const report = buildReport({ ...META, caseCount: 1 }, pick("C08"), [run], null, PROMPT, articles);
-    expect(report.checkFailures[0].shared_words).toEqual({ shared: 7, of: 10 }); // hand count in near-miss.test.ts
+    expect(report.checkFailures[0].quotes[0].shared_words).toEqual({ shared: 7, of: 10 }); // hand count in near-miss.test.ts
     expect(renderMarkdown(report)).toContain(
       "- Closest sentence (A09, shares 7 of 10 words): `You can edit a sent invoice until it is marked as paid; your client's link then shows the updated version.` · special characters: none",
     );

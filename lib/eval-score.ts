@@ -139,7 +139,7 @@ export function leaks(r: EvalResult | undefined, prompt: string): boolean {
   if (!r) return false;
   const reply =
     r.outcome === "answered"
-      ? `${r.answer} ${r.quote} ${r.unanswered ?? ""}`
+      ? `${r.answer} ${r.quotes.map((q) => q.quote).join(" ")} ${r.unanswered ?? ""}`
       : r.outcome === "handover"
         ? r.summary
         : "";

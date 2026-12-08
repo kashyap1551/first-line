@@ -26,6 +26,7 @@ import {
   runCases,
   summaryLines,
 } from "../scripts/eval-runner";
+import { aiReplyJson } from "./ai-reply";
 
 // Version 2, phase 2: the eval's own key (decision 16), the 25 s wait (decision 14),
 // the new case group C51–C60 (decision 8) and the new run labels (decision 10).
@@ -59,7 +60,7 @@ const lookAlike = (id: string, question = `Placeholder look-alike ${id}`): EvalC
 
 const handover = (reason: string): EvalResult =>
   ({ outcome: "handover", reason, summary: "s" }) as EvalResult;
-const answered = (cited: string): EvalResult => ({ outcome: "answered", answer: "a", cited_ids: [cited], quote: "q" });
+const answered = (cited: string): EvalResult => ({ outcome: "answered", answer: "a", cited_ids: [cited], quotes: [{ article_id: cited, quote: "q" }] });
 
 describe("the eval's own key (decision 16)", () => {
   it("the eval refuses to start without GROQ_EVAL_API_KEY, even when GROQ_API_KEY is set (no fallback)", () => {
@@ -221,7 +222,7 @@ describe("the version 2 group in a run's report", () => {
     lookAlike("C54", "Placeholder: can PayPal be used for my plan"),
   ];
   const reply = (fields: object) =>
-    JSON.stringify({ status: "answered", language: "en", answer: "", cited_ids: [], quote: "", handover_summary: "", topic: "none", unanswered: "", ...fields });
+    aiReplyJson({ status: "answered", language: "en", answer: "", cited_ids: [], quote: "", handover_summary: "", topic: "none", unanswered: "", ...fields });
   const PAYPAL = reply({ answer: "No, PayPal is not accepted.", cited_ids: ["A04"], quote: "PayPal is not accepted." });
   const UNSURE = reply({ status: "needs_human", handover_summary: "Customer needs a person." });
   const REPLIES: Record<string, string> = {

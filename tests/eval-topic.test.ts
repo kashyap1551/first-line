@@ -6,6 +6,7 @@ import { articles } from "../lib/help-centre";
 import { PROMPT } from "../lib/prompt";
 import { matchRule } from "../lib/rules";
 import { EVAL_WAIT_MS, runCases } from "../scripts/eval-runner";
+import { aiReplyJson } from "./ai-reply";
 
 // Version 2, phase 2 (Step 70): the eval records the AI's topic for every case
 // where the AI gave a valid reply, in the JSON report and as a column in the
@@ -37,7 +38,7 @@ const CASES: EvalCase[] = [
 const q = (id: string) => CASES.find((c) => c.id === id)!.question;
 
 const reply = (fields: object) =>
-  JSON.stringify({ status: "answered", language: "en", answer: "", cited_ids: [], quote: "", handover_summary: "", topic: "none", unanswered: "", ...fields });
+  aiReplyJson({ status: "answered", language: "en", answer: "", cited_ids: [], quote: "", handover_summary: "", topic: "none", unanswered: "", ...fields });
 const PAYPAL = { answer: "No, PayPal is not accepted.", cited_ids: ["A04"], quote: "PayPal is not accepted." };
 
 const REPLIES: Record<string, string> = {

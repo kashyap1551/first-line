@@ -13,6 +13,9 @@ import { articles } from "../lib/help-centre";
 // recorded version 1 replies have none, so each replayed reply gets
 // "topic": "none" added; nothing else about it changes, and the expectation
 // stays: all 79 recorded answers stay answered, unchanged.
+//
+// Step 84a: the reply gives one quote per cited article. Every recorded answer
+// cites one article, so its single quote is replayed as a list of one.
 
 type Row = { id: string; outcome: string; answer: string; cited_ids: string[]; quote: string };
 
@@ -46,13 +49,15 @@ describe("replaying the three recorded runs (each reply given topic \"none\"), t
 
   it.each(RUNS)("$name: with topic \"none\" added to each recorded reply, every answered row is still answered, with the same answer, sources and quote", async ({ name }) => {
     for (const row of answeredRows(name)) {
+      expect(row.cited_ids, `${name} ${row.id}`).toHaveLength(1);
+      const quotes = [{ article_id: row.cited_ids[0], quote: row.quote }];
       const callAi = vi.fn<CallAi>(async () =>
         JSON.stringify({
           status: "answered",
           language: "en",
           answer: row.answer,
           cited_ids: row.cited_ids,
-          quote: row.quote,
+          quotes,
           handover_summary: "",
           unanswered: "",
           // Not in the recorded version 1 replies; added so the phase 2 shape accepts them.
@@ -70,7 +75,7 @@ describe("replaying the three recorded runs (each reply given topic \"none\"), t
         outcome: "answered",
         answer: row.answer,
         cited_ids: row.cited_ids,
-        quote: row.quote,
+        quotes,
       });
     }
   });

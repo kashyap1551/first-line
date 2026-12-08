@@ -4,6 +4,7 @@ import { replyFor } from "../lib/chat-messages";
 import { createEventStore, eventFromResponse, type ChatEvent, type StorageLike } from "../lib/chat-store";
 import { articles } from "../lib/help-centre";
 import { splitSentences } from "../lib/quote";
+import { aiReplyJson } from "./ai-reply";
 import { INBOX, inbox, waitingText } from "../lib/team-inbox";
 import { A21_STEPS } from "../lib/urgent";
 
@@ -28,7 +29,7 @@ const OLD_PHONE = "My authenticator app was on my old phone, which I sold.";
 
 const aiTopic = (topic: string) =>
   vi.fn<CallAi>(async () =>
-    JSON.stringify({
+    aiReplyJson({
       status: "needs_human",
       language: "en",
       answer: "",

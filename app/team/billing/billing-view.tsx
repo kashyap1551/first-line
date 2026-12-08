@@ -10,7 +10,7 @@ import {
   parseEuroToCents,
   unverifiedLine,
 } from "@/lib/billing";
-import type { Reason } from "@/lib/chat-store";
+import { quoteTexts, type Reason } from "@/lib/chat-store";
 import { teamReason } from "@/lib/team-inbox";
 import { formatTime, useEvents } from "../../components/use-events";
 
@@ -184,11 +184,11 @@ export function BillingView() {
                 </time>
                 <p className="mt-1 font-medium text-zinc-900">{e.question}</p>
                 <p className="mt-1 text-zinc-700">{e.answer}</p>
-                {e.quote && (
-                  <blockquote className="mt-2 border-l-4 border-indigo-300 bg-indigo-50 px-3 py-2 text-zinc-800 italic">
-                    {e.quote}
+                {quoteTexts(e).map((quote, i) => (
+                  <blockquote key={i} className="mt-2 border-l-4 border-indigo-300 bg-indigo-50 px-3 py-2 text-zinc-800 italic">
+                    {quote}
                   </blockquote>
-                )}
+                ))}
               </li>
             ))}
           </ul>

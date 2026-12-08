@@ -7,6 +7,7 @@ import type { EvalCase } from "../lib/eval-score";
 import { articles } from "../lib/help-centre";
 import { PROMPT } from "../lib/prompt";
 import { EVAL_MAX_RETRIES, EVAL_WAIT_MS, runCases, summaryLines } from "../scripts/eval-runner";
+import { aiReplyJson } from "./ai-reply";
 
 // Owner decision 4 Dec (Step 72b): in the eval only, an AI call that got no HTTP
 // reply at all (failure type "error", no status) is sent once more after the
@@ -24,7 +25,7 @@ const FIXTURE = pick("C03", "C29", "C39", "C48");
 const [C03, , C39, C48] = FIXTURE.map((c) => c.question);
 
 const reply = (fields: object) =>
-  JSON.stringify({
+  aiReplyJson({
     status: "answered",
     language: "en",
     answer: "",
@@ -148,7 +149,7 @@ describe("connection-failure retry in the eval (owner decision 4 Dec, Step 72b)"
       outcome: "answered",
       answer: "No, PayPal is not accepted.",
       cited_ids: ["A04"],
-      quote: "PayPal is not accepted.",
+      quotes: [{ article_id: "A04", quote: "PayPal is not accepted." }],
     });
     expect(runs[0].sent).toBe(2);
 

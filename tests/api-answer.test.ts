@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } fr
 import { POST } from "../app/api/answer/route";
 import { cookieValue } from "../lib/access";
 import { callGroq } from "../lib/groq";
+import { aiReplyJson } from "./ai-reply";
 
 // The real /api/answer route with a fake AI (lib/groq is replaced), no network.
 // It proves that the eval-only check-failure details never reach the browser
@@ -21,7 +22,7 @@ const C06 = cases.find((c) => c.id === "C06")!.question;
 const FRAGMENT = "your account moves to the\n“Free plan”.";
 
 const aiReply = (fields: object) =>
-  JSON.stringify({
+  aiReplyJson({
     status: "answered",
     language: "en",
     answer: "Go to Settings → Billing → Cancel plan.",
@@ -72,7 +73,7 @@ describe("/api/answer never sends the check-failure details", () => {
     expect(status).toBe(200);
     expect(JSON.parse(text)).toEqual({ outcome: "handover", reason: "quote_not_found", summary: C06 });
     expect(Object.keys(JSON.parse(text)).sort()).toEqual(["outcome", "reason", "summary"]);
-    for (const hidden of ["Free plan", "cited_ids", "given_ids", "quote\"", "A06", "A04", "A05", "A09", "A11"]) {
+    for (const hidden of ["Free plan", "cited_ids", "given_ids", "quote\"", "quotes\"", "A06", "A04", "A05", "A09", "A11"]) {
       expect(text).not.toContain(hidden);
     }
   });
@@ -98,7 +99,7 @@ describe("/api/answer never sends the check-failure details", () => {
     for (const spy of infoLogs) expect(spy).not.toHaveBeenCalled();
   });
 
-  it("API: a good answer still sends the answer, cited ids and quote (unchanged)", async () => {
+  it("API: a good answer sends the answer, cited ids and the quote of each", async () => {
     const quote =
       "You keep your paid features until the end of the current billing period, and then your account moves to the Free plan.";
     fakeGroq.mockResolvedValue(aiReply({ quote }));
@@ -107,7 +108,7 @@ describe("/api/answer never sends the check-failure details", () => {
       outcome: "answered",
       answer: "Go to Settings → Billing → Cancel plan.",
       cited_ids: ["A06"],
-      quote,
+      quotes: [{ article_id: "A06", quote }],
     });
   });
 });
@@ -150,7 +151,7 @@ describe("/api/answer never sends the AI's topic", () => {
   it("API: a good answer (topic none) sends no topic field", async () => {
     fakeGroq.mockResolvedValue(aiReply({ quote: GOOD_QUOTE }));
     const { text } = await post(C06);
-    expect(Object.keys(JSON.parse(text)).sort()).toEqual(["answer", "cited_ids", "outcome", "quote"]);
+    expect(Object.keys(JSON.parse(text)).sort()).toEqual(["answer", "cited_ids", "outcome", "quotes"]);
     expect(text).not.toContain("topic");
     expect(text).not.toContain("none");
   });

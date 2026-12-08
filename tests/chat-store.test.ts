@@ -80,13 +80,13 @@ describe("eventFromResponse: turns the /api/answer reply into a record", () => {
   const make = (body: unknown) =>
     eventFromResponse("x1", at(28, 12), "the question", body);
 
-  it("answered keeps answer, cited ids and quote, with no feedback yet", () => {
+  it("answered keeps answer, cited ids and quotes, with no feedback yet", () => {
     expect(
       make({
         outcome: "answered",
         answer: "No, PayPal is not accepted.",
         cited_ids: ["A04"],
-        quote: "PayPal is not accepted.",
+        quotes: [{ article_id: "A04", quote: "PayPal is not accepted." }],
       }),
     ).toEqual({
       id: "x1",
@@ -95,7 +95,7 @@ describe("eventFromResponse: turns the /api/answer reply into a record", () => {
       outcome: "answered",
       answer: "No, PayPal is not accepted.",
       cited_ids: ["A04"],
-      quote: "PayPal is not accepted.",
+      quotes: [{ article_id: "A04", quote: "PayPal is not accepted." }],
       feedback: null,
     });
   });

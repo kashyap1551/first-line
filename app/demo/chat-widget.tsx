@@ -106,22 +106,26 @@ function BotMessage({
         {reply.evidence && (
           <div className="mt-3">
             <p className="text-xs font-semibold text-zinc-600">{reply.evidence.label}</p>
-            <blockquote className="mt-1 border-l-4 border-indigo-300 bg-indigo-50 px-3 py-2 text-zinc-800 italic">
-              {reply.evidence.quote}
-            </blockquote>
-            <ul className="mt-1 text-xs">
-              {reply.evidence.sources.map((s) => (
-                <li key={s.id}>
-                  <a
-                    href={`#${s.id}`}
-                    onClick={() => openArticle(s.id)}
-                    className="text-indigo-700 underline underline-offset-2 hover:text-indigo-900"
-                  >
-                    {s.title}
-                  </a>
-                </li>
-              ))}
-            </ul>
+            {reply.evidence.quotes.map((item, i) => (
+              <div key={i} className={i === 0 ? "mt-1" : "mt-2"}>
+                <blockquote className="border-l-4 border-indigo-300 bg-indigo-50 px-3 py-2 text-zinc-800 italic">
+                  {item.quote}
+                </blockquote>
+                <ul className="mt-1 text-xs">
+                  {item.sources.map((s) => (
+                    <li key={s.id}>
+                      <a
+                        href={`#${s.id}`}
+                        onClick={() => openArticle(s.id)}
+                        className="text-indigo-700 underline underline-offset-2 hover:text-indigo-900"
+                      >
+                        {s.title}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
           </div>
         )}
         {reply.options && (

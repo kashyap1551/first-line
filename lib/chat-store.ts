@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { AnswerResult, HandoverReason } from "./answer";
+import type { Quote } from "./quote";
 import { isYes } from "./smalltalk";
 
 // The browser's record of questions asked in the demo. Plain functions only:
@@ -65,6 +66,9 @@ export type ChatEvent = {
   reason?: Reason;
   answer?: string;
   cited_ids?: string[];
+  /** One for each cited article (Step 84a). */
+  quotes?: Quote[];
+  /** Only on records saved before Step 84a: one quote for all the cited articles. */
   quote?: string;
   summary?: string;
   /** The articles offered by "Did you mean" (Step 83). */
@@ -97,13 +101,15 @@ const OUTCOMES = [
   "clarify",
 ] as const satisfies readonly Outcome[];
 
+const QuoteSchema = z.object({ article_id: z.string(), quote: z.string() });
+
 // What /api/answer may send back. Anything else is treated like "unavailable".
 const ResponseSchema = z.discriminatedUnion("outcome", [
   z.object({
     outcome: z.literal("answered"),
     answer: z.string(),
     cited_ids: z.array(z.string()),
-    quote: z.string(),
+    quotes: z.array(QuoteSchema),
     offer_person: z.literal(true).optional(),
     unanswered: z.string().optional(),
   }),
@@ -130,6 +136,7 @@ const StoredEventSchema = z.object({
   reason: z.enum([...HANDOVER_REASONS, ...BROWSER_REASONS]).optional(),
   answer: z.string().optional(),
   cited_ids: z.array(z.string()).optional(),
+  quotes: z.array(QuoteSchema).optional(),
   quote: z.string().optional(),
   summary: z.string().optional(),
   article_ids: z.array(z.string()).optional(),
@@ -169,7 +176,7 @@ export function eventFromResponse(
       outcome: "answered",
       answer: r.answer,
       cited_ids: r.cited_ids,
-      quote: r.quote,
+      quotes: r.quotes,
       ...(r.offer_person ? { offer_person: true, unanswered: r.unanswered } : {}),
     };
   }
@@ -184,6 +191,12 @@ export function eventFromResponse(
     };
   }
   return { ...base, outcome: r.outcome };
+}
+
+/** The quoted sentences of a record, for the team's pages. */
+export function quoteTexts(event: ChatEvent): string[] {
+  if (event.quotes) return event.quotes.map((q) => q.quote);
+  return event.quote ? [event.quote] : [];
 }
 
 export function addEvent(events: ChatEvent[], event: ChatEvent): ChatEvent[] {

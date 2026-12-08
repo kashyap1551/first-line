@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { markDone, type ChatEvent } from "@/lib/chat-store";
+import { markDone, quoteTexts, type ChatEvent } from "@/lib/chat-store";
 import { INBOX, inbox, teamReason, waitingText } from "@/lib/team-inbox";
 import { formatTime, store, useEvents } from "../components/use-events";
 
@@ -56,11 +56,11 @@ function Card({ event, now }: { event: ChatEvent; now: Date }) {
             FirstLine&apos;s answer (the customer clicked No)
           </p>
           <p className="text-zinc-800">{event.answer}</p>
-          {event.quote && (
-            <blockquote className="mt-2 border-l-4 border-indigo-300 bg-indigo-50 px-3 py-2 text-zinc-800 italic">
-              {event.quote}
+          {quoteTexts(event).map((quote, i) => (
+            <blockquote key={i} className="mt-2 border-l-4 border-indigo-300 bg-indigo-50 px-3 py-2 text-zinc-800 italic">
+              {quote}
             </blockquote>
-          )}
+          ))}
         </div>
       )}
       <div className="mt-3">

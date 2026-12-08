@@ -3,7 +3,7 @@ import { AiInvalidOutputError, failureFacts, type AiFailure } from "./ai-errors"
 import { CLARIFY_OPTIONS, isShort } from "./clarify";
 import type { Article } from "./content";
 import { buildUserMessage, PROMPT, QUOTE_RETRY_LINE } from "./prompt";
-import { isValidQuote } from "./quote";
+import { quotesPass, type Quote } from "./quote";
 import { matchingRules, matchRule } from "./rules";
 import { search } from "./search";
 import { smallTalk } from "./smalltalk";
@@ -68,8 +68,8 @@ export type Topic = (typeof TOPICS)[number];
 export type CheckFailure = {
   reason: "no_valid_source" | "quote_not_found";
   cited_ids: string[];
-  /** The AI's quote exactly as sent. */
-  quote: string;
+  /** The AI's quotes exactly as sent. */
+  quotes: Quote[];
   /** The ids of the articles the AI was given. */
   given_ids: string[];
 };
@@ -109,7 +109,8 @@ export type AnswerResult =
       outcome: "answered";
       answer: string;
       cited_ids: string[];
-      quote: string;
+      /** One for each cited article, each checked against it (Step 84a). */
+      quotes: Quote[];
       /** Part of the question isn't covered: a person is offered for it (Step 83). Never false. */
       offer_person?: true;
       /** What isn't covered, in the AI's words: for the team's ticket, never shown to the customer. */
@@ -128,7 +129,7 @@ const AiReplySchema = z
     language: z.string().regex(/^[a-z]{2}$/i),
     answer: z.string(),
     cited_ids: z.array(z.string()),
-    quote: z.string(),
+    quotes: z.array(z.object({ article_id: z.string(), quote: z.string() })),
     handover_summary: z.string(),
     // Required: a reply without it, or with any other value, is invalid.
     topic: z.enum(TOPICS),
@@ -282,14 +283,14 @@ export async function answerQuestion(
     // j) Answered. First, code re-checks the AI's own words with the same hard-rule
     // word lists (version 2, phase 1, owner decision 3 Dec, Step 62), "unanswered"
     // included (Step 83). A match hands the whole question over.
-    if ([ai.answer, ai.quote, ai.unanswered].some((words) => matchRule(words) !== null)) {
+    if ([ai.answer, ...ai.quotes.map((q) => q.quote), ai.unanswered].some((words) => matchRule(words) !== null)) {
       return { result: handover("rule_in_reply") };
     }
 
-    // k) Then check the sources and the quote.
+    // k) Then check the sources and every quote.
     const checkFailed = (reason: CheckFailure["reason"]) => ({
       result: handover(reason),
-      failure: { reason, cited_ids: [...ai.cited_ids], quote: ai.quote, given_ids: given.map((a) => a.id) },
+      failure: { reason, cited_ids: [...ai.cited_ids], quotes: ai.quotes, given_ids: given.map((a) => a.id) },
     });
     const givenIds = new Set(given.map((a) => a.id));
     if (
@@ -298,10 +299,7 @@ export async function answerQuestion(
     ) {
       return checkFailed("no_valid_source");
     }
-    const quoteFound = given.some(
-      (a) => ai.cited_ids.includes(a.id) && isValidQuote(ai.quote, a.body),
-    );
-    if (!quoteFound) return checkFailed("quote_not_found");
+    if (!quotesPass(ai.quotes, ai.cited_ids, given)) return checkFailed("quote_not_found");
 
     const unanswered = ai.unanswered.trim();
     return {
@@ -309,13 +307,13 @@ export async function answerQuestion(
         outcome: "answered",
         answer: ai.answer,
         cited_ids: ai.cited_ids,
-        quote: ai.quote,
+        quotes: ai.quotes,
         ...(unanswered ? { offer_person: true as const, unanswered } : {}),
       },
     };
   }
 
-  // l) One retry, only when the quote failed (Step 83): the same request plus one
+  // l) One retry, only when a quote failed (Step 83): the same request plus one
   // line naming the rule. Nothing is logged for it.
   let last = await attempt(PROMPT);
   if (last.failure?.reason === "quote_not_found") {

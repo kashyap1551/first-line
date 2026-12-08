@@ -433,7 +433,7 @@ test("a customer types one word, picks a title from Did you mean, and only that 
     outcome: "answered",
     answer: "Invoices are numbered automatically.",
     cited_ids: ["A08"],
-    quote: "Tallyfox numbers invoices automatically in order.",
+    quotes: [{ article_id: "A08", quote: "Tallyfox numbers invoices automatically in order." }],
   });
   await chatLog(page).getByRole("button", { name: "Invoice numbering" }).click();
   await expect(chatLog(page).getByText("Invoices are numbered automatically.")).toBeVisible();
@@ -562,4 +562,33 @@ test("at the daily limit the title buttons are off, but passing on still works",
   await expect(questionsLeft(page, 0)).toBeVisible();
   await expect(chatLog(page).getByRole("button", { name: "Invoice numbering" })).toBeDisabled();
   await expect(chatLog(page).getByRole("button", { name: "None of these: pass to the team" })).toBeEnabled();
+});
+
+// Step 84a: an answer from two articles shows both quotes, each with its article's title.
+const TWO_QUOTES = ["Add a client in Clients → New client.", "Go to Invoices → New invoice."];
+
+test("an answer citing two articles shows each quote under one heading, with its article's title", async ({ page }) => {
+  await interceptAnswer(page, {
+    outcome: "answered",
+    answer: "Add the client first, then create the invoice.",
+    cited_ids: ["A15", "A07"],
+    quotes: [
+      { article_id: "A15", quote: TWO_QUOTES[0] },
+      { article_id: "A07", quote: TWO_QUOTES[1] },
+    ],
+  });
+  await askAndWait(page, "How do I add a client and invoice them?", 19);
+
+  await expect(chatLog(page).getByText("From the help centre:")).toHaveCount(1);
+  await expect(chatLog(page).locator("blockquote")).toHaveText(TWO_QUOTES);
+  // Each title sits right under its own quote.
+  await expect(chatLog(page)).toContainText(
+    /New client\.[\s\S]*Add and import clients[\s\S]*New invoice\.[\s\S]*Create and send an invoice/,
+  );
+  await expect(chatLog(page).getByRole("link", { name: "Add and import clients" })).toHaveAttribute("href", "#A15");
+  await expect(chatLog(page).getByRole("link", { name: "Create and send an invoice" })).toHaveAttribute("href", "#A07");
+
+  await page.goto("/team/billing");
+  await settled(page);
+  await expect(page.locator("blockquote")).toHaveText(TWO_QUOTES);
 });

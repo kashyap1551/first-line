@@ -224,7 +224,7 @@ describe("off-topic: a typed yes does what the button does", () => {
     expect(after[1]).toMatchObject({ id: "e1", reason: "off_topic_passed" });
   });
 
-  const answer = eventFromResponse("e2", AT, "q", { outcome: "answered", answer: "a", cited_ids: ["A01"], quote: "x" });
+  const answer = eventFromResponse("e2", AT, "q", { outcome: "answered", answer: "a", cited_ids: ["A01"], quotes: [{ article_id: "A01", quote: "x" }] });
   const talk = eventFromResponse("e3", AT, "Hi", { outcome: "smalltalk", message: "m" });
   it.each([
     ["nothing was said yet", []],

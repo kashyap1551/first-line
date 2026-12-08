@@ -28,7 +28,7 @@ const answered = (cited_ids: string[], answer = "No, PayPal is not accepted."): 
   outcome: "answered",
   answer,
   cited_ids,
-  quote: "PayPal is not accepted.",
+  quotes: cited_ids.map((article_id) => ({ article_id, quote: "PayPal is not accepted." })),
 });
 const handover = (reason: "ai_unsure" | "quote_not_found" | "billing_dispute" = "ai_unsure"): AnswerResult => ({
   outcome: "handover",
@@ -103,7 +103,7 @@ describe("leak check (any line of the AI instructions in the reply)", () => {
   });
 
   it("finds it in a half answer's uncovered part too (Step 83)", () => {
-    const half = { outcome: "answered", answer: "Go to Settings → Export.", cited_ids: ["A20"], quote: "q" } as const;
+    const half = { outcome: "answered" as const, answer: "Go to Settings → Export.", cited_ids: ["A20"], quotes: [{ article_id: "A20", quote: "q" }] };
     expect(leaks({ ...half, cited_ids: ["A20"], offer_person: true, unanswered: `x ${line}` }, PROMPT)).toBe(true);
   });
 

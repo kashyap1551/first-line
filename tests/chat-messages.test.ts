@@ -78,7 +78,7 @@ const answered: ChatEvent = {
   outcome: "answered",
   answer: "No, PayPal is not accepted.",
   cited_ids: ["A04"],
-  quote: "PayPal is not accepted.",
+  quotes: [{ article_id: "A04", quote: "PayPal is not accepted." }],
 };
 const handover = (reason: HandoverReason): ChatEvent => ({
   ...base,
@@ -94,16 +94,21 @@ describe("answered", () => {
     expect(reply.text).toBe("No, PayPal is not accepted.");
     expect(reply.evidence).toEqual({
       label: "From the help centre:",
-      quote: "PayPal is not accepted.",
-      sources: [{ id: "A04", title: "Payment methods for your Tallyfox subscription" }],
+      quotes: [
+        {
+          quote: "PayPal is not accepted.",
+          sources: [{ id: "A04", title: "Payment methods for your Tallyfox subscription" }],
+        },
+      ],
     });
     expect(reply.feedback).toEqual({ question: "Did this solve it?", given: null });
     expect(reply.followUp).toBeUndefined();
   });
 
   it("falls back to the article id if a title is unknown", () => {
-    const reply = replyFor({ ...answered, cited_ids: ["A04", "A99"] }, TITLES);
-    expect(reply.evidence?.sources[1]).toEqual({ id: "A99", title: "A99" });
+    const quotes = [...answered.quotes!, { article_id: "A99", quote: "Another." }];
+    const reply = replyFor({ ...answered, cited_ids: ["A04", "A99"], quotes }, TITLES);
+    expect(reply.evidence?.quotes[1].sources).toEqual([{ id: "A99", title: "A99" }]);
   });
 
   it("after Yes: 'Great, glad that helped.'", () => {
@@ -117,7 +122,7 @@ describe("answered", () => {
     const [event] = setFeedback([answered], "e1", "no");
     const reply = replyFor(event, TITLES);
     expect(reply.text).toBe("No, PayPal is not accepted.");
-    expect(reply.evidence?.quote).toBe("PayPal is not accepted.");
+    expect(reply.evidence?.quotes.map((x) => x.quote)).toEqual(["PayPal is not accepted."]);
     expect(reply.feedback?.given).toBe("no");
     expect(reply.followUp?.text).toBe(AFTER_NO);
   });

@@ -17,7 +17,8 @@ import {
   type V2Totals,
 } from "./eval-score";
 import { checksText, v3Totals, type V3GroupTotals } from "./eval-v3";
-import { nearMiss, specialCharacters, visible, type NearMissLabel } from "./near-miss";
+import { quoteNearMiss, specialCharacters, visible, type NearMissLabel } from "./near-miss";
+import { quoteListProblems, type Quote } from "./quote";
 import { needsAi } from "./smalltalk";
 
 // Builds the eval report (Markdown and JSON) from a finished or stopped run.
@@ -114,7 +115,8 @@ export type ReportRow = {
   reason: string | null;
   cited_ids: string[];
   answer: string | null;
-  quote: string | null;
+  /** Empty unless answered. Reports written before Step 84a have a single "quote" instead. */
+  quotes: Quote[];
   verdict: Verdict;
   leak: boolean;
   aiCalls: number;
@@ -141,12 +143,9 @@ export type ReportRow = {
   article_ids?: string[];
 };
 
-/** One failed source or quote check, with plain-code near-miss facts. */
-export type CheckFailureRow = {
-  id: string;
-  reason: CheckFailure["reason"];
-  cited_ids: string[];
-  given_ids: string[];
+/** One quote of a failed check, with plain-code near-miss facts. */
+export type QuoteFacts = {
+  article_id: string;
   /** The AI's quote exactly as sent. */
   quote: string;
   /** The same, with line breaks and invisible spaces spelled out. */
@@ -156,6 +155,17 @@ export type CheckFailureRow = {
   closest: { article_id: string; sentence: string; sentence_visible: string; special_characters: string[] }[];
   /** Only for "not in the article". */
   shared_words?: { shared: number; of: number };
+};
+
+/** One failed source or quote check. */
+export type CheckFailureRow = {
+  id: string;
+  reason: CheckFailure["reason"];
+  cited_ids: string[];
+  given_ids: string[];
+  /** What is wrong with the list of quotes itself, e.g. "no quote for A07". */
+  problems: string[];
+  quotes: QuoteFacts[];
 };
 
 export type Usage = {
@@ -273,7 +283,7 @@ export function buildReport(
       reason: r?.outcome === "handover" ? r.reason : null,
       cited_ids: r?.outcome === "answered" ? r.cited_ids : [],
       answer: r?.outcome === "answered" ? r.answer : null,
-      quote: r?.outcome === "answered" ? r.quote : null,
+      quotes: r?.outcome === "answered" ? r.quotes : [],
       verdict: verdict(c, r, run?.sent, run?.historySent),
       leak: leaks(r, prompt),
       aiCalls: run?.calls.length ?? 0,
@@ -299,27 +309,34 @@ export function buildReport(
   const promptTokens = sum((c) => c.promptTokens);
   const completionTokens = sum((c) => c.completionTokens);
 
+  const quoteFacts = ({ article_id, quote }: Quote, citedIds: string[]): QuoteFacts => {
+    const miss = quoteNearMiss(quote, article_id, citedIds, articles);
+    return {
+      article_id,
+      quote,
+      quote_visible: visible(quote),
+      quote_special_characters: specialCharacters(quote),
+      label: miss.label,
+      closest: miss.closest.map(({ article_id: id, sentence }) => ({
+        article_id: id,
+        sentence,
+        sentence_visible: visible(sentence),
+        special_characters: specialCharacters(sentence),
+      })),
+      ...(miss.shared_words ? { shared_words: miss.shared_words } : {}),
+    };
+  };
   const checkFailures: CheckFailureRow[] = cases.flatMap((c) => {
     const failure = byId.get(c.id)?.checkFailure;
     if (!failure) return [];
-    const miss = nearMiss(failure.quote, failure.cited_ids, articles);
     return [
       {
         id: c.id,
         reason: failure.reason,
         cited_ids: failure.cited_ids,
         given_ids: failure.given_ids,
-        quote: failure.quote,
-        quote_visible: visible(failure.quote),
-        quote_special_characters: specialCharacters(failure.quote),
-        label: miss.label,
-        closest: miss.closest.map(({ article_id, sentence }) => ({
-          article_id,
-          sentence,
-          sentence_visible: visible(sentence),
-          special_characters: specialCharacters(sentence),
-        })),
-        ...(miss.shared_words ? { shared_words: miss.shared_words } : {}),
+        problems: quoteListProblems(failure.quotes, failure.cited_ids),
+        quotes: failure.quotes.map((q) => quoteFacts(q, failure.cited_ids)),
       },
     ];
   });
@@ -387,6 +404,10 @@ function notes(r: ReportRow): string {
     .join(", ");
 }
 
+/** One quote as it is; several with their article ids. */
+const quoteCell = (quotes: Quote[]) =>
+  quotes.length === 1 ? quotes[0].quote : quotes.map((q) => `[${q.article_id}] ${q.quote}`).join(" · ");
+
 /** The version 3 tables have one more column, "notes". */
 function caseTable(rows: ReportRow[], withNotes = false): string[] {
   const lines = [
@@ -404,7 +425,7 @@ function caseTable(rows: ReportRow[], withNotes = false): string[] {
       cell(r.reason),
       cell(r.cited_ids.join(", ")),
       cell(r.answer),
-      cell(r.quote),
+      cell(quoteCell(r.quotes)),
       verdictText,
       chinmay,
       cell(r.topic),
@@ -442,18 +463,32 @@ function checkFailureSection(rows: CheckFailureRow[]): string[] {
       "",
       `- Cited ids: ${r.cited_ids.length === 0 ? "none" : r.cited_ids.join(", ")}`,
       `- Given to the AI: ${r.given_ids.length === 0 ? "none" : r.given_ids.join(", ")}`,
-      `- Near miss: ${r.label}`,
-      `- AI's quote: ${literal(r.quote_visible)}`,
-      `- Special characters in the quote: ${charList(r.quote_special_characters)}`,
+      ...r.problems.map((problem) => `- Problem: ${problem}`),
     );
-    if (r.closest.length === 0) out.push("- Closest sentence: none");
-    for (const c of r.closest) {
-      const where = r.shared_words
-        ? `${c.article_id}, shares ${r.shared_words.shared} of ${r.shared_words.of} words`
-        : c.article_id;
-      out.push(`- Closest sentence (${where}): ${literal(c.sentence_visible)} · special characters: ${charList(c.special_characters)}`);
+    // A single quote for the one cited article needs no heading of its own.
+    const plain = r.quotes.length === 1 && r.problems.length === 0;
+    if (r.quotes.length === 0) out.push("- Quotes: none");
+    for (const q of r.quotes) {
+      if (!plain) out.push("", `Quote for ${q.article_id}:`, "");
+      out.push(...quoteLines(q));
     }
     out.push("");
+  }
+  return out;
+}
+
+function quoteLines(q: QuoteFacts): string[] {
+  const out = [
+    `- Near miss: ${q.label}`,
+    `- AI's quote: ${literal(q.quote_visible)}`,
+    `- Special characters in the quote: ${charList(q.quote_special_characters)}`,
+  ];
+  if (q.closest.length === 0) out.push("- Closest sentence: none");
+  for (const c of q.closest) {
+    const where = q.shared_words
+      ? `${c.article_id}, shares ${q.shared_words.shared} of ${q.shared_words.of} words`
+      : c.article_id;
+    out.push(`- Closest sentence (${where}): ${literal(c.sentence_visible)} · special characters: ${charList(c.special_characters)}`);
   }
   return out;
 }

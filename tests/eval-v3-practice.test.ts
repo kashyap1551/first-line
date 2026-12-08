@@ -14,6 +14,7 @@ import { articles } from "../lib/help-centre";
 import { PROMPT } from "../lib/prompt";
 import { PUBLISHED_REPORT, runName } from "../lib/published-report";
 import { parseEvalArgs, runCases } from "../scripts/eval-runner";
+import { aiReplyJson } from "./ai-reply";
 
 // Step 83b (8 Dec): the v3-practice label (never counted), the eval's record of the
 // quote retry and of the AI's "unanswered" text, and a hard limit on a run's AI
@@ -58,7 +59,7 @@ const allCases: EvalCase[] = JSON.parse(readFileSync(new URL("../evals/cases.jso
 const byId = (id: string) => allCases.find((c) => c.id === id)!;
 
 const reply = (fields: object) =>
-  JSON.stringify({
+  aiReplyJson({
     status: "answered",
     language: "en",
     answer: "An answer.",

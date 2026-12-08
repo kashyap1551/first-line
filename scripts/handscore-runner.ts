@@ -11,7 +11,9 @@ type Row = {
   id: string;
   outcome: string;
   answer: string | null;
-  quote: string | null;
+  /** One per cited article since Step 84a; older reports have a single "quote". */
+  quotes?: { article_id: string; quote: string }[];
+  quote?: string | null;
   cited_ids: string[];
 };
 type Report = { meta: { casesFile: string }; rows: Row[] };
@@ -50,7 +52,9 @@ function worksheet(name: string, report: Report, questions: Map<string, string>,
       "",
       `- Question: ${questions.get(row.id) ?? fail(`${row.id} is not in the report's cases file`)}`,
       `- Answer: ${row.answer ?? ""}`,
-      `- Quote: ${row.quote ?? ""}`,
+      ...(row.quotes
+        ? row.quotes.map((q) => `- Quote (${q.article_id}): ${q.quote}`)
+        : [`- Quote: ${row.quote ?? ""}`]),
       "",
     );
     for (const id of row.cited_ids) {

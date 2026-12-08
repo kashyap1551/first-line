@@ -94,7 +94,7 @@ const FAKE_REPLY = JSON.stringify({
   language: "en",
   answer: "Go to Settings → Billing → Cancel plan.",
   cited_ids: ["A06"],
-  quote: "your account moves to the\n“Free plan”.",
+  quotes: [{ article_id: "A06", quote: "your account moves to the\n“Free plan”." }],
   handover_summary: "",
   unanswered: "",
   topic: "none",

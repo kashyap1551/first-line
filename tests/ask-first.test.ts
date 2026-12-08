@@ -18,6 +18,7 @@ import { articles } from "../lib/help-centre";
 import { PROMPT } from "../lib/prompt";
 import { needsAi } from "../lib/smalltalk";
 import { inbox, teamReason } from "../lib/team-inbox";
+import { aiReplyJson } from "./ai-reply";
 
 // Step 83 (owner decision 8 Dec): ask before handing over. "Did you mean" for very
 // short messages (code only), one retry when the quote fails, and half answers.
@@ -31,7 +32,7 @@ const NONE_OF_THESE = "None of these: pass to the team";
 const REST =
   "I couldn't find an answer to the rest of your question in the help centre. Want me to pass it to the team?";
 const RETRY_LINE =
-  "Your quote did not pass the check. The quote must be one whole sentence, or two back-to-back sentences, copied exactly from one cited article.";
+  "Your quotes did not pass the check. Give exactly one quote for each cited article: one whole sentence, or two back-to-back sentences, copied exactly from that article.";
 const ASKED_NOTE = "You asked to pass this to the team, so this went to a person and won't be billed.";
 const REST_ASKED_NOTE = "You asked to pass the rest to the team, so this went to a person and won't be billed.";
 const PLAIN_YES_NOTE = "You clicked Yes, so this counts as resolved: the only thing FirstLine bills.";
@@ -50,7 +51,7 @@ const QUOTE =
 const BAD_QUOTE = "You keep your paid features";
 
 const aiJson = (changes: Record<string, unknown> = {}) =>
-  JSON.stringify({
+  aiReplyJson({
     status: "answered",
     language: "en",
     answer: "Go to Settings → Billing → Cancel plan.",
@@ -80,7 +81,7 @@ const plainAnswer = {
   outcome: "answered",
   answer: "Go to Settings → Billing → Cancel plan.",
   cited_ids: ["A06"],
-  quote: QUOTE,
+  quotes: [{ article_id: "A06", quote: QUOTE }],
 };
 
 const memoryStorage = (): StorageLike => {
@@ -296,7 +297,7 @@ describe("one retry when the quote fails the check", () => {
     const hook = vi.fn();
     await ask(QUESTION, fakeAi(BAD, aiJson({ quote: "Another wrong quote" })), { onCheckFailed: hook });
     expect(hook).toHaveBeenCalledTimes(1);
-    expect(hook.mock.calls[0][0]).toMatchObject({ reason: "quote_not_found", quote: "Another wrong quote" });
+    expect(hook.mock.calls[0][0]).toMatchObject({ reason: "quote_not_found", quotes: [{ article_id: "A06", quote: "Another wrong quote" }] });
   });
 
   it("a rescued quote is not reported as a failure", async () => {
@@ -415,7 +416,7 @@ describe("half answers in the browser", () => {
   it("shows the answer and quote, then the offer with its button, and 'Did this solve it?'", () => {
     const shown = replyFor(half, TITLES);
     expect(shown.text).toBe("Go to Settings → Billing → Cancel plan.");
-    expect(shown.evidence?.quote).toBe(QUOTE);
+    expect(shown.evidence?.quotes.map((x) => x.quote)).toEqual([QUOTE]);
     expect(shown.offer).toEqual({ text: REST, button: "Pass to the team" });
     expect(shown.feedback).toEqual({ question: "Did this solve it?", given: null });
   });

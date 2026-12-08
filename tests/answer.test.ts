@@ -12,6 +12,7 @@ import { AiInvalidOutputError, groqError } from "../lib/ai-errors";
 import { answerQuestion, type AnswerDeps, type CallAi } from "../lib/answer";
 import { articles } from "../lib/help-centre";
 import { PROMPT } from "../lib/prompt";
+import { aiReplyJson } from "./ai-reply";
 
 // Every AI here is a fake. Nothing in this file touches the network.
 
@@ -31,7 +32,7 @@ const QUOTE =
   "You keep your paid features until the end of the current billing period, and then your account moves to the Free plan.";
 
 const reply = (changes: Record<string, unknown> = {}) =>
-  JSON.stringify({
+  aiReplyJson({
     status: "answered",
     language: "en",
     answer: "Go to Settings → Billing → Cancel plan.",
@@ -71,11 +72,11 @@ const topicHandover = (topic: string, summary: string) => ({
   ...URGENT_EXTRA[topic],
 });
 
-const answered = (quote: string = QUOTE) => ({
+const answered = (quote: string = QUOTE, article_id = "A06") => ({
   outcome: "answered",
   answer: "Go to Settings → Billing → Cancel plan.",
-  cited_ids: ["A06"],
-  quote,
+  cited_ids: [article_id],
+  quotes: [{ article_id, quote }],
 });
 
 // Failed AI calls log a line; catch it so tests can check it and stay quiet.
@@ -280,13 +281,16 @@ describe("quote check", () => {
     },
   ])("$id: the real two-sentence quote from $cited is now answered", async ({ id, cited, quote }) => {
     const ai = fakeAi(reply({ cited_ids: [cited], quote }));
-    expect(await ask(question(id), ai)).toEqual({ ...answered(quote), cited_ids: [cited] });
+    expect(await ask(question(id), ai)).toEqual(answered(quote, cited));
     expect(ai).toHaveBeenCalledTimes(1);
   });
 
-  it("one sentence from each of two cited articles (A04 + A06) → quote_not_found", async () => {
-    const quote = `PayPal is not accepted. ${QUOTE}`;
-    const ai = fakeAi(reply({ cited_ids: ["A06", "A04"], quote }));
+  it("one sentence from each of two cited articles (A04 + A06) in one quote → quote_not_found", async () => {
+    const quotes = [
+      { article_id: "A06", quote: `PayPal is not accepted. ${QUOTE}` },
+      { article_id: "A04", quote: "PayPal is not accepted." },
+    ];
+    const ai = fakeAi(reply({ cited_ids: ["A06", "A04"], quotes }));
     expect(await ask(C06, ai)).toEqual(handover("quote_not_found", C06));
   });
 
@@ -294,10 +298,7 @@ describe("quote check", () => {
     "the whole short A04 sentence, cited A04, is answered: %s",
     async (quote) => {
       const ai = fakeAi(reply({ cited_ids: ["A04"], quote }));
-      expect(await ask(C06, ai)).toEqual({
-        ...answered(quote),
-        cited_ids: ["A04"],
-      });
+      expect(await ask(C06, ai)).toEqual(answered(quote, "A04"));
       expect(ai).toHaveBeenCalledTimes(1);
     },
   );
@@ -407,7 +408,7 @@ describe("reply re-check for hard-rule words (rule_in_reply)", () => {
       outcome: "answered",
       answer: "No, PayPal is not accepted.",
       cited_ids: ["A04"],
-      quote: "PayPal is not accepted.",
+      quotes: [{ article_id: "A04", quote: "PayPal is not accepted." }],
     });
     expect(ai).toHaveBeenCalledTimes(1);
   });
@@ -523,7 +524,7 @@ describe("topic check (ai_topic)", () => {
     expect(Object.keys(result).sort()).toEqual(["outcome", "reason", "summary"]);
     expect(JSON.stringify(result)).not.toContain("privacy_request");
     const good = await ask(C06, fakeAi());
-    expect(Object.keys(good).sort()).toEqual(["answer", "cited_ids", "outcome", "quote"]);
+    expect(Object.keys(good).sort()).toEqual(["answer", "cited_ids", "outcome", "quotes"]);
   });
 
   it("the hard-rule words still come first: C29 → billing_dispute, 0 AI calls", async () => {
@@ -670,12 +671,12 @@ describe("check-failure hook (eval only)", () => {
   // An A06 sentence with curly quotes added, a line break and a piece of the next: fails the quote check.
   const ODD_QUOTE = "Go to Settings → Billing → “Cancel plan”.\nYou keep your paid features";
 
-  it("quote_not_found: result unchanged, the hook gets the cited ids, the quote exactly as sent and the given ids", async () => {
+  it("quote_not_found: result unchanged, the hook gets the cited ids, the quotes exactly as sent and the given ids", async () => {
     const hook = vi.fn();
     const result = await askWithHook(C06, fakeAi(reply({ quote: ODD_QUOTE })), hook);
     expect(result).toEqual(handover("quote_not_found", C06));
     expect(hook.mock.calls).toEqual([
-      [{ reason: "quote_not_found", cited_ids: ["A06"], quote: ODD_QUOTE, given_ids: ["A06", "A04", "A05", "A09", "A11"] }],
+      [{ reason: "quote_not_found", cited_ids: ["A06"], quotes: [{ article_id: "A06", quote: ODD_QUOTE }], given_ids: ["A06", "A04", "A05", "A09", "A11"] }],
     ]);
   });
 
@@ -684,10 +685,11 @@ describe("check-failure hook (eval only)", () => {
     { cited_ids: [] },
   ])("no_valid_source with cited ids $cited_ids: result unchanged, the hook is told", async ({ cited_ids }) => {
     const hook = vi.fn();
-    const result = await askWithHook(C06, fakeAi(reply({ cited_ids })), hook);
+    const quotes = [{ article_id: "A06", quote: QUOTE }];
+    const result = await askWithHook(C06, fakeAi(reply({ cited_ids, quotes })), hook);
     expect(result).toEqual(handover("no_valid_source", C06));
     expect(hook.mock.calls).toEqual([
-      [{ reason: "no_valid_source", cited_ids, quote: QUOTE, given_ids: ["A06", "A04", "A05", "A09", "A11"] }],
+      [{ reason: "no_valid_source", cited_ids, quotes, given_ids: ["A06", "A04", "A05", "A09", "A11"] }],
     ]);
   });
 

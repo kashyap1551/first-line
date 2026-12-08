@@ -16,7 +16,7 @@ export type Answered = {
   outcome: "answered";
   answer: string;
   cited_ids: string[];
-  quote: string;
+  quotes: { article_id: string; quote: string }[];
   offer_person?: true;
   unanswered?: string;
 };
@@ -28,7 +28,7 @@ export const A04_REPLY: Answered = {
   outcome: "answered",
   answer: "No, PayPal is not accepted. You can pay by card or SEPA direct debit.",
   cited_ids: ["A04"],
-  quote: A04_QUOTE,
+  quotes: [{ article_id: "A04", quote: A04_QUOTE }],
 };
 /** A06 "Cancel your subscription". */
 export const A06_QUOTE = "Go to Settings → Billing → Cancel plan.";
@@ -36,7 +36,7 @@ export const A06_REPLY: Answered = {
   outcome: "answered",
   answer: "Go to Settings → Billing → Cancel plan. You keep your paid features until the end of the billing period.",
   cited_ids: ["A06"],
-  quote: A06_QUOTE,
+  quotes: [{ article_id: "A06", quote: A06_QUOTE }],
 };
 
 /** The other replies the real API can send (lib/answer.ts AnswerResult), for intercepting. */

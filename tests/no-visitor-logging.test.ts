@@ -4,6 +4,7 @@ import { POST } from "../app/api/answer/route";
 import { cookieValue } from "../lib/access";
 import { AiHttpError, AiInvalidOutputError } from "../lib/ai-errors";
 import { callGroq } from "../lib/groq";
+import { aiReplyJson } from "./ai-reply";
 
 // Step 51 (1 Dec), CLAUDE.md rule: never log what a visitor types (the question
 // or any part of the request body), on any path, including errors. The privacy
@@ -25,7 +26,7 @@ const PAYPAL = `${MARKER} do you accept PayPal`;
 const REFUND = `${MARKER} I want a refund`;
 
 const aiReply = (fields: object) =>
-  JSON.stringify({
+  aiReplyJson({
     status: "answered",
     language: "en",
     answer: "No, PayPal is not accepted. You can pay by card or SEPA direct debit.",

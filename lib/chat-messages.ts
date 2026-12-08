@@ -147,10 +147,10 @@ export type BotReply = {
   passButton?: string;
   /** A half answer: the offer after the quote, with its button until it is taken. */
   offer?: { text: string; button?: string };
+  /** Each quote with the title of its article (Step 84a). */
   evidence?: {
     label: string;
-    quote: string;
-    sources: { id: string; title: string }[];
+    quotes: { quote: string; sources: { id: string; title: string }[] }[];
   };
   feedback?: { question: string; given: Feedback };
   /** A further bot message. `typed`: what the customer wrote just before it. */
@@ -172,15 +172,15 @@ export function replyFor(
     (event.outcome === "answered" || event.reason === "customer_said_no" || passedOn);
 
   if (wasAnswered) {
+    const source = (id: string) => ({ id, title: titles[id] ?? id });
     const reply: BotReply = {
       text: event.answer ?? "",
       evidence: {
         label: WORDING.fromHelpCentre,
-        quote: event.quote ?? "",
-        sources: (event.cited_ids ?? []).map((id) => ({
-          id,
-          title: titles[id] ?? id,
-        })),
+        // A record saved before Step 84a has one quote for all its cited articles.
+        quotes: event.quotes
+          ? event.quotes.map((q) => ({ quote: q.quote, sources: [source(q.article_id)] }))
+          : [{ quote: event.quote ?? "", sources: (event.cited_ids ?? []).map(source) }],
       },
       feedback: { question: WORDING.askFeedback, given: event.feedback },
       // Passed on, it is never billed, so only the "won't be billed" note stays (Step 83b).

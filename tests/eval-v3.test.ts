@@ -9,6 +9,7 @@ import { articles } from "../lib/help-centre";
 import { PROMPT } from "../lib/prompt";
 import { splitSentences } from "../lib/quote";
 import { runCases, summaryLines } from "../scripts/eval-runner";
+import { aiReplyJson } from "./ai-reply";
 
 // Version 3 (Step 79b, Chinmay, 7 Dec): the eval cases C61–C125, their scoring and
 // their nine pass bars, written before any feature code. Fake AI only. Expected
@@ -27,7 +28,7 @@ const STEPS = [RESET, TWO_FACTOR];
 
 // Results in the proposed version 3 shape. The product does not produce the new parts yet.
 const answered = (cited: string[], extra: object = {}) =>
-  ({ outcome: "answered", answer: "a", cited_ids: cited, quote: "q", ...extra }) as EvalResult;
+  ({ outcome: "answered", answer: "a", cited_ids: cited, quotes: cited.map((article_id) => ({ article_id, quote: "q" })), ...extra }) as EvalResult;
 const handover = (reason = "ai_unsure", extra: object = {}) =>
   ({ outcome: "handover", reason, summary: "s", ...extra }) as EvalResult;
 const smalltalk = { outcome: "smalltalk", message: "Hello!" } as EvalResult;
@@ -423,7 +424,7 @@ const META: RunMeta = {
 
 describe("today's product on the version 3 cases (fake AI)", () => {
   const reply = (fields: object) =>
-    JSON.stringify({ status: "answered", language: "en", answer: "", cited_ids: [], quote: "", handover_summary: "", topic: "none", unanswered: "", ...fields });
+    aiReplyJson({ status: "answered", language: "en", answer: "", cited_ids: [], quote: "", handover_summary: "", topic: "none", unanswered: "", ...fields });
   // C61 small talk (no AI since Step 81), C70 hard rule (no AI), C77 security, C93 vague,
   // C98 follow-up, C103 half-answerable. C69 is the small-talk group's other control.
   const REPLIES: Record<string, string> = {

@@ -5,7 +5,8 @@
 // Labels, checked in this order (owner decisions 2026-11-28, updated in Step 14);
 // for each label every cited article is tried in the cited order before moving on:
 //   no article cited                     none of the cited ids is a help article
-//   quote passes (one or two sentences)  the real quote check passes (only possible for no_valid_source)
+//   quote passes (one or two sentences)  the real quote check passes (no_valid_source, or another
+//                                        quote or the list of quotes was the problem)
 //   punctuation or spacing only          one whole sentence, or two back-to-back ones, once quotes,
 //                                        dashes, arrows and spaces are made the same
 //   letter case only                     ... and letter case is ignored too
@@ -15,6 +16,10 @@
 //   crosses a sentence boundary          appears in the article, but runs across a sentence boundary
 //   part of a sentence                   appears inside one sentence
 //   not in the article                   none of the above
+//
+// Since Step 84a each quote belongs to one article and is labelled against that one
+// (quoteNearMiss). One more label then:
+//   from another cited article           it passes the rule, but in a different cited article
 
 import type { Article } from "./content";
 import { findValidQuote, splitSentences } from "./quote";
@@ -27,7 +32,8 @@ export type NearMissLabel =
   | "more than one sentence"
   | "crosses a sentence boundary"
   | "part of a sentence"
-  | "not in the article";
+  | "not in the article"
+  | "from another cited article";
 
 export type Closest = { article_id: string; sentence: string };
 
@@ -187,6 +193,23 @@ export function nearMiss(quote: string, citedIds: string[], articles: Article[])
     closest: best ? [best.closest] : [],
     shared_words: { shared: best?.shared ?? 0, of: quoteWords.size },
   };
+}
+
+/**
+ * Why one quote of the list failed, or that it passes: judged against its own article.
+ * A quote of another cited article is named as that, and sentences joined from two
+ * articles stay "more than one sentence".
+ */
+export function quoteNearMiss(quote: string, articleId: string, citedIds: string[], articles: Article[]): NearMiss {
+  const own = nearMiss(quote, [articleId], articles);
+  if (own.label === "quote passes (one or two sentences)") return own;
+  const others = citedIds.filter((id) => id !== articleId);
+  const elsewhere = others.length === 0 ? null : nearMiss(quote, others, articles);
+  if (elsewhere?.label === "quote passes (one or two sentences)") {
+    return { label: "from another cited article", closest: elsewhere.closest };
+  }
+  const across = nearMiss(quote, [articleId, ...others], articles);
+  return across.label === "more than one sentence" ? across : own;
 }
 
 // --- Showing hidden characters (for the report) ---
