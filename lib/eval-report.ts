@@ -62,6 +62,15 @@ export const COUNTED_LABELS: readonly string[] = COUNTED_BY_VERSION.flat();
 /** Held-out runs: cases file and report folder must be outside the repo. */
 export const HELDOUT_LABELS: readonly string[] = ["heldout", "v2-heldout", "v3-heldout"];
 
+/** A reply Groq refused as badly formed (Step 86c). The reply itself is never kept. */
+export type Refusal = {
+  code: string;
+  /** Groq's error message, cut to 300 characters. */
+  message: string | null;
+  /** Two facts about the refused reply; null when Groq did not send it back. */
+  output: { characters: number; endsInsideJson: boolean } | null;
+};
+
 /** What the fetch wrapper records about one AI call. Never headers, never the key. */
 export type CallFacts = {
   httpStatus: number;
@@ -72,6 +81,7 @@ export type CallFacts = {
   cachedTokens?: number;
   completionTokens?: number;
   reasoningTokens?: number;
+  refusal?: Refusal;
 };
 
 export type CaseRun = {
@@ -201,6 +211,8 @@ export type Usage = {
   totalTokens: number;
   /** Every call that replied, in run order; "call" numbers a case's calls. Missing before Step 85. */
   calls?: { id: string; call: number; promptTokens: number; cachedTokens: number; completionTokens: number }[];
+  /** Calls whose reply Groq refused (Step 86c). Left out when there were none. */
+  refusals?: ({ id: string; call: number } & Refusal)[];
   answeringSeconds: number;
   lengthHits: number;
   jsonValidateFailed: number;
@@ -371,6 +383,10 @@ export function buildReport(
     ];
   });
 
+  const refusals = runs.flatMap((r) =>
+    r.calls.flatMap((c, i) => (c.refusal ? [{ id: r.id, call: i + 1, ...c.refusal }] : [])),
+  );
+
   const allRun = cases.every((c) => byId.has(c.id));
   const anyNotScored = rows.some((r) => r.verdict === "not_scored");
 
@@ -405,6 +421,7 @@ export function buildReport(
       answeringSeconds: Number(runs.reduce((t, r) => t + r.seconds, 0).toFixed(2)),
       lengthHits: calls.filter((c) => c.finishReason === "length").length,
       jsonValidateFailed: calls.filter((c) => c.errorCode === "json_validate_failed").length,
+      ...(refusals.length > 0 ? { refusals } : {}),
       httpStatuses,
     },
   };
@@ -599,6 +616,25 @@ function v3Sections(report: EvalReport): string[] {
   return out;
 }
 
+/** One row per refused reply (Step 86c). */
+function refusalSection(usage: Usage): string[] {
+  const refusals = usage.refusals ?? [];
+  if (refusals.length === 0) return [];
+  return [
+    "## Replies Groq refused (eval only)",
+    "",
+    "The refused reply itself is never kept.",
+    "",
+    "| case | call | error code | Groq's message | refused reply returned | length in characters | stops inside the JSON |",
+    "|---|---|---|---|---|---|---|",
+    ...refusals.map((r) => {
+      const output = r.output ? ["yes", num(r.output.characters), yesNo(r.output.endsInsideJson)] : ["no", "–", "–"];
+      return `| ${[r.id, String(r.call), cell(r.code), cell(r.message), ...output].join(" | ")} |`;
+    }),
+    "",
+  ];
+}
+
 /** One row per call that replied, then the run total (Step 85). */
 function tokenTable(usage: Usage): string[] {
   const calls = usage.calls ?? [];
@@ -697,6 +733,7 @@ export function renderMarkdown(report: EvalReport): string {
 
   out.push(...retrySection(report.rows));
   out.push(...checkFailureSection(report.checkFailures));
+  out.push(...refusalSection(usage));
 
   const statuses = Object.entries(usage.httpStatuses)
     .map(([status, n]) => `${status} × ${n}`)
