@@ -19,9 +19,10 @@ const PICTURE =
 
 const HOW_IT_WORKS = [
   "- Plain code looks for hard-rule words first (a refund, security, lost two-factor access, a privacy request, a legal complaint, or asking for a person) and sends those questions straight to the team, with no AI.",
-  "- Plain code searches the help articles and picks the 3 most relevant.",
-  "- One AI call reads those 3 articles and may answer only from them, with a quote copied word for word.",
-  "- Code checks the quote against the article, and checks the AI's topic and wording against the hard rules again; anything that fails goes to a person.",
+  '- Plain code answers greetings and thanks itself, and asks "Did you mean" for a message of one or two words, with no AI.',
+  "- Plain code searches the help articles and picks the 5 most relevant.",
+  "- One AI call reads those 5 articles and the last 2 turns of the chat, and may answer only from the articles, with a quote copied word for word for each article it cites.",
+  "- Code checks each quote against its article, and checks the AI's topic and wording against the hard rules again. A failed quote, or a reply the AI service refuses, gets one more try; after that, anything that fails goes to a person.",
   "- The customer decides: only a click on Yes counts as resolved, and only that is billed.",
   "- The team inbox lists every handover with its reason, and the billing page shows the same month billed two ways: confirmed only, and with silent chats counted too.",
 ];
@@ -60,7 +61,7 @@ describe("the top of README.md", () => {
     ]);
   });
 
-  it("How it works: 6 short bullets, as written", () => {
+  it("How it works: 7 short bullets, as written (version 3 in Step 88: 5 articles, the memory, the second try)", () => {
     expect(under("## How it works")).toEqual(HOW_IT_WORKS);
   });
 
@@ -89,7 +90,7 @@ describe("the top of README.md", () => {
       "## Run it locally",
     ]);
     // The earlier opening paragraphs and the live-demo line are kept, under the line.
-    expect(lines.slice(rule)).toContain("**Live demo:** https://first-line-sand.vercel.app (invite-only; access code on request). The Impressum and Privacy pages open without the code.");
+    expect(lines.slice(rule)).toContain("**Live demo:** https://first-line-sand.vercel.app (invite-only; access code on request). The Impressum and Privacy pages open without the code. So does the access page, which shows three pictures of the demo: a question answered, the team inbox and the billing page.");
     expect(lines.slice(rule).some((line) => line.startsWith("FirstLine is a demo of an AI support agent."))).toBe(true);
   });
 

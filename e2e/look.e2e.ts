@@ -103,6 +103,9 @@ test.describe("after entering the code", () => {
       const context = await browser.newContext({ reducedMotion, ignoreHTTPSErrors: true });
       const page = await context.newPage();
       await enterCode(page, "/");
+      // Read the animations only once the hero card is on the page; before that the page can still
+      // be the gate, which has none (a race seen once on 9 Dec: an empty list in a fast run).
+      await expect(page.locator(".hero-receipt")).toBeAttached();
       const motion = await page.evaluate(() =>
         document
           .getAnimations()

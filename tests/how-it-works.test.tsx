@@ -18,7 +18,9 @@ import { HOW_IT_WORKS, howItWorksText } from "../lib/site-copy";
 // lines approved by Chinmay on 30 Nov; the re-check step and the "Added 3 Dec"
 // line approved by Chinmay on 3 Dec, Step 63; the version 2 lines (the topic
 // step, the two paragraphs under the table that replace the "Added 3 Dec" line,
-// and the quote limit) approved by Chinmay on 7 Dec, Step 78b).
+// and the quote limit) approved by Chinmay on 7 Dec, Step 78b; the version 3 lines (small talk, 5 articles, quotes, memory,
+// the second try, no dead ends, the placeholder and the limits and privacy lines they change)
+// approved as "Chinmay via reviewer, 9 Dec", Step 88).
 // "[the generated block, see 2]" marks where the measured block goes.
 const APPROVED = `How FirstLine works
 
@@ -27,12 +29,14 @@ FirstLine is a demo of an AI support agent. Tallyfox, its help centre and every 
 
 What happens to a question
 1. Hard rules first (no AI). Questions that mention a refund, a billing dispute, security, lost two-factor access, a privacy request or a legal complaint, or that ask for a person, go straight to the team. The check looks for words, so the same request in other words reaches the AI.
-2. Search. Plain code picks the 3 most relevant help articles.
-3. One AI call. The AI may answer only from those 3 articles, and must copy its evidence word for word.
-4. Code checks the topic. The AI also says whether the question is about one of the hard-rule topics, even when it avoids the hard-rule words. If it is, the question goes to a person.
-5. Code re-checks the reply. If the AI's answer or quote uses a hard-rule word, the question goes to a person.
-6. Code checks the evidence. The quote must be one or two whole sentences of the cited article. If it isn't, the question goes to a person.
-7. The customer decides. "Did this solve it?" Yes is the only thing that counts as resolved.
+2. Small talk and short messages (no AI). Greetings and thanks get a short reply from code. A message of one or two words gets "Did you mean" or "say a bit more", unless it follows an answer; the reply always offers a person.
+3. Search. Plain code picks the 5 most relevant help articles. If the question has two parts, each part gets a place, and the previous question counts too, so a follow-up can still find its article.
+4. One AI call. The AI may answer only from those 5 articles, and must copy its evidence word for word, one quote for each article it cites. It also sees the last 2 turns of the chat, to understand a follow-up. If the articles cover only part of the question, it answers that part and says what is left.
+5. Code checks the topic. The AI also says whether the question is about one of the hard-rule topics, even when it avoids the hard-rule words. If it is, the question goes to a person.
+6. Code re-checks the reply. If the AI's answer or quote uses a hard-rule word, the question goes to a person.
+7. Code checks the evidence. Each quote must be one or two whole sentences of its own article. If one isn't, or the AI service refuses the reply, the AI gets one more try for that question, never more. So a question can go to the AI twice. If the second try fails too, the question goes to a person.
+8. No dead ends. If the AI is busy, slow, unreachable or switched off, the question goes to the team. If a question is off-topic, or only half answered, the customer is offered a person. None of these is billed.
+9. The customer decides. "Did this solve it?" Yes is the only thing that counts as resolved.
 
 What gets billed
 Only questions the customer marked as solved. A customer who goes quiet is shown as "unverified" and never billed. The billing page shows the same month under both rules side by side: confirmed only (FirstLine) and "silence counts too" (the rule Intercom's Fin uses).
@@ -40,19 +44,21 @@ Only questions the customer marked as solved. A customer who goes quiet is shown
 How it's measured
 [the generated block, see 2]
 The table shows the weaker of version 2's two counted runs. Counted run 2 missed one bar: 23 of 27 answer cases were answered, and the bar is at least 24. Counted run 1 passed all 7 bars (24 of 27). The misses were two known search misses and quotes that were too long, which hit different questions in each run. Version 2 went live anyway because it hands over requests that avoid the hard-rule words: 6 of 6 in both runs.
+The steps above are version 3's. Version 3's counted runs: to come.
 No held-out run was made on version 2. One is planned for version 3.
 The expected results were written by hand before testing. They are never changed to make the code pass.
 
 Known limits
 - English only. Other languages go to a person.
-- Keyword search misses different wording ("dollars" vs "USD") and long questions. These end up as handovers, not wrong answers.
-- The AI sometimes quotes more than the rule allows (three sentences, or two that aren't next to each other). The question then goes to a person. This is why counted run 2 missed a bar.
+- Keyword search still misses some different wording ("branding" where the article says "logo") and long questions. These end up as handovers, not wrong answers.
+- The AI sometimes quotes more than the rule allows (three sentences, or two that aren't next to each other). In version 2 the question then went to a person, which is why counted run 2 missed a bar. Version 3 asks once more first.
+- A question can go to the AI twice, so a slow answer can take up to about 30 seconds.
 - The two-sentence quote rule was chosen after seeing test failures. It is still not checked on unseen questions.
 - The AI doesn't give exactly the same reply every time, so scores can vary between runs.
 
 Privacy
 - Don't type personal information. This is a demo.
-- Your question is sent to Groq (the AI provider) to write the answer. Zero Data Retention is switched on for this project. Groq may process requests outside the EU, and any data it keeps is stored in the US.
+- Your question, together with the last 2 turns of the same chat (each cut to 300 characters), is sent to Groq (the AI provider) to write the answer. Zero Data Retention is switched on for this project. Groq may process requests outside the EU, and any data it keeps is stored in the US.
 - Nothing is stored on our server. Your chat, the team inbox and the bill live only in your browser, until you click "Clear demo data".
 - If an AI call fails, the server logs only the error type and status code, never your question.
 - The site is hosted on Vercel, which may keep standard access logs.

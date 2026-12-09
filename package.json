@@ -12,6 +12,7 @@
     "check": "npm test && npm run lint && npm run typecheck && npm run build",
     "scan": "node scripts/scan.mjs",
     "check:launch": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-launch.mjs",
+    "check:merge": "node scripts/check-merge.mjs",
     "e2e": "playwright test",
     "pictures": "playwright test -c playwright.pictures.config.ts",
     "handscore": "node -e \"import('vite').then(v => v.runnerImport('./scripts/handscore.ts', { configFile: false, logLevel: 'error' })).catch(e => { console.error(e.message); process.exit(1) })\" --",
