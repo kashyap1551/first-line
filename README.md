@@ -1,5 +1,34 @@
 # FirstLine
 
+An AI support agent that answers from your help articles, hands over when unsure, and bills only when a customer confirms it helped.
+
+[Live demo (invite-only)](https://first-line-sand.vercel.app) · [See it without a code](https://first-line-sand.vercel.app/access#preview)
+
+![The demo on a computer: a customer asks how to bill a client every month, FirstLine answers with the exact quote from the help article, and the customer's Yes is recorded](docs/pictures/preview-demo.jpg)
+
+Tallyfox and every question are invented.
+
+## How it works
+
+- Plain code looks for hard-rule words first (a refund, security, lost two-factor access, a privacy request, a legal complaint, or asking for a person) and sends those questions straight to the team, with no AI.
+- Plain code searches the help articles and picks the 3 most relevant.
+- One AI call reads those 3 articles and may answer only from them, with a quote copied word for word.
+- Code checks the quote against the article, and checks the AI's topic and wording against the hard rules again; anything that fails goes to a person.
+- The customer decides: only a click on Yes counts as resolved, and only that is billed.
+- The team inbox lists every handover with its reason, and the billing page shows the same month billed two ways: confirmed only, and with silent chats counted too.
+
+## What I'm proud of
+
+- **The AI has to show its proof.** Code checks every quote against its article, word for word. In the two counted runs of version 2 (6 and 7 Dec 2026) it refused 5 quotes (three sentences instead of one or two, sentences that were not next to each other, or reworded text), and each of those questions went to a person instead of showing the customer a bad quote.
+- **Wrong answers are the number I watch most.** 0 wrong answers on the 40 core questions in both counted runs of version 2. One bar was missed and is published as a miss: 23 of 27 answer questions answered in counted run 2, where the bar is 24.
+- **Questions that need a person get one.** Hard-rule questions (a refund, a hacked account, lost two-factor access) go to a person with no AI call: 6 of 6 in both counted runs. The same requests in other words are caught by the AI's topic label and code: 6 of 6 in both runs.
+
+## Built with
+
+Next.js, React, TypeScript and Tailwind; `openai/gpt-oss-120b` through Groq; hosted on Vercel; Playwright and vitest for the checks.
+
+---
+
 FirstLine is a demo of an AI support agent. It answers customers' questions from a company's help articles, hands the question to a person when it isn't sure, and charges the company only for questions the customer confirms were solved. The company in the demo, Tallyfox (an invoicing app for freelancers), is invented, and so are its 25 help articles and every test question.
 
 **Live demo:** https://first-line-sand.vercel.app (invite-only; access code on request). The Impressum and Privacy pages open without the code.

@@ -20,7 +20,7 @@ import { HOW_IT_WORKS, howItWorksText } from "../lib/site-copy";
 // step, the two paragraphs under the table that replace the "Added 3 Dec" line,
 // and the quote limit) approved by Chinmay on 7 Dec, Step 78b).
 // "[the generated block, see 2]" marks where the measured block goes.
-const APPROVED = `HOW FIRSTLINE WORKS
+const APPROVED = `How FirstLine works
 
 What this is
 FirstLine is a demo of an AI support agent. Tallyfox, its help centre and every question here are invented. Nothing is real except the code and the measurements.
@@ -113,7 +113,7 @@ describe("/how-it-works wording (approved 28 Nov, pinned word for word)", () => 
     const html = renderToStaticMarkup(<HowItWorksPage />);
     expect(html.match(/<ol[\s>]/g)).toHaveLength(1);
     expect(html.match(/<ul[\s>]/g)).toHaveLength(2);
-    expect(HOW_IT_WORKS.title).toBe("HOW FIRSTLINE WORKS");
+    expect(HOW_IT_WORKS.title).toBe("How FirstLine works");
   });
 });
 

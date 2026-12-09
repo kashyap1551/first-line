@@ -11,11 +11,11 @@ export const metadata: Metadata = {
 
 export default function TeamPage() {
   return (
-    <div className="flex min-h-screen flex-col bg-zinc-50 text-zinc-900">
+    <div className="flex min-h-screen flex-col bg-bg text-ink">
       <SiteNav current="/team" />
       <main className="mx-auto max-w-3xl px-4 py-8">
         <h1 className="text-2xl font-semibold">{INBOX.title}</h1>
-        <p className="mt-1 mb-6 text-sm text-zinc-600">{INBOX.subtitle}</p>
+        <p className="mt-1 mb-6 text-sm text-ink-2">{INBOX.subtitle}</p>
         <TeamInbox />
       </main>
       <SiteFooter />

@@ -13,6 +13,7 @@
     "scan": "node scripts/scan.mjs",
     "check:launch": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-launch.mjs",
     "e2e": "playwright test",
+    "pictures": "playwright test -c playwright.pictures.config.ts",
     "handscore": "node -e \"import('vite').then(v => v.runnerImport('./scripts/handscore.ts', { configFile: false, logLevel: 'error' })).catch(e => { console.error(e.message); process.exit(1) })\" --",
     "eval": "node --env-file=.env.local -e \"import('vite').then(v => v.runnerImport('./scripts/eval.ts', { configFile: false, logLevel: 'error' })).catch(e => { console.error(e.message); process.exit(1) })\" --"
   },

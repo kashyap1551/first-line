@@ -21,6 +21,8 @@ import {
   yesToOffer,
   type ChatEvent,
 } from "@/lib/chat-store";
+import { statusOf } from "@/lib/status-label";
+import { Status } from "../components/status";
 import { store, useEvents } from "../components/use-events";
 
 // The decisions and wording live in lib/ (tested). This file only draws them.
@@ -38,7 +40,7 @@ function openArticle(id: string) {
 
 function DemoNote({ children }: { children: string }) {
   return (
-    <p className="mt-2 text-xs text-zinc-500">
+    <p className="mt-2 text-xs text-ink-2">
       <span className="font-medium">{UI.demoNote}:</span> {children}
     </p>
   );
@@ -46,20 +48,20 @@ function DemoNote({ children }: { children: string }) {
 
 function Bubble({ from, children }: { from: "customer" | "bot"; children: React.ReactNode }) {
   return from === "customer" ? (
-    <div className="ml-8 self-end rounded-2xl rounded-br-sm bg-indigo-600 px-3 py-2 text-sm whitespace-pre-wrap text-white">
+    <div className="ml-8 self-end rounded-2xl rounded-br-sm border border-line bg-surface px-3 py-2 text-sm whitespace-pre-wrap text-ink">
       {children}
     </div>
   ) : (
-    <div className="mr-4 self-start rounded-2xl rounded-bl-sm border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900">
+    <div className="mr-4 self-start py-1 text-sm leading-6 text-ink">
       {children}
     </div>
   );
 }
 
-const QUOTE_BLOCK = "border-l-4 border-indigo-300 bg-indigo-50 px-3 py-2 text-zinc-800 italic";
+const QUOTE_BLOCK = "border-l-2 border-accent py-0.5 pl-3 text-ink-2";
 
 const CHOICE_BUTTON =
-  "rounded-full border border-zinc-300 px-3 py-1 text-left text-sm hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-indigo-600 disabled:cursor-not-allowed disabled:text-zinc-500 disabled:hover:bg-transparent";
+  "rounded-full border border-line px-3 py-1 text-left text-sm hover:bg-bg focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:text-ink-2 disabled:hover:bg-transparent";
 
 function PassButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
@@ -71,12 +73,15 @@ function PassButton({ label, onClick }: { label: string; onClick: () => void }) 
 
 function BotMessage({
   reply,
+  status,
   canPick,
   onFeedback,
   onPass,
   onPick,
 }: {
   reply: BotReply;
+  /** The dot and label: confirmed, unverified or handed to the team (Step 87). */
+  status: ReturnType<typeof statusOf>;
   /** A picked title is a new question: not while waiting or at the daily limit. */
   canPick: boolean;
   onFeedback: (feedback: "yes" | "no") => void;
@@ -97,6 +102,11 @@ function BotMessage({
   return (
     <>
       <Bubble from="bot">
+        {status && (
+          <p className="mb-1.5">
+            <Status kind={status.kind} label={status.label} />
+          </p>
+        )}
         <p className="whitespace-pre-wrap">{reply.text}</p>
         {reply.steps && (
           <ul className="mt-2 list-disc pl-5">
@@ -108,18 +118,19 @@ function BotMessage({
         {reply.after && <p className="mt-2">{reply.after}</p>}
         {reply.evidence && (
           <div className="mt-3">
-            <p className="text-xs font-semibold text-zinc-600">{reply.evidence.label}</p>
+            <p className="text-xs font-semibold text-ink-2">{reply.evidence.label}</p>
             {reply.evidence.quotes.map((item, i) => (
               <div key={i} className={i === 0 ? "mt-1" : "mt-2"}>
                 <blockquote className={QUOTE_BLOCK}>{item.quote}</blockquote>
                 {item.also && <blockquote className={`mt-1 ${QUOTE_BLOCK}`}>{item.also}</blockquote>}
                 <ul className="mt-1 text-xs">
                   {item.sources.map((s) => (
-                    <li key={s.id}>
+                    <li key={s.id} className="flex items-baseline gap-2">
+                      <span className="font-mono text-ink">{s.id}</span>
                       <a
                         href={`#${s.id}`}
                         onClick={() => openArticle(s.id)}
-                        className="text-indigo-700 underline underline-offset-2 hover:text-indigo-900"
+                        className="text-accent underline underline-offset-2 hover:text-ink"
                       >
                         {s.title}
                       </a>
@@ -164,7 +175,7 @@ function BotMessage({
                   type="button"
                   aria-label={UI.yesLabel}
                   onClick={() => onFeedback("yes")}
-                  className="rounded-full border border-zinc-300 px-3 py-1 text-sm hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-indigo-600"
+                  className="rounded-full border border-line px-3 py-1 text-sm hover:bg-bg focus-visible:outline-2 focus-visible:outline-accent"
                 >
                   {UI.yes}
                 </button>
@@ -172,13 +183,13 @@ function BotMessage({
                   type="button"
                   aria-label={UI.noLabel}
                   onClick={() => onFeedback("no")}
-                  className="rounded-full border border-zinc-300 px-3 py-1 text-sm hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-indigo-600"
+                  className="rounded-full border border-line px-3 py-1 text-sm hover:bg-bg focus-visible:outline-2 focus-visible:outline-accent"
                 >
                   {UI.no}
                 </button>
               </>
             ) : (
-              <span className="text-sm text-zinc-600">
+              <span className="text-sm text-ink-2">
                 {reply.feedback.given === "yes" ? UI.yes : UI.no}
               </span>
             )}
@@ -275,19 +286,19 @@ export function ChatWidget({
   return (
     <section
       aria-label={UI.header}
-      className="flex flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-50 shadow-lg lg:max-h-[calc(100vh-3rem)]"
+      className="flex flex-col overflow-hidden rounded-card border border-line bg-bg shadow-sm lg:max-h-[calc(100vh-3rem)] dark:shadow-none"
     >
-      <header className="flex items-start justify-between gap-3 bg-indigo-700 px-4 py-3 text-white">
+      <header className="flex items-start justify-between gap-3 border-b border-line bg-surface px-4 py-3">
         <div>
-          <h2 className="font-semibold">{UI.header}</h2>
-          <p className="text-xs text-indigo-100">{UI.notice}</p>
+          <h2 className="font-semibold text-ink">{UI.header}</h2>
+          <p className="text-xs text-ink-2">{UI.notice}</p>
         </div>
         <button
           type="button"
           aria-expanded={open}
           aria-controls={bodyId}
           onClick={() => setOpen((o) => !o)}
-          className="shrink-0 rounded px-2 py-1 text-xs text-indigo-100 underline underline-offset-2 hover:text-white focus-visible:outline-2 focus-visible:outline-white"
+          className="shrink-0 rounded px-2 py-1 text-xs text-ink-2 underline underline-offset-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
         >
           {open ? "Minimise" : "Open chat"}
         </button>
@@ -301,11 +312,11 @@ export function ChatWidget({
           aria-live="polite"
           // Reachable with Tab, so a keyboard user can scroll a long conversation (Step 42b).
           tabIndex={0}
-          className="flex min-h-48 flex-1 flex-col gap-3 overflow-y-auto p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 max-lg:max-h-[60vh]"
+          className="flex min-h-48 flex-1 flex-col gap-3 overflow-y-auto p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent max-lg:max-h-[60vh]"
         >
-          {!loaded && <p className="text-sm text-zinc-500">{UI.loading}</p>}
+          {!loaded && <p className="text-sm text-ink-2">{UI.loading}</p>}
           {loaded && list.length === 0 && !waiting && (
-            <p className="text-sm text-zinc-500">
+            <p className="text-sm text-ink-2">
               Ask anything about Tallyfox, for example &quot;Can I pay with PayPal?&quot;
             </p>
           )}
@@ -314,6 +325,7 @@ export function ChatWidget({
               <Bubble from="customer">{event.question}</Bubble>
               <BotMessage
                 reply={replyFor(event, titles, priceNotes)}
+                status={statusOf(event)}
                 canPick={canPick}
                 onPick={(title) => void submit(title, true)}
                 onFeedback={(fb) => store.save(setFeedback(store.load(), event.id, fb))}
@@ -324,7 +336,7 @@ export function ChatWidget({
           {pending !== null && (
             <div className="flex flex-col gap-3">
               <Bubble from="customer">{pending}</Bubble>
-              <p role="status" className="self-start text-sm text-zinc-500 italic">
+              <p role="status" className="self-start text-sm text-ink-2 italic">
                 {UI.waiting}
               </p>
             </div>
@@ -332,14 +344,14 @@ export function ChatWidget({
         </div>
 
         <form
-          className="border-t border-zinc-200 bg-white p-3"
+          className="border-t border-line bg-surface p-3"
           onSubmit={(e) => {
             e.preventDefault();
             void send();
           }}
         >
           {atCap && (
-            <div role="status" className="mb-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            <div role="status" className="mb-2 rounded-lg border border-line bg-bg px-3 py-2 text-sm text-ink">
               <p>{CAP_REACHED.text}</p>
               <DemoNote>{CAP_REACHED.note}</DemoNote>
             </div>
@@ -361,11 +373,11 @@ export function ChatWidget({
                 void send();
               }
             }}
-            className="w-full resize-none rounded-lg border border-zinc-300 px-3 py-2 text-sm text-zinc-900 focus:border-indigo-500 focus:outline-2 focus:outline-indigo-200 disabled:bg-zinc-100"
+            className="w-full resize-none rounded-lg border border-line bg-bg px-3 py-2 text-sm text-ink focus:border-accent focus:outline-2 focus:outline-accent disabled:opacity-60"
           />
           <div className="mt-2 flex items-center justify-between gap-2">
-            <p id={counterId} className="text-xs text-zinc-500">
-              <span className={text.length > 500 ? "font-semibold text-red-700" : ""}>
+            <p id={counterId} className="text-xs text-ink-2">
+              <span className={text.length > 500 ? "font-semibold text-danger" : ""}>
                 {charCount(text)}
               </span>
               {left !== null && <> · {questionsLeftText(left)}</>}
@@ -373,12 +385,12 @@ export function ChatWidget({
             <button
               type="submit"
               disabled={!sendable}
-              className="rounded-lg bg-indigo-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:cursor-not-allowed disabled:bg-zinc-300"
+              className="rounded-lg bg-accent px-4 py-1.5 text-sm font-semibold text-on-accent hover:bg-accent/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:bg-line"
             >
               {UI.send}
             </button>
           </div>
-          <div className="mt-2 text-xs text-zinc-500">
+          <div className="mt-2 text-xs text-ink-2">
             {confirmingClear ? (
               <span role="group" aria-label={UI.clear} className="flex items-center gap-2">
                 <span>{UI.confirmClear}</span>
@@ -389,14 +401,14 @@ export function ChatWidget({
                     store.clearAll();
                     setConfirmingClear(false);
                   }}
-                  className="underline underline-offset-2 hover:text-zinc-800"
+                  className="underline underline-offset-2 hover:text-ink"
                 >
                   {UI.yes}
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmingClear(false)}
-                  className="underline underline-offset-2 hover:text-zinc-800"
+                  className="underline underline-offset-2 hover:text-ink"
                 >
                   Cancel
                 </button>
@@ -405,7 +417,7 @@ export function ChatWidget({
               <button
                 type="button"
                 onClick={() => setConfirmingClear(true)}
-                className="underline underline-offset-2 hover:text-zinc-800"
+                className="underline underline-offset-2 hover:text-ink"
               >
                 {UI.clear}
               </button>

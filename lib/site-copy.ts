@@ -27,7 +27,7 @@ export type CopySection = { heading: string; blocks: CopyBlock[] };
 
 /** The /how-it-works page, exactly as approved. */
 export const HOW_IT_WORKS: { title: string; sections: CopySection[]; credit: string } = {
-  title: "HOW FIRSTLINE WORKS",
+  title: "How FirstLine works",
   sections: [
     {
       heading: "What this is",
@@ -140,6 +140,35 @@ export const GATE = {
   button: "Enter",
   wrong: "That code didn't work. Check it and try again.",
   closed: "The demo is closed right now.",
+} as const;
+
+/**
+ * The access page's preview for people without the code (Step 87). All new words,
+ * approved as "Chinmay via reviewer, 9 Dec"; pinned in tests/preview.test.tsx.
+ * The pictures are taken by `npm run pictures` from the real pages, with replies
+ * recorded in a committed eval report (no AI call).
+ */
+export const PREVIEW = {
+  heading: "No code? Here is what it does",
+  pictures: [
+    {
+      file: "preview-demo.jpg",
+      alt: "The demo: a customer asks how to bill a client every month, FirstLine answers with the exact quote from the help article, and the customer's Yes is recorded.",
+      caption: "The demo: a question answered, with its quote and the customer's Yes.",
+    },
+    {
+      file: "preview-team.jpg",
+      alt: "The team inbox: questions FirstLine handed to a person, each with the reason it was handed over and the customer's question.",
+      caption: "The team inbox: questions handed over, each with its reason.",
+    },
+    {
+      file: "preview-billing.jpg",
+      alt: "The billing page: the same month billed two ways side by side, confirmed answers only and with silent chats counted too.",
+      caption: "Billing: the same month billed two ways, side by side.",
+    },
+  ],
+  ask: "Ask for the code:",
+  email: "chinmay@chinmaykashyap.com",
 } as const;
 
 /** The /impressum page (final wording approved by Chinmay on 30 Nov, Step 38). No address, no email (owner decision d). */

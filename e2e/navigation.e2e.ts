@@ -12,7 +12,7 @@ const HEADINGS: Record<string, string> = {
   "/demo": "Tallyfox Help Centre",
   "/team": "Support team inbox",
   "/team/billing": "Billing: this month",
-  "/how-it-works": "HOW FIRSTLINE WORKS",
+  "/how-it-works": "How FirstLine works",
   "/impressum": "Impressum",
   "/privacy": "Privacy",
 };

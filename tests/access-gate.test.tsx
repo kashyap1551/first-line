@@ -49,9 +49,13 @@ const OPEN_PAGES = ["/impressum", "/privacy", "/access", "/access/enter"];
 const decode = (s: string) =>
   s.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
 
-/** The visible text of <main>, one line per heading, paragraph, label or button. */
+/**
+ * The visible text of <main>, one line per heading, paragraph, label or button.
+ * Step 87: the page now also has the preview section ("No code? Here is what it does")
+ * under the code box; it is tested in tests/preview.test.tsx, so this stops where it starts.
+ */
 function mainLines(html: string): string[] {
-  const main = /<main[\s\S]*?<\/main>/.exec(html)?.[0] ?? "";
+  const main = (/<main[\s\S]*?<\/main>/.exec(html)?.[0] ?? "").split('<section id="preview"')[0];
   return decode(main.replace(/<(h1|p|label|button)(?=[\s>])/g, "\n<$1").replace(/<[^>]+>/g, ""))
     .split("\n")
     .map((line) => line.replace(/\s+/g, " ").trim())
