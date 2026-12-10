@@ -4,7 +4,7 @@ export type SearchResult = { id: string; score: number };
 
 const TITLE_WEIGHT = 2;
 const BODY_WEIGHT = 1;
-const TOP_N = 3;
+const TOP_N = 5; // 3 until Step 82
 // Words this long also match each other if they start with the same letters,
 // so "remind" finds "reminder" and "integrate" finds "integration".
 const SHARED_START = 6;
@@ -42,6 +42,22 @@ export const SYNONYMS: Record<string, string> = {
   teammate: "member",
   application: "app",
   phone: "mobile",
+  // Step 82 (owner decision, 8 Dec). Added only for: a known miss in DECISIONS, the
+  // everyday names of the currencies A16 names, and general words for people on an
+  // account. Not words taken from the version 3 test questions.
+  backup: "export",
+  dollar: "usd",
+  pound: "gbp",
+  sterling: "gbp",
+  euro: "eur",
+  franc: "chf",
+  yen: "jpy",
+  colleague: "user",
+  employee: "user",
+  staff: "user",
+  accountant: "user",
+  bookkeeper: "user",
+  assistant: "user",
 };
 
 export function tokenize(text: string): string[] {
@@ -61,8 +77,8 @@ function sameWord(a: string, b: string): boolean {
   return a.slice(0, SHARED_START) === b.slice(0, SHARED_START);
 }
 
-/** The best-matching articles, highest score first. Articles scoring 0 are left out. */
-export function search(question: string, articles: Article[]): SearchResult[] {
+/** Every article scoring above 0, highest first, ties by id. */
+function rank(question: string, articles: Article[]): SearchResult[] {
   const words = [...new Set(tokenize(question))];
 
   return articles
@@ -79,6 +95,36 @@ export function search(question: string, articles: Article[]): SearchResult[] {
       return { id, score };
     })
     .filter((result) => result.score > 0)
-    .sort((a, b) => b.score - a.score || a.id.localeCompare(b.id))
-    .slice(0, TOP_N);
+    .sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
+}
+
+/**
+ * The parts of a question that asks more than one thing: split at " and " and ", ",
+ * and at "?" when there is more than one. Otherwise there are no parts.
+ */
+export function questionParts(question: string): string[] {
+  const severalQuestions = question.indexOf("?") !== question.lastIndexOf("?");
+  const separator = severalQuestions ? /\s+and\s+|,\s+|\?/i : /\s+and\s+|,\s+/i;
+  const parts = question
+    .split(separator)
+    .map((part) => part.trim())
+    .filter((part) => part !== "");
+  return parts.length > 1 ? parts : [];
+}
+
+/**
+ * The best-matching articles, at most TOP_N. In a question with parts, each part's
+ * best article has a guaranteed place (Step 82b) and comes first; the other places
+ * go by the whole question's ranking. `previous`, the chat's last question, counts
+ * as one more part (Step 84), also when its article shares no word with the new
+ * one. Scores are always for the new question, so if there are more guaranteed
+ * articles than places, the highest of them get in.
+ */
+export function search(question: string, articles: Article[], previous?: string): SearchResult[] {
+  const ranked = rank(question, articles);
+  const parts = [...questionParts(question), ...(previous === undefined ? [] : [previous])];
+  const best = new Set(parts.flatMap((part) => rank(part, articles).slice(0, 1)).map((r) => r.id));
+  const unranked = [...best].filter((id) => !ranked.some((r) => r.id === id)).map((id) => ({ id, score: 0 }));
+  const guaranteed = [...ranked.filter((r) => best.has(r.id)), ...unranked];
+  return [...guaranteed, ...ranked.filter((r) => !best.has(r.id))].slice(0, TOP_N);
 }

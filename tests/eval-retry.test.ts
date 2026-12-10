@@ -7,10 +7,11 @@ import type { EvalCase } from "../lib/eval-score";
 import { articles } from "../lib/help-centre";
 import { PROMPT } from "../lib/prompt";
 import { EVAL_MAX_RETRIES, EVAL_WAIT_MS, runCases, summaryLines } from "../scripts/eval-runner";
+import { aiReplyJson } from "./ai-reply";
 
 // Owner decision 4 Dec (Step 72b): in the eval only, an AI call that got no HTTP
 // reply at all (failure type "error", no status) is sent once more after the
-// normal 25 s wait. At most 2 such retries per run; a retry that again gets no
+// normal 30 s wait. At most 2 such retries per run; a retry that again gets no
 // reply, or a third call with no reply, stops the run. HTTP errors, timeouts and
 // invalid JSON are handled exactly as before. Fake AI only: no network, no key.
 
@@ -24,13 +25,14 @@ const FIXTURE = pick("C03", "C29", "C39", "C48");
 const [C03, , C39, C48] = FIXTURE.map((c) => c.question);
 
 const reply = (fields: object) =>
-  JSON.stringify({
+  aiReplyJson({
     status: "answered",
     language: "en",
     answer: "",
     cited_ids: [],
     quote: "",
     handover_summary: "",
+    unanswered: "",
     topic: "none",
     ...fields,
   });
@@ -130,9 +132,9 @@ async function run(ai: ReturnType<typeof plannedAi>, cases = FIXTURE) {
 const UND = "UND_ERR_CONNECT_TIMEOUT";
 
 describe("connection-failure retry in the eval (owner decision 4 Dec, Step 72b)", () => {
-  it("allows at most 2 retries per run, after the normal 25 s wait", () => {
+  it("allows at most 2 retries per run, after the normal 30 s wait", () => {
     expect(EVAL_MAX_RETRIES).toBe(2);
-    expect(EVAL_WAIT_MS).toBe(25_000);
+    expect(EVAL_WAIT_MS).toBe(30_000);
   });
 
   it("one connection failure, then success: the case is scored normally and the retry is recorded", async () => {
@@ -141,13 +143,13 @@ describe("connection-failure retry in the eval (owner decision 4 Dec, Step 72b)"
 
     expect(stop).toBeNull();
     expect(ai.seen).toEqual([C03, C03, C39, C48]); // C03 sent twice, then on as normal
-    // 25 s before C03, 25 s before its retry, then 25 s before C39 and C48 (C29 is a hard rule).
-    expect(sleep.mock.calls).toEqual([[25_000], [25_000], [25_000], [25_000]]);
+    // 30 s before C03, 30 s before its retry, then 30 s before C39 and C48 (C29 is a hard rule).
+    expect(sleep.mock.calls).toEqual([[30_000], [30_000], [30_000], [30_000]]);
     expect(runs[0].result).toEqual({
       outcome: "answered",
       answer: "No, PayPal is not accepted.",
       cited_ids: ["A04"],
-      quote: "PayPal is not accepted.",
+      quotes: [{ article_id: "A04", quote: "PayPal is not accepted." }],
     });
     expect(runs[0].sent).toBe(2);
 
@@ -178,8 +180,8 @@ describe("connection-failure retry in the eval (owner decision 4 Dec, Step 72b)"
       "  AI calls sent 4 (3 replied), timeouts 0, tokens 2,940, whole run 12.3 s",
       "  Retries after no reply: 1 (C03: UND_ERR_CONNECT_TIMEOUT)",
     ]);
-    expect(logs).toContain("[1/4] C03 no reply (UND_ERR_CONNECT_TIMEOUT): retry 1 of 2 after 25 s");
-    expect(logs[0]).toBe("[1/4] C03 no reply (UND_ERR_CONNECT_TIMEOUT): retry 1 of 2 after 25 s");
+    expect(logs).toContain("[1/4] C03 no reply (UND_ERR_CONNECT_TIMEOUT): retry 1 of 2 after 30 s");
+    expect(logs[0]).toBe("[1/4] C03 no reply (UND_ERR_CONNECT_TIMEOUT): retry 1 of 2 after 30 s");
     expect(logs[1]).toMatch(/^\[1\/4\] C03 answered A04 \(\d+\.\d s\)$/);
   });
 
@@ -263,11 +265,14 @@ describe("connection-failure retry in the eval (owner decision 4 Dec, Step 72b)"
     expect(report.usage.retries).toEqual([{ id: "C03", code: UND }]);
   });
 
-  it("a 400 json_validate_failed is not retried: scored as handover ai_invalid_output, as before", async () => {
-    const ai = plannedAi({ [C03]: [{ http: 400, invalidJson: true }] });
+  // Changed in Step 86d (owner decision 8 Dec): the answer step asks once more. It is
+  // still not a "no reply" retry.
+  it("a 400 json_validate_failed is not a no-reply retry: asked once more, then ai_invalid_output", async () => {
+    const refused = { http: 400, invalidJson: true };
+    const ai = plannedAi({ [C03]: [refused, refused] });
     const { stop, report } = await run(ai);
     expect(stop).toBeNull();
-    expect(ai.seen).toEqual([C03, C39, C48]);
+    expect(ai.seen).toEqual([C03, C03, C39, C48]);
     expect(report.rows[0].reason).toBe("ai_invalid_output");
     expect(report.usage.retries).toEqual([]);
   });

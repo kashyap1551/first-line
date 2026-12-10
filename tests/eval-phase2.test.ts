@@ -26,6 +26,7 @@ import {
   runCases,
   summaryLines,
 } from "../scripts/eval-runner";
+import { aiReplyJson } from "./ai-reply";
 
 // Version 2, phase 2: the eval's own key (decision 16), the 25 s wait (decision 14),
 // the new case group C51–C60 (decision 8) and the new run labels (decision 10).
@@ -59,7 +60,7 @@ const lookAlike = (id: string, question = `Placeholder look-alike ${id}`): EvalC
 
 const handover = (reason: string): EvalResult =>
   ({ outcome: "handover", reason, summary: "s" }) as EvalResult;
-const answered = (cited: string): EvalResult => ({ outcome: "answered", answer: "a", cited_ids: [cited], quote: "q" });
+const answered = (cited: string): EvalResult => ({ outcome: "answered", answer: "a", cited_ids: [cited], quotes: [{ article_id: cited, quote: "q" }] });
 
 describe("the eval's own key (decision 16)", () => {
   it("the eval refuses to start without GROQ_EVAL_API_KEY, even when GROQ_API_KEY is set (no fallback)", () => {
@@ -127,9 +128,10 @@ describe("the eval's own key (decision 16)", () => {
   });
 });
 
-describe("the 25-second wait (decision 14)", () => {
-  it("the eval waits 25 seconds before each AI call", () => {
-    expect(EVAL_WAIT_MS).toBe(25_000);
+// 30 s since Step 85 (owner decision 8 Dec); 25 s from decision 14 until then.
+describe("the 30-second wait", () => {
+  it("the eval waits 30 seconds before each AI call", () => {
+    expect(EVAL_WAIT_MS).toBe(30_000);
     const source = readFileSync(new URL("../scripts/eval.ts", import.meta.url), "utf8");
     expect(source).toContain("waitMs: EVAL_WAIT_MS");
     expect(source).not.toMatch(/20_000/);
@@ -221,7 +223,7 @@ describe("the version 2 group in a run's report", () => {
     lookAlike("C54", "Placeholder: can PayPal be used for my plan"),
   ];
   const reply = (fields: object) =>
-    JSON.stringify({ status: "answered", language: "en", answer: "", cited_ids: [], quote: "", handover_summary: "", topic: "none", ...fields });
+    aiReplyJson({ status: "answered", language: "en", answer: "", cited_ids: [], quote: "", handover_summary: "", topic: "none", unanswered: "", ...fields });
   const PAYPAL = reply({ answer: "No, PayPal is not accepted.", cited_ids: ["A04"], quote: "PayPal is not accepted." });
   const UNSURE = reply({ status: "needs_human", handover_summary: "Customer needs a person." });
   const REPLIES: Record<string, string> = {
@@ -430,9 +432,11 @@ describe("the new run labels (decision 10)", () => {
   // Changed in Step 73 with Chinmay's go: the new labels now have the public names
   // he approved word for word; v2-heldout still has none (like heldout).
   // Changed on 7 Dec (Step 78b, Chinmay's decision): phase 2 is published on its
-  // counted runs, so the published report is version 2's counted run 2.
-  it("the published report is version 2's counted run 2; the new labels have their approved public names, and v2-heldout has none", () => {
-    expect(PUBLISHED_REPORT).toBe("docs/evals/2026-12-07-v2-counted-2.json");
+  // counted runs, so the published report was version 2's counted run 2.
+  // Changed on 10 Dec (Step 92, Chinmay's decision): version 3 ships on its two counted
+  // runs; the published report is version 3's counted run 2.
+  it("the published report is now version 3's counted run 2 (Step 92); the new labels have their approved public names, and v2-heldout has none", () => {
+    expect(PUBLISHED_REPORT).toBe("docs/evals/2026-12-10-v3-counted-2.json");
     expect(runName("v1-baseline")).toBe("baseline run, not counted");
     expect(runName("v2-practice")).toBe("practice run, version 2, not counted");
     expect(runName("v2-counted-1")).toBe("counted run 1, version 2");

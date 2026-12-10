@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function ImpressumPage() {
   return (
-    <div className="flex min-h-screen flex-col bg-zinc-50 text-zinc-900">
+    <div className="flex min-h-screen flex-col bg-bg text-ink">
       <SiteNav />
       <main className="mx-auto w-full max-w-3xl px-4 py-8 leading-7">
         <h1 className="text-2xl font-semibold tracking-tight">{IMPRESSUM.title}</h1>

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } fr
 import { POST } from "../app/api/answer/route";
 import { cookieValue } from "../lib/access";
 import { callGroq } from "../lib/groq";
+import { aiReplyJson } from "./ai-reply";
 
 // The real /api/answer route with a fake AI (lib/groq is replaced), no network.
 // It proves that the eval-only check-failure details never reach the browser
@@ -14,20 +15,21 @@ const fakeGroq = vi.mocked(callGroq);
 const cases: { id: string; question: string }[] = JSON.parse(
   readFileSync(new URL("../evals/cases.json", import.meta.url), "utf8"),
 ).cases;
-// C06 "I want to stop my subscription": A06, A04, A05 are given to the AI (hand count in answer.test.ts).
+// C06 "I want to stop my subscription": A06, A04, A05, A09, A11 are given to the AI (hand count in answer.test.ts).
 const C06 = cases.find((c) => c.id === "C06")!.question;
 
 // A piece of an A06 sentence, with a line break and a curly quote: fails the quote check.
 const FRAGMENT = "your account moves to the\n“Free plan”.";
 
 const aiReply = (fields: object) =>
-  JSON.stringify({
+  aiReplyJson({
     status: "answered",
     language: "en",
     answer: "Go to Settings → Billing → Cancel plan.",
     cited_ids: ["A06"],
     quote: FRAGMENT,
     handover_summary: "",
+    unanswered: "",
     topic: "none",
     ...fields,
   });
@@ -67,11 +69,11 @@ describe("/api/answer never sends the check-failure details", () => {
   it("API: a quote failure sends only outcome, reason and summary", async () => {
     fakeGroq.mockResolvedValue(aiReply({}));
     const { status, text } = await post(C06);
-    expect(fakeGroq).toHaveBeenCalledTimes(1);
+    expect(fakeGroq).toHaveBeenCalledTimes(2); // one retry (Step 83)
     expect(status).toBe(200);
     expect(JSON.parse(text)).toEqual({ outcome: "handover", reason: "quote_not_found", summary: C06 });
     expect(Object.keys(JSON.parse(text)).sort()).toEqual(["outcome", "reason", "summary"]);
-    for (const hidden of ["Free plan", "cited_ids", "given_ids", "quote\"", "A06", "A04", "A05"]) {
+    for (const hidden of ["Free plan", "cited_ids", "given_ids", "quote\"", "quotes\"", "A06", "A04", "A05", "A09", "A11"]) {
       expect(text).not.toContain(hidden);
     }
   });
@@ -97,7 +99,7 @@ describe("/api/answer never sends the check-failure details", () => {
     for (const spy of infoLogs) expect(spy).not.toHaveBeenCalled();
   });
 
-  it("API: a good answer still sends the answer, cited ids and quote (unchanged)", async () => {
+  it("API: a good answer sends the answer, cited ids and the quote of each", async () => {
     const quote =
       "You keep your paid features until the end of the current billing period, and then your account moves to the Free plan.";
     fakeGroq.mockResolvedValue(aiReply({ quote }));
@@ -106,7 +108,7 @@ describe("/api/answer never sends the check-failure details", () => {
       outcome: "answered",
       answer: "Go to Settings → Billing → Cancel plan.",
       cited_ids: ["A06"],
-      quote,
+      quotes: [{ article_id: "A06", quote }],
     });
   });
 });
@@ -119,9 +121,7 @@ describe("/api/answer never sends the AI's topic", () => {
 
   it.each([
     "billing_dispute",
-    "security",
     "asked_for_human",
-    "account_recovery",
     "privacy_request",
     "legal_complaint",
   ])("API: a reply with topic %s sends only outcome, reason ai_topic and summary", async (topic) => {
@@ -134,10 +134,24 @@ describe("/api/answer never sends the AI's topic", () => {
     expect(text).not.toContain('"topic"');
   });
 
+  // Step 80: these two are urgent, so the browser gets that (and A21's steps), never the topic's name.
+  it.each([
+    ["security", ["outcome", "reason", "safety_steps", "summary", "urgent"]],
+    ["account_recovery", ["outcome", "reason", "summary", "urgent"]],
+  ])("API: a reply with topic %s adds urgent, and still never the topic", async (topic, keys) => {
+    fakeGroq.mockResolvedValue(aiReply({ topic, quote: GOOD_QUOTE, handover_summary: "Customer needs the team." }));
+    const { status, text } = await post(C06);
+    expect(status).toBe(200);
+    expect(JSON.parse(text)).toMatchObject({ outcome: "handover", reason: "ai_topic", urgent: true });
+    expect(Object.keys(JSON.parse(text)).sort()).toEqual(keys);
+    expect(text).not.toContain(topic);
+    expect(text).not.toContain('"topic"');
+  });
+
   it("API: a good answer (topic none) sends no topic field", async () => {
     fakeGroq.mockResolvedValue(aiReply({ quote: GOOD_QUOTE }));
     const { text } = await post(C06);
-    expect(Object.keys(JSON.parse(text)).sort()).toEqual(["answer", "cited_ids", "outcome", "quote"]);
+    expect(Object.keys(JSON.parse(text)).sort()).toEqual(["answer", "cited_ids", "outcome", "quotes"]);
     expect(text).not.toContain("topic");
     expect(text).not.toContain("none");
   });
@@ -166,5 +180,40 @@ describe("/api/answer on a timeout (Step 15: eval-only change)", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+// Step 83: a title picked from "Did you mean" is sent with from_title.
+describe("/api/answer and a picked title", () => {
+  const send = async (body: object) => {
+    const response = await POST(
+      new Request("http://localhost/api/answer", {
+        method: "POST",
+        headers: { "content-type": "application/json", cookie: `firstline_access=${cookieValue(INVENTED_CODE)}` },
+        body: JSON.stringify(body),
+      }),
+    );
+    return response.json();
+  };
+  const GOOD_NUMBERING = "Tallyfox numbers invoices automatically in order."; // A08
+
+  it("is a normal question: the AI is asked", async () => {
+    fakeGroq.mockResolvedValue(aiReply({ status: "needs_human" }));
+    expect(await send({ question: "Invoice numbering", from_title: true })).toMatchObject({ reason: "ai_unsure" });
+    expect(fakeGroq).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([{}, { from_title: "true" }, { from_title: false }])("without the mark (%j) it is Did you mean", async (extra) => {
+    expect(await send({ question: "Invoice numbering", ...extra })).toMatchObject({ outcome: "clarify" });
+    expect(fakeGroq).not.toHaveBeenCalled();
+  });
+
+  it("a half answer reaches the browser with the offer and the uncovered part", async () => {
+    fakeGroq.mockResolvedValue(aiReply({ cited_ids: ["A08"], quote: GOOD_NUMBERING, unanswered: "Something else." }));
+    expect(await send({ question: "Invoice numbering", from_title: true })).toMatchObject({
+      outcome: "answered",
+      offer_person: true,
+      unanswered: "Something else.",
+    });
   });
 });

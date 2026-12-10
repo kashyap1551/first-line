@@ -1,26 +1,130 @@
 @import "tailwindcss";
 
+/*
+  FirstLine's look (Step 87). A support desk that only charges for a confirmed yes.
+  Each colour has one meaning: the accent is "confirmed" (and primary buttons and
+  links), amber only means "unverified / not billed", indigo only means "handed to the
+  team". Light values here; the apps follow the visitor's light or dark setting; the
+  home and access pages are always dark (they sit inside a theme-dark wrapper).
+  Every text pair is at least 4.5 to 1 (tests/design-tokens.test.ts).
+*/
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --bg: #f7f9f8;
+  --surface: #ffffff;
+  --line: #dde5e2;
+  --ink: #0f1a17;
+  --ink-2: #52625d;
+  --accent: #047857;
+  --unverified: #b45309;
+  --handover: #4338ca;
+  /* Text on a filled accent button, and errors / "urgent": not in the reviewer's table. */
+  --on-accent: #ffffff;
+  --danger: #b91c1c;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --bg: #0b1311;
+    --surface: #121c19;
+    --line: #22302c;
+    --ink: #e9f1ee;
+    --ink-2: #9aaba5;
+    --accent: #34d399;
+    --unverified: #fbbf24;
+    --handover: #93a5f5;
+    --on-accent: #0b1311;
+    --danger: #f87171;
   }
 }
 
+.theme-dark {
+  --bg: #0b1311;
+  --surface: #121c19;
+  --line: #22302c;
+  --ink: #e9f1ee;
+  --ink-2: #9aaba5;
+  --accent: #34d399;
+  --unverified: #fbbf24;
+  --handover: #93a5f5;
+  --on-accent: #0b1311;
+  --danger: #f87171;
+  color-scheme: dark;
+}
+
+html:has(.theme-dark) {
+  background-color: #0b1311;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-accent: var(--accent);
+  --color-unverified: var(--unverified);
+  --color-handover: var(--handover);
+  --color-on-accent: var(--on-accent);
+  --color-danger: var(--danger);
+  --font-sans: var(--font-instrument-sans);
+  --font-mono: var(--font-geist-mono);
+  --radius-card: 10px;
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+
+/* Depth on the home and access pages: a soft green glow, a glass card, a fade. */
+.hero-glow {
+  background: radial-gradient(60% 55% at 72% 38%, color-mix(in srgb, var(--accent) 20%, transparent), transparent 72%);
+}
+
+.hero-fade {
+  background: linear-gradient(to bottom, transparent, var(--bg));
+}
+
+.glass {
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.06),
+    0 24px 60px -28px rgb(0 0 0 / 0.65);
+}
+
+/*
+  The one motion: when the home page loads, the Yes press and the receipt line appear
+  once (about 600 ms). Without this block (prefers-reduced-motion) nothing moves, and
+  the card shows its final state.
+*/
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes hero-yes {
+    from {
+      background-color: transparent;
+      color: var(--ink-2);
+      border-color: var(--line);
+    }
+  }
+
+  @keyframes hero-receipt {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
+
+  .hero-yes {
+    animation: hero-yes 600ms ease-out 1 both;
+    animation-delay: 500ms;
+  }
+
+  .hero-receipt {
+    animation: hero-receipt 600ms ease-out 1 both;
+    animation-delay: 800ms;
+  }
 }

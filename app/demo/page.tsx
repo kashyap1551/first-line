@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { articles } from "@/lib/help-centre";
-import { groupByCategory, titlesById } from "@/lib/help-page";
+import { groupByCategory, priceNotesById, titlesById } from "@/lib/help-page";
 import { SiteNav } from "../components/site-nav";
 import { SiteFooter } from "../components/site-footer";
 import { ChatWidget } from "./chat-widget";
@@ -12,12 +12,12 @@ export const metadata: Metadata = {
 
 export default function DemoPage() {
   return (
-    <div className="flex min-h-screen flex-col bg-zinc-50 text-zinc-900">
+    <div className="flex min-h-screen flex-col bg-bg text-ink">
       <SiteNav current="/demo" />
-      <header className="border-b border-zinc-200 bg-white">
+      <header className="border-b border-line bg-surface">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-4">
           <h1 className="text-xl font-semibold">Tallyfox Help Centre</h1>
-          <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-medium text-amber-900">
+          <span className="rounded-full border border-line bg-bg px-3 py-1 text-xs font-medium text-ink-2">
             Fictional company: demo for FirstLine
           </span>
         </div>
@@ -30,16 +30,16 @@ export default function DemoPage() {
               <h2 id={`cat-${group.category}`} className="mb-2 text-lg font-semibold">
                 {group.category}
               </h2>
-              <div className="divide-y divide-zinc-200 rounded-xl border border-zinc-200 bg-white">
+              <div className="divide-y divide-line rounded-card border border-line bg-surface shadow-sm dark:shadow-none">
                 {group.articles.map((article) => (
                   <details key={article.id} id={article.id} className="group scroll-mt-4">
-                    <summary className="cursor-pointer list-none px-4 py-3 font-medium hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-indigo-600">
-                      <span aria-hidden className="mr-2 inline-block text-zinc-400 transition-transform group-open:rotate-90">
+                    <summary className="cursor-pointer list-none px-4 py-3 font-medium hover:bg-bg focus-visible:outline-2 focus-visible:outline-accent">
+                      <span aria-hidden className="mr-2 inline-block text-ink-2 transition-transform group-open:rotate-90">
                         ›
                       </span>
                       {article.title}
                     </summary>
-                    <p className="px-4 pb-4 pl-9 text-sm leading-6 whitespace-pre-line text-zinc-700">
+                    <p className="px-4 pb-4 pl-9 text-sm leading-6 whitespace-pre-line text-ink-2">
                       {article.body}
                     </p>
                   </details>
@@ -50,7 +50,7 @@ export default function DemoPage() {
         </main>
 
         <aside className="order-first lg:sticky lg:top-6 lg:order-none lg:self-start">
-          <ChatWidget titles={titlesById(articles)} />
+          <ChatWidget titles={titlesById(articles)} priceNotes={priceNotesById(articles)} />
         </aside>
       </div>
       <SiteFooter />

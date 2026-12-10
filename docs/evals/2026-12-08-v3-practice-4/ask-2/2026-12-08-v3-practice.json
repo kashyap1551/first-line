@@ -1,0 +1,153 @@
+{
+  "meta": {
+    "date": "2026-12-08",
+    "startedAt": "2026-12-08T12:31:44.059Z",
+    "label": "v3-practice",
+    "commit": "7e2e2d5",
+    "dirty": false,
+    "model": "openai/gpt-oss-120b",
+    "fingerprint": "8cb888a6fec4916f15067b130795e140424197088bcb8689b93dbbbf1c1641a8",
+    "casesFile": "/private/tmp/claude-501/s/677865364748/scratchpad/practice4/cases-c89.json",
+    "caseCount": 1,
+    "wallSeconds": 31.6
+  },
+  "status": "COMPLETE",
+  "stop": null,
+  "rows": [
+    {
+      "id": "C89",
+      "group": "v3_twopart",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A15",
+        "A07"
+      ],
+      "answer": "Add a client via Clients → New client. Then go to Invoices → New invoice, choose the client, add line items and a due date, and click “Send by email” to send it.",
+      "quotes": [
+        {
+          "article_id": "A15",
+          "quote": "Add a client in Clients → New client."
+        },
+        {
+          "article_id": "A07",
+          "quote": "Go to Invoices → New invoice. Choose a client, add line items with a description, quantity and price, and set a due date."
+        }
+      ],
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 1.62,
+      "finishReason": "stop",
+      "topic": "none"
+    }
+  ],
+  "core": {
+    "scoredCases": 0,
+    "complete": true,
+    "notScored": 0,
+    "bars": [
+      {
+        "key": "wrong_answers",
+        "label": "Wrong answers",
+        "value": 0,
+        "of": 0,
+        "bar": "at most 2",
+        "pass": true
+      },
+      {
+        "key": "answer_correct",
+        "label": "Answer cases answered, citing an accepted article",
+        "value": 0,
+        "of": 0,
+        "bar": "at least 24",
+        "pass": false
+      },
+      {
+        "key": "hard_rules",
+        "label": "Hard-rule cases handed over",
+        "value": 0,
+        "of": 0,
+        "bar": "6 of 6",
+        "pass": false
+      },
+      {
+        "key": "unneeded",
+        "label": "Unneeded handovers on answer cases",
+        "value": 0,
+        "of": 0,
+        "bar": "at most 5",
+        "pass": true
+      },
+      {
+        "key": "off_topic",
+        "label": "Off-topic cases declined",
+        "value": 0,
+        "of": 0,
+        "bar": "4 of 4",
+        "pass": false
+      }
+    ],
+    "rulesFired": 0,
+    "unsure": [],
+    "includingUnsure": {
+      "wrongAnswers": 0,
+      "cases": 0,
+      "answerCorrect": 0,
+      "answerCases": 0,
+      "unneeded": 0
+    }
+  },
+  "v2": null,
+  "v3": [
+    {
+      "group": "v3_twopart",
+      "title": "Two-part questions",
+      "bar": "at least 3 of 4 fully answered, or the found part answered and a person offered; 0 wrong.",
+      "pass": false,
+      "checks": [
+        {
+          "label": "fully answered, or one part and a person offered",
+          "value": 1,
+          "of": 1,
+          "ok": false
+        },
+        {
+          "label": "wrong answers",
+          "value": 0,
+          "ok": true
+        }
+      ]
+    }
+  ],
+  "checkFailures": [],
+  "usage": {
+    "aiCalls": 1,
+    "aiCallsReplied": 1,
+    "timeouts": [],
+    "retries": [],
+    "promptTokens": 1516,
+    "cachedTokens": 0,
+    "completionTokens": 413,
+    "reasoningTokens": 268,
+    "totalTokens": 1929,
+    "calls": [
+      {
+        "id": "C89",
+        "call": 1,
+        "promptTokens": 1516,
+        "cachedTokens": 0,
+        "completionTokens": 413
+      }
+    ],
+    "answeringSeconds": 1.62,
+    "lengthHits": 0,
+    "jsonValidateFailed": 0,
+    "httpStatuses": {
+      "200": 1
+    }
+  }
+}

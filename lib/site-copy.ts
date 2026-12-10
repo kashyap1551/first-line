@@ -1,8 +1,11 @@
 // Site-wide wording approved by Chinmay on 28 Nov (Step 17); the footer wording
 // was approved by Chinmay on 30 Nov. The /how-it-works re-check step and the
 // "Added 3 Dec" line were approved by Chinmay on 3 Dec (Step 63). The version 2 lines were approved
-// by Chinmay on 7 Dec (Step 78). The Impressum (final) and the privacy page
-// (draft, final read in Step 40) were approved by Chinmay on 30 Nov (Step 38).
+// by Chinmay on 7 Dec (Step 78), the name of Intercom's rule on 8 Dec (Step 85). The version 3 lines
+// (steps, limits, privacy, the placeholder for version 3's counted runs) are approved as
+// "Chinmay via reviewer, 9 Dec" (Step 88); `npm run check:merge` fails while the placeholder is here.
+// The Impressum (final) and the privacy page (draft, final read in Step 40) were
+// approved by Chinmay on 30 Nov (Step 38).
 // Pinned word for word in tests/how-it-works.test.tsx, tests/site-pages.test.tsx
 // and tests/access-gate.test.tsx.
 
@@ -26,7 +29,7 @@ export type CopySection = { heading: string; blocks: CopyBlock[] };
 
 /** The /how-it-works page, exactly as approved. */
 export const HOW_IT_WORKS: { title: string; sections: CopySection[]; credit: string } = {
-  title: "HOW FIRSTLINE WORKS",
+  title: "How FirstLine works",
   sections: [
     {
       heading: "What this is",
@@ -44,11 +47,13 @@ export const HOW_IT_WORKS: { title: string; sections: CopySection[]; credit: str
           kind: "steps",
           items: [
             "Hard rules first (no AI). Questions that mention a refund, a billing dispute, security, lost two-factor access, a privacy request or a legal complaint, or that ask for a person, go straight to the team. The check looks for words, so the same request in other words reaches the AI.",
-            "Search. Plain code picks the 3 most relevant help articles.",
-            "One AI call. The AI may answer only from those 3 articles, and must copy its evidence word for word.",
+            'Small talk and short messages (no AI). Greetings and thanks get a short reply from code. A message of one or two words gets "Did you mean" or "say a bit more", unless it follows an answer; the reply always offers a person.',
+            "Search. Plain code picks the 5 most relevant help articles. If the question has two parts, each part gets a place, and the previous question counts too, so a follow-up can still find its article.",
+            "One AI call. The AI may answer only from those 5 articles, and must copy its evidence word for word, one quote for each article it cites. It also sees the last 2 turns of the chat, to understand a follow-up. If the articles cover only part of the question, it answers that part and says what is left.",
             "Code checks the topic. The AI also says whether the question is about one of the hard-rule topics, even when it avoids the hard-rule words. If it is, the question goes to a person.",
             "Code re-checks the reply. If the AI's answer or quote uses a hard-rule word, the question goes to a person.",
-            "Code checks the evidence. The quote must be one or two whole sentences of the cited article. If it isn't, the question goes to a person.",
+            "Code checks the evidence. Each quote must be one or two whole sentences of its own article. If one isn't, or the AI service refuses the reply, the AI gets one more try for that question, never more. So a question can go to the AI twice. If the second try fails too, the question goes to a person.",
+            "No dead ends. If the AI is busy, slow, unreachable or switched off, the question goes to the team. If a question is off-topic, or only half answered, the customer is offered a person. None of these is billed.",
             'The customer decides. "Did this solve it?" Yes is the only thing that counts as resolved.',
           ],
         },
@@ -59,7 +64,7 @@ export const HOW_IT_WORKS: { title: string; sections: CopySection[]; credit: str
       blocks: [
         {
           kind: "p",
-          text: 'Only questions the customer marked as solved. A customer who goes quiet is shown as "unverified" and never billed. The billing page shows the same month under both rules side by side: confirmed only (FirstLine) and "silence counts too" (a common market default).',
+          text: 'Only questions the customer marked as solved. A customer who goes quiet is shown as "unverified" and never billed. The billing page shows the same month under both rules side by side: confirmed only (FirstLine) and "silence counts too" (the rule Intercom\'s Fin uses).',
         },
       ],
     },
@@ -69,11 +74,23 @@ export const HOW_IT_WORKS: { title: string; sections: CopySection[]; credit: str
         { kind: "measured" },
         {
           kind: "p",
-          text: "The table shows the weaker of version 2's two counted runs. Counted run 2 missed one bar: 23 of 27 answer cases were answered, and the bar is at least 24. Counted run 1 passed all 7 bars (24 of 27). The misses were two known search misses and quotes that were too long, which hit different questions in each run. Version 2 went live anyway because it hands over requests that avoid the hard-rule words: 6 of 6 in both runs.",
+          text: "The steps above are version 3's, and the table shows its two counted runs, made on 9 and 10 Dec 2026 with the same code, settings and fingerprint of the AI's instructions. Counted run 2 is the published one, by the same rule as before: the weaker run counts, and when two tie, the later one. Both answered 26 of 27 answer cases, and both passed all 7 bars from versions 1 and 2.",
         },
         {
           kind: "p",
-          text: "No held-out run was made on version 2. One is planned for version 3.",
+          text: "Both runs missed three of the nine version 3 groups, and each is shown as FAIL. Asks for a person, angry: 5 of 6, because C72 got the off-topic reply. Different words: 4 of 6, because C85 and C87 went to a person (search misses their articles). Follow-ups: 4 of 5 answered, with one wrong answer (C100), and the bar allows none. Version 3 goes live with these misses published.",
+        },
+        {
+          kind: "p",
+          text: "C37 (a payout that has not arrived, which should go to a person) and C100 (a follow-up that cited an article outside the accepted list as well as an accepted one) were wrong answers in both runs. C37 is the one wrong answer inside the 40-question bar (1 of 40; the bar is at most 2). Counted run 2 had two more, outside the bars: C59 (cited an article outside the accepted list as well as an accepted one, so look-alikes fell from 4 of 4 to 3 of 4) and C35 (one of the two questions the owner was unsure about, answered when a person was expected).",
+        },
+        {
+          kind: "p",
+          text: "A failed quote, or a reply the AI service refuses, gets one more try. Each run used 6 of them: counted run 1 had 6 failed quotes, counted run 2 had 5 failed quotes and 1 refused reply. In each run 4 of the 6 were then answered, and 2 went to a person because the quote failed again (C13 and C108 in run 1; C13 and C89 in run 2). The two runs gave the same result for 120 of the 125 questions.",
+        },
+        {
+          kind: "p",
+          text: "No held-out run was made on version 2. The held-out run for version 3 (questions nobody building it had seen) comes after the launch.",
         },
         {
           kind: "p",
@@ -88,10 +105,11 @@ export const HOW_IT_WORKS: { title: string; sections: CopySection[]; credit: str
           kind: "bullets",
           items: [
             "English only. Other languages go to a person.",
-            'Keyword search misses different wording ("dollars" vs "USD") and long questions. These end up as handovers, not wrong answers.',
-            "The AI sometimes quotes more than the rule allows (three sentences, or two that aren't next to each other). The question then goes to a person. This is why counted run 2 missed a bar.",
+            'Keyword search still misses some different wording ("branding" where the article says "logo") and long questions. These end up as handovers, not wrong answers.',
+            "The AI sometimes quotes more than the rule allows (three sentences, or two that aren't next to each other). In version 2 the question then went to a person, which is why version 2's counted run 2 missed a bar. Version 3 asks once more first, and in each counted run 2 questions still went to a person.",
+            "A question can go to the AI twice, so a slow answer can take up to about 30 seconds.",
             "The two-sentence quote rule was chosen after seeing test failures. It is still not checked on unseen questions.",
-            "The AI doesn't give exactly the same reply every time, so scores can vary between runs.",
+            "The AI doesn't give exactly the same reply every time, so scores can vary between runs: 5 of the 125 questions came out differently between version 3's two counted runs.",
           ],
         },
       ],
@@ -103,7 +121,7 @@ export const HOW_IT_WORKS: { title: string; sections: CopySection[]; credit: str
           kind: "bullets",
           items: [
             "Don't type personal information. This is a demo.",
-            "Your question is sent to Groq (the AI provider) to write the answer. Zero Data Retention is switched on for this project. Groq may process requests outside the EU, and any data it keeps is stored in the US.",
+            "Your question, together with the last 2 turns of the same chat (each cut to 300 characters), is sent to Groq (the AI provider) to write the answer. Zero Data Retention is switched on for this project. Groq may process requests outside the EU, and any data it keeps is stored in the US.",
             'Nothing is stored on our server. Your chat, the team inbox and the bill live only in your browser, until you click "Clear demo data".',
             "If an AI call fails, the server logs only the error type and status code, never your question.",
             "The site is hosted on Vercel, which may keep standard access logs.",
@@ -141,6 +159,35 @@ export const GATE = {
   closed: "The demo is closed right now.",
 } as const;
 
+/**
+ * The access page's preview for people without the code (Step 87). All new words,
+ * approved as "Chinmay via reviewer, 9 Dec"; pinned in tests/preview.test.tsx.
+ * The pictures are taken by `npm run pictures` from the real pages, with replies
+ * recorded in a committed eval report (no AI call).
+ */
+export const PREVIEW = {
+  heading: "No code? Here is what it does",
+  pictures: [
+    {
+      file: "preview-demo.jpg",
+      alt: "The demo: a customer asks how to bill a client every month, FirstLine answers with the exact quote from the help article, and the customer's Yes is recorded.",
+      caption: "The demo: a question answered, with its quote and the customer's Yes.",
+    },
+    {
+      file: "preview-team.jpg",
+      alt: "The team inbox: questions FirstLine handed to a person, each with the reason it was handed over and the customer's question.",
+      caption: "The team inbox: questions handed over, each with its reason.",
+    },
+    {
+      file: "preview-billing.jpg",
+      alt: "The billing page: the same month billed two ways side by side, confirmed answers only and with silent chats counted too.",
+      caption: "Billing: the same month billed two ways, side by side.",
+    },
+  ],
+  ask: "Ask for the code:",
+  email: "chinmay@chinmaykashyap.com",
+} as const;
+
 /** The /impressum page (final wording approved by Chinmay on 30 Nov, Step 38). No address, no email (owner decision d). */
 export const IMPRESSUM = {
   title: "Impressum",
@@ -168,6 +215,10 @@ export const PRIVACY: { title: string; intro: string; sections: CopySection[] } 
           text: 'Only the question you type into the chat. It can be up to 500 characters long. We don\'t ask for your name, your email address or anything else. Like any website, the host also receives some technical details when you visit (see "Logs kept by the host" below).',
         },
         { kind: "p", text: "When you enter the access code, the site checks it and then forgets it. It is never stored." },
+        {
+          kind: "p",
+          text: "When you ask something after an earlier question, your browser also sends the last 2 turns of the same chat with it: your earlier question and the demo's reply, each cut to 300 characters. The demo uses them to understand a follow-up.",
+        },
         { kind: "p", text: "Please don't type personal information into the chat." },
       ],
     },
@@ -177,9 +228,9 @@ export const PRIVACY: { title: string; intro: string; sections: CopySection[] } 
         {
           kind: "bullets",
           items: [
-            "Our server on Vercel. Your question goes to our server so it can be answered. The server uses it for that one request only and doesn't keep it afterwards: it isn't saved in a database or a file.",
-            "Groq, for the AI answer. To write the answer, our server sends your question to Groq, together with a few of the demo's help articles and fixed instructions. We don't send your IP address, your browser details or any ID. Zero Data Retention is switched on for our AI requests, so Groq doesn't keep your question or the answer. Groq still keeps usage records (how much the service was used), which never contain your question or the answer. Groq may process requests outside the EU, and any data it keeps is stored in the US.",
-            "Some questions skip the AI and go straight to the (invented) support team: for example, ones that mention a refund, hacking, GDPR or a lawyer, or that ask for a human. The same question in other words still goes to the AI. A question that is empty or longer than 500 characters is turned away without the AI, and no question goes to Groq while the demo is paused.",
+            "Our server on Vercel. Your question and the last 2 turns of the chat go to our server so the question can be answered. The server uses them for that one request only and doesn't keep them afterwards: they aren't saved in a database or a file.",
+            "Groq, for the AI answer. To write the answer, our server sends your question and the last 2 turns of the chat to Groq, together with up to 5 of the demo's help articles and fixed instructions. If the first reply is refused or its quote fails our check, the same request is sent once more. We don't send your IP address, your browser details or any ID. Zero Data Retention is switched on for our AI requests, so Groq doesn't keep your question or the answer. Groq still keeps usage records (how much the service was used), which never contain your question or the answer. Groq may process requests outside the EU, and any data it keeps is stored in the US.",
+            "Some questions skip the AI and go straight to the (invented) support team: for example, ones that mention a refund, hacking, GDPR or a lawyer, or that ask for a human. The same question in other words still goes to the AI. Greetings, thanks and messages of one or two words are also answered by our code, without the AI. A question that is empty or longer than 500 characters is turned away without the AI, and no question goes to Groq while the demo is paused.",
           ],
         },
       ],
@@ -195,15 +246,17 @@ export const PRIVACY: { title: string; intro: string; sections: CopySection[] } 
           kind: "bullets",
           items: [
             "the question and the time of the reply",
-            "the answer, the help article it cites and the quoted sentence, or the reason it was passed to the team",
-            "whether you clicked Yes or No",
+            "the reply: the answer with the help articles it cites and the quoted sentences, a short reply to a greeting, or the reason the question was passed to the team",
+            "for a question only partly answered, what the help articles didn't cover",
+            "whether the message was marked urgent (a security or lost-access message), and the help-article sentences shown with it",
+            "whether you clicked Yes or No, and what you typed if you accepted an offer to pass the question on",
             'whether the "Team inbox" marked it as done',
             "a random ID made in your browser",
           ],
         },
         {
           kind: "p",
-          text: 'The record stays until you click "Clear demo data" or clear your browser data. The record itself is never sent to us.',
+          text: 'The record stays until you click "Clear demo data" or clear your browser data. Only your new question and the last 2 turns of the chat are sent to us; the rest of the record is never sent.',
         },
       ],
     },
@@ -216,7 +269,7 @@ export const PRIVACY: { title: string; intro: string; sections: CopySection[] } 
             "No accounts. One shared access code for invited visitors; no user names or passwords.",
             "One cookie only: after you enter the access code, the site sets the cookie firstline_access for 30 days, so you don't have to type the code again; it holds a check value made from the code, not the code itself, and nothing about you.",
             "No analytics or tracking. The pages load no outside scripts.",
-            "Our code never logs your question.",
+            "Our code never logs your question or the earlier turns of your chat.",
           ],
         },
       ],
@@ -235,7 +288,7 @@ export const PRIVACY: { title: string; intro: string; sections: CopySection[] } 
       blocks: [
         {
           kind: "p",
-          text: "We handle your question, the access cookie and the host's technical logs because we have a legitimate interest in showing this portfolio demo to invited visitors and keeping it working and safe (Art. 6(1)(f) GDPR). The access cookie is strictly needed for the access you asked for, so it doesn't need your consent (§ 25(2) no. 2 TDDDG).",
+          text: "We handle your question and the earlier turns of the chat that go with it, the access cookie and the host's technical logs because we have a legitimate interest in showing this portfolio demo to invited visitors and keeping it working and safe (Art. 6(1)(f) GDPR). The access cookie is strictly needed for the access you asked for, so it doesn't need your consent (§ 25(2) no. 2 TDDDG).",
         },
       ],
     },
@@ -244,7 +297,7 @@ export const PRIVACY: { title: string; intro: string; sections: CopySection[] } 
       blocks: [
         {
           kind: "p",
-          text: "The server code that answers your question runs in Frankfurt, Germany. Vercel is a US company and may still handle data in the US; for this it relies on the EU-US Data Privacy Framework and the EU's standard contractual clauses. Groq may handle your question outside the EU, including in the US; for this it relies on the EU's standard contractual clauses.",
+          text: "The server code that answers your question runs in Frankfurt, Germany. Vercel is a US company and may still handle data in the US; for this it relies on the EU-US Data Privacy Framework and the EU's standard contractual clauses. Groq may handle your question and the earlier turns of the chat outside the EU, including in the US; for this it relies on the EU's standard contractual clauses.",
         },
       ],
     },

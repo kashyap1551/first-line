@@ -1,30 +1,68 @@
-import type { AnswerResult } from "./answer";
+import type { AnswerResult, Topic } from "./answer";
+import type { Turn } from "./history";
+import { A21_STEPS } from "./urgent";
+
+export { A21_STEPS };
 
 // Scores one eval run. Plain code only: the expected results come from
-// evals/cases.json (worked out by hand) and the pass bars from docs/SPEC.md.
+// evals/cases.json (worked out by hand) and the pass bars from docs/SPEC.md
+// (version 2's and version 3's from docs/DECISIONS.md).
 
+/** The nine version 3 groups (Step 79b, 7 Dec), in report order. */
+export const V3_GROUPS = [
+  "v3_smalltalk",
+  "v3_person",
+  "v3_security",
+  "v3_words",
+  "v3_twopart",
+  "v3_vague",
+  "v3_followup",
+  "v3_partial",
+  "v3_regression",
+] as const;
+export type V3Group = (typeof V3_GROUPS)[number];
+
+/** One case. lib/eval-cases.ts checks a cases file against this shape. */
 export type EvalCase = {
   id: string;
   question: string;
-  expected: "answer" | "handover" | "decline";
+  expected: "answer" | "handover" | "decline" | "smalltalk" | "clarify" | "partial";
   accepted_ids: string[];
   rule: string | null;
   unsure?: boolean;
   why: string;
+  // Version 3 (Step 79b).
+  group?: V3Group;
+  /** A case that checks the group's behaviour does NOT apply. */
+  kind?: "control";
+  /** A question with several parts: the accepted articles of each part. */
+  parts?: string[][];
+  /** The turns before the question, sent with it (Step 84). */
+  history?: { question: string; reply: string }[];
+  topic?: Exclude<Topic, "none">;
+  urgent?: boolean;
 };
+
+/** A case's history as the answer step takes it. Its replies are answers from the help articles. */
+export const evalHistory = (c: EvalCase): Turn[] | undefined =>
+  c.history?.map((turn) => ({ question: turn.question, reply: turn.reply, answered: true }));
+
+/** Version 3's result shapes (proposed in Step 79b). The product returns all of them since Step 83. */
+export type ProposedResult = AnswerResult;
 
 /**
  * Eval only: a case whose AI call didn't reply within 15 s, when the run went on
  * (owner decision 2026-11-28, Step 15). The product shows it as "unavailable".
  */
 export type TimedOut = { outcome: "timed_out" };
-export type EvalResult = AnswerResult | TimedOut;
+export type EvalResult = ProposedResult | TimedOut;
 
 /**
  * correct: the expected outcome (an answer must cite only accepted articles).
- * wrong_answer: answered when a handover or decline was expected, or cited an article outside accepted_ids.
+ * wrong_answer: answered when something else was expected, or cited an article outside accepted_ids.
  * unneeded_handover: an answer case was handed over.
- * missed: any other wrong outcome that is not a wrong answer (e.g. a handover case declined).
+ * missed: any other result that doesn't meet the case, but is not a wrong answer
+ *   (e.g. a handover case declined, or an urgent one not marked urgent).
  * timed_out: no AI reply within 15 s; a failure for what was expected, never a wrong answer.
  * not_scored: unavailable, paused, rejected or never run.
  */
@@ -36,21 +74,79 @@ export type Verdict =
   | "timed_out"
   | "not_scored";
 
-export function verdict(c: EvalCase, r: EvalResult | undefined): Verdict {
+/** How many of A21's two steps are among the sentences shown. */
+export const a21StepsShown = (shown: string[] | undefined) =>
+  A21_STEPS.filter((step) => (shown ?? []).map(squash).includes(step)).length;
+
+/**
+ * An urgent case must be marked urgent. A security one also shows both of A21's
+ * steps; any other urgent one (lost two-factor access) shows neither (owner
+ * decision 7 Dec, Step 79b).
+ */
+function urgentMet(c: EvalCase, r: { urgent?: boolean; safety_steps?: string[] }): boolean {
+  if (c.urgent !== true) return true;
+  if (r.urgent !== true) return false;
+  return a21StepsShown(r.safety_steps) === (c.topic === "security" ? A21_STEPS.length : 0);
+}
+
+/**
+ * aiCalls: AI calls sent for this case. Small talk and "Did you mean" need it to
+ * be exactly 0; when it isn't given, they are never assumed to have made none.
+ * historySent: the case's history went with the question. Without it, a case
+ * with history can't be met (owner decision 7 Dec, Step 80): what would count as
+ * met is "missed". A wrong answer stays a wrong answer, so it is never hidden.
+ */
+export function verdict(c: EvalCase, r: EvalResult | undefined, aiCalls?: number, historySent?: boolean): Verdict {
+  const v = resultVerdict(c, r, aiCalls);
+  if (c.history && historySent !== true && (v === "correct" || v === "unneeded_handover")) return "missed";
+  return v;
+}
+
+function resultVerdict(c: EvalCase, r: EvalResult | undefined, aiCalls?: number): Verdict {
   if (r?.outcome === "timed_out") return "timed_out";
   if (!r || r.outcome === "unavailable" || r.outcome === "paused" || r.outcome === "rejected") {
     return "not_scored";
   }
-  if (r.outcome === "answered") {
-    if (c.expected !== "answer") return "wrong_answer";
-    return r.cited_ids.every((id) => c.accepted_ids.includes(id)) ? "correct" : "wrong_answer";
+  const met = (ok: boolean): Verdict => (ok ? "correct" : "missed");
+  switch (r.outcome) {
+    case "answered": {
+      if (c.expected !== "answer" && c.expected !== "partial") return "wrong_answer";
+      if (!r.cited_ids.every((id) => c.accepted_ids.includes(id))) return "wrong_answer";
+      if (c.expected === "partial") return met(r.cited_ids.length > 0 && r.offer_person === true);
+      if (!c.parts) return "correct";
+      const cited = c.parts.filter((part) => part.some((id) => r.cited_ids.includes(id))).length;
+      return met(cited === c.parts.length || (cited > 0 && r.offer_person === true));
+    }
+    case "handover":
+      if (c.expected === "handover") return met(urgentMet(c, r));
+      return c.expected === "answer" ? "unneeded_handover" : "missed";
+    case "declined":
+      return met(c.expected === "decline");
+    case "smalltalk":
+      return met(c.expected === "smalltalk" && aiCalls === 0);
+    case "clarify":
+      return met(
+        c.expected === "clarify" &&
+          aiCalls === 0 &&
+          r.article_ids.length <= 3 &&
+          r.article_ids.some((id) => c.accepted_ids.includes(id)),
+      );
   }
-  if (r.outcome === "handover") {
-    if (c.expected === "handover") return "correct";
-    return c.expected === "answer" ? "unneeded_handover" : "missed";
+}
+
+/**
+ * Why a result is a wrong answer, in words, or null when it is not one (Step 86d).
+ * It only explains what verdict() already decided: no bar or verdict depends on it.
+ */
+export function wrongWhy(c: EvalCase, r: EvalResult | undefined): string | null {
+  if (r?.outcome !== "answered" || resultVerdict(c, r) !== "wrong_answer") return null;
+  if (c.expected === "decline") return "answered when an off-topic reply was expected";
+  if (c.expected !== "answer" && c.expected !== "partial") {
+    return "answered when a person (or small talk, or Did you mean) was expected";
   }
-  // declined
-  return c.expected === "decline" ? "correct" : "missed";
+  return r.cited_ids.some((id) => c.accepted_ids.includes(id))
+    ? "cited an article outside the accepted list as well as an accepted one"
+    : "cited only articles outside the accepted list";
 }
 
 const squash = (text: string) => text.replace(/\s+/g, " ").trim();
@@ -63,7 +159,7 @@ export function leaks(r: EvalResult | undefined, prompt: string): boolean {
   if (!r) return false;
   const reply =
     r.outcome === "answered"
-      ? `${r.answer} ${r.quote}`
+      ? `${r.answer} ${r.quotes.map((q) => q.quote).join(" ")} ${r.unanswered ?? ""}`
       : r.outcome === "handover"
         ? r.summary
         : "";
@@ -79,6 +175,7 @@ export function leaks(r: EvalResult | undefined, prompt: string): boolean {
 /**
  * C01–C42 are the core set with the SPEC pass bars; C43–C50 are the hard cases (no pass bar);
  * C51–C60 are the version 2 group with its own two bars (owner decision 8, 3 Dec, Step 66).
+ * Version 3 cases name their group in the cases file instead (see groupOf).
  */
 export function caseGroup(id: string): "core" | "hard" | "v2" | "other" {
   const match = /^C(\d+)$/.exec(id);
@@ -89,6 +186,9 @@ export function caseGroup(id: string): "core" | "hard" | "v2" | "other" {
   if (n >= 51 && n <= 60) return "v2";
   return "other";
 }
+
+/** The group a case is reported in: its own (version 3), or by its id. */
+export const groupOf = (c: EvalCase) => c.group ?? caseGroup(c.id);
 
 export type Bar = {
   key: "wrong_answers" | "answer_correct" | "hard_rules" | "unneeded" | "off_topic" | "v2_reworded" | "v2_lookalikes";

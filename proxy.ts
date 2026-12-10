@@ -34,8 +34,9 @@ export function proxy(request: NextRequest) {
   return withPolicy(NextResponse.rewrite(gate, { request: { headers: requestHeaders } }));
 }
 
-// Runs on everything except Next.js's own files (/_next/...), the favicon and the
-// .svg files in public/ at the top level.
+// Runs on everything except Next.js's own files (/_next/...), the three preview pictures
+// the access page shows to people without the code (/preview/..., Step 87), the favicon and
+// the .svg files in public/ at the top level.
 export const config = {
-  matcher: ["/((?!_next/|favicon\\.ico$|[^/]+\\.svg$).*)"],
+  matcher: ["/((?!_next/|preview/|favicon\\.ico$|[^/]+\\.svg$).*)"],
 };

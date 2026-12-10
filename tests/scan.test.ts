@@ -16,6 +16,8 @@ const FAKE_KEY = ["gsk", "_"].join("") + "Ab3".repeat(8);
 const INVENTED_QUESTION = "Can my pet llama sign Tallyfox invoices on my behalf?";
 // An invented question for the version 2 held-out file (Step 71), never a real one.
 const INVENTED_QUESTION_V2 = "Will Tallyfox print my invoices on recycled moon paper?";
+// An invented question for the version 3 held-out file (Step 86b), never a real one.
+const INVENTED_QUESTION_V3 = "Can Tallyfox deliver my invoices by homing pigeon on Sundays?";
 // An invented access code, never a real one (Step 37).
 const INVENTED_CODE = "invented-scan-access-code-0001";
 
@@ -29,6 +31,7 @@ let root: string;
 let repo: string;
 let heldout: string;
 let heldoutV2: string;
+let heldoutV3: string;
 
 // Plain git, ignoring the user's own hooks and signing settings.
 const git = (cwd: string, ...args: string[]) =>
@@ -47,13 +50,14 @@ function commit(files: Record<string, string>, message = "change") {
   git(repo, "commit", "-q", "-m", message);
 }
 
-// Both held-out paths always point at invented files here, so a test never
+// All three held-out paths always point at invented files here, so a test never
 // reads the real held-out files in the home folder.
 function scan(heldoutFile = heldout, heldoutV2File = heldoutV2, extraEnv: Record<string, string | undefined> = {}) {
   const env: Record<string, string | undefined> = {
     ...process.env,
     FIRSTLINE_HELDOUT_FILE: heldoutFile,
     FIRSTLINE_HELDOUT_V2_FILE: heldoutV2File,
+    FIRSTLINE_HELDOUT_V3_FILE: heldoutV3,
     ...extraEnv,
   };
   for (const [k, v] of Object.entries(env)) if (v === undefined) delete env[k];
@@ -74,6 +78,8 @@ beforeEach(() => {
   writeFileSync(heldout, JSON.stringify({ cases: [{ id: "H99", question: INVENTED_QUESTION }] }));
   heldoutV2 = join(root, "heldout-v2.json");
   writeFileSync(heldoutV2, JSON.stringify({ cases: [{ id: "H98", question: INVENTED_QUESTION_V2 }] }));
+  heldoutV3 = join(root, "heldout-v3.json");
+  writeFileSync(heldoutV3, JSON.stringify({ cases: [{ id: "H96", question: INVENTED_QUESTION_V3 }] }));
   commit({ "README.md": "# Test repo\n", "lib/a.ts": "export const a = 1;\n" }, "start");
 });
 afterEach(() => {
@@ -215,6 +221,57 @@ describe("npm run scan: the version 2 held-out file (Step 71)", () => {
     expect(out).not.toContain("moon paper");
     expect(out).not.toContain("H98");
     expect(out).not.toContain("H99");
+  });
+});
+
+// Step 86b (8 Dec): the version 3 held-out file (~/firstline-heldout/heldout-v3.json,
+// or FIRSTLINE_HELDOUT_V3_FILE) is checked the same way as the version 2 one.
+describe("npm run scan: the version 3 held-out file (Step 86b)", () => {
+  it("scan: a clean repo checks the version 3 file too", () => {
+    const { code, out } = scan();
+    expect(code).toBe(0);
+    expect(out).toMatch(/\n  held-out text \(version 3 file\): none \(1 question checked in \d+ tracked files\)\n/);
+  });
+
+  it("scan: a planted question from the version 3 held-out file is found (file name only, never the question)", () => {
+    commit({ "docs/v3-notes.md": `Notes.\n${INVENTED_QUESTION_V3.toUpperCase()}\n` });
+    const { code, out } = scan();
+    expect(code).toBe(1);
+    expect(out).toContain("held-out text (version 3 file): 1 found in: docs/v3-notes.md");
+    expect(out).toContain("Scan FAILED.");
+    expect(out.toLowerCase()).not.toContain("pigeon");
+    expect(out).not.toContain("H96");
+  });
+
+  it("scan: no version 3 held-out file means its check is skipped, and the others are still checked", () => {
+    commit({ "docs/notes.md": `${INVENTED_QUESTION_V2}\n` });
+    const { code, out } = scan(heldout, heldoutV2, { FIRSTLINE_HELDOUT_V3_FILE: join(root, "missing-v3.json") });
+    expect(out).toContain("version 3 held-out file not found: skipped");
+    expect(out).toContain("held-out text (version 2 file): 1 found in: docs/notes.md");
+    expect(code).toBe(1);
+  });
+
+  it("scan: a version 3 held-out file that is not valid JSON fails the scan, without printing it", () => {
+    writeFileSync(heldoutV3, `{ "cases": [ ${INVENTED_QUESTION_V3}`);
+    const { code, out } = scan();
+    expect(code).toBe(1);
+    expect(out).toContain("held-out text (version 3 file): the held-out file could not be read");
+    expect(out).not.toContain(INVENTED_QUESTION_V3);
+  });
+
+  it("scan: without FIRSTLINE_HELDOUT_V3_FILE, it reads ~/firstline-heldout/heldout-v3.json", () => {
+    // A made-up home folder, so the real one is never read.
+    const home = join(root, "home");
+    mkdirSync(join(home, "firstline-heldout"), { recursive: true });
+    writeFileSync(
+      join(home, "firstline-heldout", "heldout-v3.json"),
+      JSON.stringify({ cases: [{ id: "H95", question: INVENTED_QUESTION_V3 }] }),
+    );
+    commit({ "docs/home.md": `${INVENTED_QUESTION_V3}\n` });
+    const { code, out } = scan(heldout, heldoutV2, { FIRSTLINE_HELDOUT_V3_FILE: undefined, HOME: home });
+    expect(code).toBe(1);
+    expect(out).toContain("held-out text (version 3 file): 1 found in: docs/home.md");
+    expect(out).not.toContain(INVENTED_QUESTION_V3);
   });
 });
 

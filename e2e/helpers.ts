@@ -12,7 +12,14 @@ export async function enterCode(page: Page, path = "/", typed = E2E_ACCESS_CODE)
 }
 
 /** What /api/answer sends back for an answered question (the real shape, lib/answer.ts AnswerResult). */
-export type Answered = { outcome: "answered"; answer: string; cited_ids: string[]; quote: string };
+export type Answered = {
+  outcome: "answered";
+  answer: string;
+  cited_ids: string[];
+  quotes: { article_id: string; quote: string }[];
+  offer_person?: true;
+  unanswered?: string;
+};
 
 // Fixed answered replies, quoting real sentences from content/help-center.md.
 /** A04 "Payment methods for your Tallyfox subscription". */
@@ -21,7 +28,7 @@ export const A04_REPLY: Answered = {
   outcome: "answered",
   answer: "No, PayPal is not accepted. You can pay by card or SEPA direct debit.",
   cited_ids: ["A04"],
-  quote: A04_QUOTE,
+  quotes: [{ article_id: "A04", quote: A04_QUOTE }],
 };
 /** A06 "Cancel your subscription". */
 export const A06_QUOTE = "Go to Settings → Billing → Cancel plan.";
@@ -29,13 +36,14 @@ export const A06_REPLY: Answered = {
   outcome: "answered",
   answer: "Go to Settings → Billing → Cancel plan. You keep your paid features until the end of the billing period.",
   cited_ids: ["A06"],
-  quote: A06_QUOTE,
+  quotes: [{ article_id: "A06", quote: A06_QUOTE }],
 };
 
 /** The other replies the real API can send (lib/answer.ts AnswerResult), for intercepting. */
 export type OtherReply =
   | { outcome: "declined" }
   | { outcome: "unavailable"; message: string }
+  | { outcome: "paused"; message: string }
   | { outcome: "handover"; reason: string; summary: string };
 
 /** Makes the browser's next /api/answer call return this reply, without reaching the server. Returns how many calls it caught. */
@@ -54,7 +62,8 @@ export async function interceptAnswer(page: Page, reply: Answered | OtherReply) 
 /** Types a question into the chat and sends it. */
 export async function ask(page: Page, question: string) {
   await page.getByLabel("Your question").fill(question);
-  await page.getByRole("button", { name: "Send" }).click();
+  // Exact: a "Did you mean" title can contain "send" too.
+  await page.getByRole("button", { name: "Send", exact: true }).click();
 }
 
 /** The pages behind the gate, and the two open legal pages. */

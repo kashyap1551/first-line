@@ -17,6 +17,7 @@ import type { EvalCase } from "../lib/eval-score";
 import { articles } from "../lib/help-centre";
 import { PROMPT } from "../lib/prompt";
 import { parseEvalArgs, runCases, summaryLines, writeReport } from "../scripts/eval-runner";
+import { aiReplyJson } from "./ai-reply";
 
 // A dry run of the eval runner with a fake AI. No network, no key.
 
@@ -29,13 +30,14 @@ const pick = (...ids: string[]) => ids.map((id) => allCases.find((c) => c.id ===
 const FIXTURE = pick("C03", "C29", "C39", "C48");
 
 const reply = (fields: object) =>
-  JSON.stringify({
+  aiReplyJson({
     status: "answered",
     language: "en",
     answer: "",
     cited_ids: [],
     quote: "",
     handover_summary: "",
+    unanswered: "",
     topic: "none",
     ...fields,
   });
@@ -130,6 +132,24 @@ const run = (ai: ReturnType<typeof fakeAi>, sleep = vi.fn(async () => {})) =>
   });
 
 describe("dry run with a fake AI", () => {
+  it("does not wait before a small-talk case: code answers it", async () => {
+    const ai = fakeAi();
+    const sleep = vi.fn(async () => {});
+    const { runs } = await runCases({
+      cases: allCases.filter((c) => c.id === "C61"),
+      articles,
+      callAi: ai.callAi,
+      takeFacts: ai.takeFacts,
+      aiEnabled: "true",
+      sleep,
+      waitMs: 20_000,
+      log: () => {},
+    });
+    expect(runs[0].result.outcome).toBe("smalltalk");
+    expect(ai.seen).toHaveLength(0);
+    expect(sleep).not.toHaveBeenCalled();
+  });
+
   it("runs every case, waits 20 s before each AI call only, and writes a correct report", async () => {
     const ai = fakeAi();
     const sleep = vi.fn(async () => {});
@@ -201,11 +221,12 @@ describe("dry run with a fake AI", () => {
   });
 
   // Owner decision 2026-11-28: scored the way the product behaves, not a stop.
+  // Changed in Step 86d (owner decision 8 Dec): the refused reply is asked once more first.
   it("a 400 json_validate_failed does not stop: scored as handover ai_invalid_output", async () => {
     const ai = fakeAi({ question: FIXTURE[0].question, status: 400, invalidJson: true });
     const { runs, stop } = await run(ai);
     expect(stop).toBeNull();
-    expect(ai.seen).toHaveLength(3); // C03, C39, C48 all sent
+    expect(ai.seen).toHaveLength(4); // C03 twice (refused both times), then C39 and C48
     expect(runs.map((r) => r.id)).toEqual(["C03", "C29", "C39", "C48"]);
     expect(runs[0].result).toEqual({
       outcome: "handover",
@@ -216,8 +237,8 @@ describe("dry run with a fake AI", () => {
     const report = buildReport(META, FIXTURE, runs, stop, PROMPT, articles);
     expect(report.status).toBe("COMPLETE");
     expect(report.rows[0].verdict).toBe("unneeded_handover");
-    expect(report.usage.jsonValidateFailed).toBe(1);
-    expect(renderMarkdown(report)).toContain("- json_validate_failed seen: yes (1)");
+    expect(report.usage.jsonValidateFailed).toBe(2);
+    expect(renderMarkdown(report)).toContain("- json_validate_failed seen: yes (2)");
   });
 
   it.each([500, 503])("stops after a %i (server error)", async (status) => {
@@ -275,11 +296,20 @@ describe("dry run with a fake AI", () => {
 });
 
 describe("before the run", () => {
-  // The wait became 25 s by owner decision 14 (3 Dec, Step 66); with 20 s this was about 15 minutes.
-  it("expected cost for the 60 cases: 53 AI calls, about 53,000 tokens, about 23 minutes", () => {
-    // 60 cases (C51–C60 added 3 Dec, owner decision 8) minus 7 hard-rule cases (C29–C34, C50) = 53 AI calls.
-    // 53 × (25 s wait + about 1 s) = 1,378 s ≈ 23 minutes.
-    expect(estimate(allCases)).toEqual({ aiCalls: 53, tokens: 53_000, minutes: 23 });
+  // Step 85 (owner decision 8 Dec): 220 tokens of reply a call (v3-practice: 3,739 over 17 calls)
+  // on top of about 1,470 sent (today's request, 3.98 characters a token), and a 30 s wait.
+  // Changed in Step 86d (owner decision 8 Dec): retries are now in the estimate, at the
+  // rates measured so far: 2 refused replies in 29 calls (v3-practice 3 and 4) and 1 failed
+  // quote in 48 questions (v3-practice 2, 3 and 4).
+  it("expected cost for the 125 cases: 92 questions and 8 retries, about 169,000 tokens, about 52 minutes", () => {
+    // 125 cases (C61–C125 added 7 Dec, Step 79b) minus 18 hard-rule cases:
+    // C29–C34, C50, C70, C76, C110, C111, C117 (12), and since the Step 80 words
+    // also C71, C73, C75, C78, C112, C118 (6) = 107; since Step 81 code answers
+    // the small talk C61–C68 (8) = 99; since Step 83 code asks "Did you mean" for
+    // C43, C93–C97 and C124 (7) = 92 questions for the AI.
+    // Retries: 92 × 2/29 = 6.34, plus 92 × 1/48 = 1.92, together 8.26 → 8. So 100 calls.
+    // 100 × (1,470 + 220) = 169,000. 100 × (30 s wait + about 1 s) = 3,100 s ≈ 52 minutes.
+    expect(estimate(allCases)).toEqual({ questions: 92, retries: 8, aiCalls: 100, tokens: 169_000, minutes: 52 });
   });
 
   it("refuses a second counted run on the same local date", () => {
@@ -497,21 +527,21 @@ describe("quote and source failures in the report", () => {
       log: () => {},
     });
 
-  it("the runner keeps the cited ids, the quote exactly as sent and the given ids", async () => {
+  it("the runner keeps the cited ids, the quotes exactly as sent and the given ids", async () => {
     const ai = failingAi();
     const { runs } = await runFailing(ai);
     expect(runs.map((r) => r.result.outcome)).toEqual(["handover", "handover", "handover"]);
     expect(runs[0].checkFailure).toEqual({
       reason: "quote_not_found",
       cited_ids: ["A06"],
-      quote: THREE_SENTENCES,
-      given_ids: ["A06", "A04", "A05"], // hand count in answer.test.ts
+      quotes: [{ article_id: "A06", quote: THREE_SENTENCES }],
+      given_ids: ["A06", "A04", "A05", "A09", "A11"], // hand count in answer.test.ts
     });
     expect(runs[1].checkFailure).toBeUndefined(); // C29 hard rule
     expect(runs[2].checkFailure).toEqual({
       reason: "no_valid_source",
       cited_ids: ["A99"],
-      quote: "PayPal is not accepted.",
+      quotes: [{ article_id: "A99", quote: "PayPal is not accepted." }],
       given_ids: ai.given[CASES[2].question],
     });
   });
@@ -530,15 +560,21 @@ describe("quote and source failures in the report", () => {
         id: "C06",
         reason: "quote_not_found",
         cited_ids: ["A06"],
-        given_ids: ["A06", "A04", "A05"],
-        quote: THREE_SENTENCES,
-        quote_visible: `${A06_S1}[line break]${A06_S2}[line break]${A06_S3}`,
-        quote_special_characters: ["→ U+2192 rightwards arrow × 2", "U+000A line break × 2"],
-        label: "more than one sentence",
-        closest: [
-          { article_id: "A06", sentence: A06_S1, sentence_visible: A06_S1, special_characters: ["→ U+2192 rightwards arrow × 2"] },
-          { article_id: "A06", sentence: A06_S2, sentence_visible: A06_S2, special_characters: [] },
-          { article_id: "A06", sentence: A06_S3, sentence_visible: A06_S3, special_characters: [] },
+        given_ids: ["A06", "A04", "A05", "A09", "A11"],
+        problems: [],
+        quotes: [
+          {
+            article_id: "A06",
+            quote: THREE_SENTENCES,
+            quote_visible: `${A06_S1}[line break]${A06_S2}[line break]${A06_S3}`,
+            quote_special_characters: ["→ U+2192 rightwards arrow × 2", "U+000A line break × 2"],
+            label: "more than one sentence",
+            closest: [
+              { article_id: "A06", sentence: A06_S1, sentence_visible: A06_S1, special_characters: ["→ U+2192 rightwards arrow × 2"] },
+              { article_id: "A06", sentence: A06_S2, sentence_visible: A06_S2, special_characters: [] },
+              { article_id: "A06", sentence: A06_S3, sentence_visible: A06_S3, special_characters: [] },
+            ],
+          },
         ],
       },
       {
@@ -546,11 +582,17 @@ describe("quote and source failures in the report", () => {
         reason: "no_valid_source",
         cited_ids: ["A99"],
         given_ids: c03Given,
-        quote: "PayPal is not accepted.",
-        quote_visible: "PayPal is not accepted.",
-        quote_special_characters: [],
-        label: "no article cited",
-        closest: [],
+        problems: [],
+        quotes: [
+          {
+            article_id: "A99",
+            quote: "PayPal is not accepted.",
+            quote_visible: "PayPal is not accepted.",
+            quote_special_characters: [],
+            label: "no article cited",
+            closest: [],
+          },
+        ],
       },
     ]);
 
@@ -565,7 +607,7 @@ describe("quote and source failures in the report", () => {
         "### C06: quote_not_found",
         "",
         "- Cited ids: A06",
-        "- Given to the AI: A06, A04, A05",
+        "- Given to the AI: A06, A04, A05, A09, A11",
         "- Near miss: more than one sentence",
         `- AI's quote: \`${A06_S1}[line break]${A06_S2}[line break]${A06_S3}\``,
         "- Special characters in the quote: → U+2192 rightwards arrow × 2, U+000A line break × 2",
@@ -592,9 +634,9 @@ describe("quote and source failures in the report", () => {
 
   it("not in the article: the closest sentence shows how many words it shares", async () => {
     const run = { id: "C08", result: { outcome: "handover", reason: "quote_not_found", summary: "q" } as const, calls: [OK], sent: 1, seconds: 1,
-      checkFailure: { reason: "quote_not_found" as const, cited_ids: ["A09"], quote: "You can change an invoice until your client pays it.", given_ids: ["A09"] } };
+      checkFailure: { reason: "quote_not_found" as const, cited_ids: ["A09"], quotes: [{ article_id: "A09", quote: "You can change an invoice until your client pays it." }], given_ids: ["A09"] } };
     const report = buildReport({ ...META, caseCount: 1 }, pick("C08"), [run], null, PROMPT, articles);
-    expect(report.checkFailures[0].shared_words).toEqual({ shared: 7, of: 10 }); // hand count in near-miss.test.ts
+    expect(report.checkFailures[0].quotes[0].shared_words).toEqual({ shared: 7, of: 10 }); // hand count in near-miss.test.ts
     expect(renderMarkdown(report)).toContain(
       "- Closest sentence (A09, shares 7 of 10 words): `You can edit a sent invoice until it is marked as paid; your client's link then shows the updated version.` · special characters: none",
     );
@@ -744,5 +786,57 @@ describe("timeouts (owner decisions 28 Nov, Step 15)", () => {
     expect(ai.seen).toEqual([C03, C39]);
     expect(runs.map((r) => r.id)).toEqual(["C03", "C29", "C39"]);
     expect(stop).toEqual({ id: "C39", why: "unavailable (HTTP 429)" });
+  });
+});
+
+// Step 83: a failed quote is sent once more. The eval waits before that call too
+// (30 s between eval calls) and counts both.
+describe("the quote retry in an eval run", () => {
+  const CASE = pick("C06");
+  // A sentence of A06, copied by hand; the first reply quotes only a piece of it.
+  const SENTENCE = "Go to Settings → Billing → Cancel plan.";
+  const good = reply({ answer: "Cancel in Settings.", cited_ids: ["A06"], quote: SENTENCE });
+  const bad = reply({ answer: "Cancel in Settings.", cited_ids: ["A06"], quote: "Go to Settings" });
+
+  /** Replies in turn; null is a call that gets no HTTP reply at all. */
+  async function runWith(...replies: (string | null)[]) {
+    let facts: CallFacts[] = [];
+    const sleep = vi.fn(async () => {});
+    const callAi: CallAi = async () => {
+      const next = replies.shift();
+      if (next == null) throw new TypeError("fetch failed");
+      facts.push(OK);
+      return next;
+    };
+    const { runs, stop } = await runCases({
+      cases: CASE,
+      articles,
+      callAi,
+      takeFacts: () => {
+        const out = facts;
+        facts = [];
+        return out;
+      },
+      aiEnabled: "true",
+      sleep,
+      waitMs: 20_000,
+      log: () => {},
+    });
+    return { report: buildReport({ ...META, caseCount: 1 }, CASE, runs, stop, PROMPT, articles), sleep, stop };
+  }
+
+  it("counts both calls and their tokens, and waits before each", async () => {
+    const { report, sleep } = await runWith(bad, good);
+    expect(report.rows[0]).toMatchObject({ outcome: "answered", aiCalls: 2 });
+    expect(report.usage).toMatchObject({ aiCalls: 2, aiCallsReplied: 2, promptTokens: 1800, completionTokens: 160 });
+    expect(sleep.mock.calls).toEqual([[20_000], [20_000]]);
+  });
+
+  it("a retry call with no reply is treated as no reply: the case is sent again, nothing is lost from the count", async () => {
+    const { report, stop } = await runWith(bad, null, good);
+    expect(stop).toBeNull();
+    expect(report.rows[0]).toMatchObject({ outcome: "answered", aiCalls: 2 });
+    expect(report.usage).toMatchObject({ aiCalls: 3, aiCallsReplied: 2, promptTokens: 1800 });
+    expect(report.usage.retries).toEqual([{ id: "C06", code: null }]);
   });
 });

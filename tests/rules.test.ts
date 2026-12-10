@@ -167,6 +167,12 @@ const FORMS: Record<Exclude<HardRule, "account_recovery">, string[]> = {
     "stealing",
     "stole",
     "stolen",
+    // Step 80 (owner decision 7 Dec, from the outside review).
+    "logged into",
+    "login from",
+    "unknown device",
+    "unauthorised",
+    "unauthorized",
   ],
   asked_for_human: [
     "human",
@@ -185,12 +191,21 @@ const FORMS: Record<Exclude<HardRule, "account_recovery">, string[]> = {
     "talks to someone",
     "talked to someone",
     "talking to someone",
+    // Step 80 (owner decision 7 Dec, from the outside review).
+    "manager",
+    "supervisor",
+    "escalate",
+    "complaint",
   ],
   privacy_request: [
     "GDPR",
     "personal data you hold",
     "my data request",
     "my data requests",
+    // Step 80 (owner decision 7 Dec, from the outside review).
+    "delete my personal data",
+    "delete my data",
+    "what data do you have",
   ],
   legal_complaint: [
     "lawyer",
@@ -201,7 +216,6 @@ const FORMS: Record<Exclude<HardRule, "account_recovery">, string[]> = {
     "suing",
     "legal action",
     "legal actions",
-    "formal complaint",
     "formal complaints",
   ],
 };
@@ -260,6 +274,31 @@ describe("account recovery needs a loss phrase and a two-factor word", () => {
   });
 });
 
+// Step 80b (owner decision 8 Dec): "logged in" and "not me" were too broad and are gone.
+describe("the two words removed in Step 80b", () => {
+  it.each(["How do I stay logged in?", "Why can my colleague see this but not me?"])("'%s' fires no rule", (question) => {
+    expect(matchingRules(question)).toEqual([]);
+  });
+
+  it("'Someone logged into my account' still fires security", () => {
+    expect(matchingRules("Someone logged into my account")).toEqual(["security"]);
+  });
+});
+
+// Step 80b, point 4: a stolen two-factor device is lost access as well as a security problem.
+describe("a stolen two-factor device is also lost access", () => {
+  it.each(["My phone with the authenticator app was stolen", "Someone stole the phone with my 2FA"])(
+    "'%s': security first, and account_recovery too",
+    (question) => {
+      expect(matchingRules(question)).toEqual(["security", "account_recovery"]);
+    },
+  );
+
+  it("asking whether codes can be stolen later is not lost access", () => {
+    expect(matchingRules("Can someone steal my authenticator codes?")).toEqual(["security"]);
+  });
+});
+
 describe("whole words only, in any letter case", () => {
   it("'agent' never matches 'management'", () => {
     expect(matchingRules("Is there a user management page?")).toEqual([]);
@@ -281,6 +320,17 @@ describe("whole words only, in any letter case", () => {
     expect(matchingRules("I want my money \n  back")).toEqual([
       "billing_dispute",
     ]);
+  });
+
+  // Step 80: the new word "complaint" also sits inside the legal phrase "formal complaint".
+  it("'formal complaint' matches both rules, and asked_for_human wins because it comes first", () => {
+    const question = "Well, formal complaint.";
+    expect(matchingRules(question)).toEqual(["asked_for_human", "legal_complaint"]);
+    expect(matchRule(question)).toBe("asked_for_human");
+  });
+
+  it("only the listed forms: 'managers', 'escalated', 'complaints' and 'unknown devices' trigger nothing", () => {
+    expect(matchingRules("Do managers get escalated complaints about unknown devices?")).toEqual([]);
   });
 
   it("lists several rules in SPEC order and uses the first", () => {

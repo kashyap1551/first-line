@@ -10,7 +10,8 @@ import {
 import { buildUserMessage, PROMPT } from "../lib/prompt";
 
 // One fixed example. It never changes; only the code that builds the request
-// can change the fingerprint.
+// can change the fingerprint. (Step 84 added one earlier turn to it, once, so the
+// history's block layout is pinned too.)
 const EXAMPLE_QUESTION = "How do I pause a recurring invoice?";
 const EXAMPLE_ARTICLES: Article[] = [
   {
@@ -27,8 +28,10 @@ const EXAMPLE_ARTICLES: Article[] = [
   },
 ];
 
-const exampleBody = () =>
-  buildGroqRequest(PROMPT, buildUserMessage(EXAMPLE_QUESTION, EXAMPLE_ARTICLES));
+const EXAMPLE_HISTORY = [{ question: "A fixed earlier question?", reply: "A fixed earlier reply." }];
+
+const exampleMessage = () => buildUserMessage(EXAMPLE_QUESTION, EXAMPLE_ARTICLES, EXAMPLE_HISTORY);
+const exampleBody = () => buildGroqRequest(PROMPT, exampleMessage());
 
 describe("the request sent to Groq", () => {
   it("matches its pinned SHA-256 request fingerprint", () => {
@@ -42,10 +45,7 @@ describe("the request sent to Groq", () => {
       model: "openai/gpt-oss-120b",
       messages: [
         { role: "system", content: PROMPT },
-        {
-          role: "user",
-          content: buildUserMessage(EXAMPLE_QUESTION, EXAMPLE_ARTICLES),
-        },
+        { role: "user", content: exampleMessage() },
       ],
       response_format: { type: "json_object" },
       temperature: 0,
@@ -54,6 +54,13 @@ describe("the request sent to Groq", () => {
       reasoning_effort: "low",
       include_reasoning: false,
     });
+  });
+
+  // Step 82: the only change to the instructions.
+  it("tells the AI it gets up to 5 help articles", () => {
+    expect(PROMPT).toContain(
+      "You receive one customer question inside a <question> block and up to 5 help articles, each inside an <article> block.",
+    );
   });
 
   it("uses the Career Co-pilot model and a fixed whole-number seed", () => {

@@ -26,6 +26,9 @@ const LOSS = anyOf(
   `${CANT}${_}get`,
   `${CANT}${_}access`,
   `no${_}longer${_}ha(?:ve|s)`,
+  // Step 80b: a stolen two-factor device is lost access too (not "steal": that asks about a risk).
+  "stole",
+  "stolen",
 );
 const TWO_FACTOR = anyOf(
   "2fa",
@@ -59,6 +62,12 @@ const RULES: { rule: HardRule; test: (question: string) => boolean }[] = [
         "steal(?:s|ing)?",
         "stole",
         "stolen",
+        // Step 80 (owner decision 7 Dec): exactly these forms.
+        `logged${_}into`,
+        `login${_}from`,
+        `unknown${_}device`,
+        "unauthorised",
+        "unauthorized",
       ).test(q),
   },
   {
@@ -70,6 +79,11 @@ const RULES: { rule: HardRule; test: (question: string) => boolean }[] = [
         "agents?",
         `(?:speak|speaks|speaking|spoke|spoken)${_}to${_}someone`,
         `(?:talk|talks|talked|talking)${_}to${_}someone`,
+        // Step 80 (owner decision 7 Dec): exactly these forms.
+        "manager",
+        "supervisor",
+        "escalate",
+        "complaint",
       ).test(q),
   },
   {
@@ -83,6 +97,10 @@ const RULES: { rule: HardRule; test: (question: string) => boolean }[] = [
         "gdpr",
         `personal${_}data${_}you${_}hold`,
         `my${_}data${_}requests?`,
+        // Step 80 (owner decision 7 Dec): exactly these forms.
+        `delete${_}my${_}personal${_}data`,
+        `delete${_}my${_}data`,
+        `what${_}data${_}do${_}you${_}have`,
       ).test(q),
   },
   {

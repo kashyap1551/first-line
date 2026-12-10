@@ -80,13 +80,13 @@ describe("eventFromResponse: turns the /api/answer reply into a record", () => {
   const make = (body: unknown) =>
     eventFromResponse("x1", at(28, 12), "the question", body);
 
-  it("answered keeps answer, cited ids and quote, with no feedback yet", () => {
+  it("answered keeps answer, cited ids and quotes, with no feedback yet", () => {
     expect(
       make({
         outcome: "answered",
         answer: "No, PayPal is not accepted.",
         cited_ids: ["A04"],
-        quote: "PayPal is not accepted.",
+        quotes: [{ article_id: "A04", quote: "PayPal is not accepted." }],
       }),
     ).toEqual({
       id: "x1",
@@ -95,7 +95,7 @@ describe("eventFromResponse: turns the /api/answer reply into a record", () => {
       outcome: "answered",
       answer: "No, PayPal is not accepted.",
       cited_ids: ["A04"],
-      quote: "PayPal is not accepted.",
+      quotes: [{ article_id: "A04", quote: "PayPal is not accepted." }],
       feedback: null,
     });
   });
@@ -142,14 +142,32 @@ describe("eventFromResponse: turns the /api/answer reply into a record", () => {
     });
   });
 
-  it("declined, paused, unavailable and rejected keep just the outcome", () => {
+  it("declined and rejected keep just the outcome", () => {
     expect(make({ outcome: "declined" }).outcome).toBe("declined");
-    expect(make({ outcome: "paused", message: "Demo paused" }).outcome).toBe("paused");
-    expect(make({ outcome: "unavailable", message: "m" }).outcome).toBe("unavailable");
     expect(make({ outcome: "rejected", message: "m" }).outcome).toBe("rejected");
   });
 
-  it("anything it doesn't recognise becomes unavailable", () => {
+  // Step 80: no dead ends. A busy reply, or one the browser can't read, is a ticket.
+  const ticket = {
+    id: "x1",
+    at: at(28, 12),
+    question: "the question",
+    outcome: "handover",
+    reason: "ai_unavailable",
+    summary: "the question",
+    feedback: null,
+  };
+
+  it("unavailable becomes a ticket with reason ai_unavailable", () => {
+    expect(make({ outcome: "unavailable", message: "m" })).toEqual(ticket);
+  });
+
+  // Step 80b: switched off on purpose also reaches the team.
+  it("paused becomes a ticket with reason ai_paused", () => {
+    expect(make({ outcome: "paused", message: "Demo paused" })).toEqual({ ...ticket, reason: "ai_paused" });
+  });
+
+  it("anything it doesn't recognise becomes the same ticket", () => {
     for (const body of [
       null,
       "text",
@@ -158,13 +176,7 @@ describe("eventFromResponse: turns the /api/answer reply into a record", () => {
       { outcome: "handover", reason: "made_up", summary: "s" },
       { outcome: "answered", answer: "a" },
     ]) {
-      expect(make(body)).toEqual({
-        id: "x1",
-        at: at(28, 12),
-        question: "the question",
-        outcome: "unavailable",
-        feedback: null,
-      });
+      expect(make(body)).toEqual(ticket);
     }
   });
 });

@@ -5,7 +5,7 @@ import { newestFirst, type ChatEvent, type Reason } from "./chat-store";
 
 export const DEFAULT_PRICE_CENTS = 50;
 
-// Billing page wording approved by Chinmay on 2026-11-28.
+// Billing page wording approved by Chinmay on 2026-11-28; Intercom's rule named on 2026-12-08.
 export const BILLING = {
   title: "Billing: this month",
   subtitle: "Tallyfox (fictional) · from this browser's demo data",
@@ -16,18 +16,21 @@ export const BILLING = {
     offTopic: "Off-topic",
     notCounted: "Not counted",
   },
+  notCountedHint: "Invalid input",
   priceLabel: "Price per resolution",
   priceHint: "Our assumption to test, not a market price",
   confirmedOnly: "Confirmed only (FirstLine)",
-  silenceCounts: "Silence counts too (market default)",
+  silenceCounts: "Silence counts too",
+  // Approved by Chinmay on 8 Dec (Step 85). Under the label: too long for the rule switch.
+  silenceCountsHint: "(the rule Intercom's Fin uses: a chat counts as resolved after 24 hours of silence)",
   marketNote:
-    "In the market rule, a chat counts as resolved if the customer doesn't ask for more help within 24 hours. This demo counts silent chats straight away.",
+    "In Intercom's rule, a chat counts as resolved if the customer doesn't ask for more help within 24 hours. This demo counts silent chats straight away.",
 } as const;
 
 export type BillingSummary = {
-  /** Customer questions: answered + handover + declined. */
+  /** Customer questions: answered + handover + declined. Small talk and "Did you mean" are in no total. */
   billable: number;
-  /** Unavailable, paused and rejected: system or input problems, not customer questions. */
+  /** Rejected input (and busy or paused replies saved before they became tickets). */
   notCounted: number;
   /** Answered and the customer clicked Yes. The only thing FirstLine bills. */
   resolved: number;
@@ -76,7 +79,7 @@ export function billingSummary(
       handovers.push(e);
     } else if (e.outcome === "declined") {
       offTopic++;
-    } else {
+    } else if (e.outcome !== "smalltalk" && e.outcome !== "clarify") {
       notCounted++;
     }
   }

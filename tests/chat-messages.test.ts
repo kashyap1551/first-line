@@ -21,7 +21,8 @@ const AFTER_NO =
 const AFTER_YES = "Great, glad that helped.";
 const LANGUAGE =
   "I can only answer in English for now. I've passed your question to the Tallyfox team.";
-const DECLINED = "I can only help with questions about Tallyfox.";
+// New wording, approved 7 Dec (Step 80). UNAVAILABLE is now only for records stored before it.
+const DECLINED = "I can only help with questions about Tallyfox. Want me to pass this to the team?";
 const UNAVAILABLE = "The demo is busy right now. Please try again in a minute.";
 const PAUSED = "The demo is paused right now.";
 const REJECTED = "Please type a question of up to 500 characters.";
@@ -56,9 +57,17 @@ const HARD_RULES = [
   "legal_complaint",
 ] as const;
 
-const ALL_REASONS: Reason[] = [...HANDOVER_REASONS, "customer_said_no"];
+const ALL_REASONS: Reason[] = [
+  ...HANDOVER_REASONS,
+  "customer_said_no",
+  "ai_unavailable",
+  "ai_paused",
+  "off_topic_passed",
+  "clarify_passed",
+  "partial_passed",
+];
 const ALL_OUTCOMES: Outcome[] = [
-  "answered", "handover", "declined", "unavailable", "paused", "rejected",
+  "answered", "handover", "declined", "unavailable", "paused", "rejected", "smalltalk", "clarify",
 ];
 
 const TITLES = { A04: "Payment methods for your Tallyfox subscription" };
@@ -69,7 +78,7 @@ const answered: ChatEvent = {
   outcome: "answered",
   answer: "No, PayPal is not accepted.",
   cited_ids: ["A04"],
-  quote: "PayPal is not accepted.",
+  quotes: [{ article_id: "A04", quote: "PayPal is not accepted." }],
 };
 const handover = (reason: HandoverReason): ChatEvent => ({
   ...base,
@@ -85,16 +94,21 @@ describe("answered", () => {
     expect(reply.text).toBe("No, PayPal is not accepted.");
     expect(reply.evidence).toEqual({
       label: "From the help centre:",
-      quote: "PayPal is not accepted.",
-      sources: [{ id: "A04", title: "Payment methods for your Tallyfox subscription" }],
+      quotes: [
+        {
+          quote: "PayPal is not accepted.",
+          sources: [{ id: "A04", title: "Payment methods for your Tallyfox subscription" }],
+        },
+      ],
     });
     expect(reply.feedback).toEqual({ question: "Did this solve it?", given: null });
     expect(reply.followUp).toBeUndefined();
   });
 
   it("falls back to the article id if a title is unknown", () => {
-    const reply = replyFor({ ...answered, cited_ids: ["A04", "A99"] }, TITLES);
-    expect(reply.evidence?.sources[1]).toEqual({ id: "A99", title: "A99" });
+    const quotes = [...answered.quotes!, { article_id: "A99", quote: "Another." }];
+    const reply = replyFor({ ...answered, cited_ids: ["A04", "A99"], quotes }, TITLES);
+    expect(reply.evidence?.quotes[1].sources).toEqual([{ id: "A99", title: "A99" }]);
   });
 
   it("after Yes: 'Great, glad that helped.'", () => {
@@ -108,7 +122,7 @@ describe("answered", () => {
     const [event] = setFeedback([answered], "e1", "no");
     const reply = replyFor(event, TITLES);
     expect(reply.text).toBe("No, PayPal is not accepted.");
-    expect(reply.evidence?.quote).toBe("PayPal is not accepted.");
+    expect(reply.evidence?.quotes.map((x) => x.quote)).toEqual(["PayPal is not accepted."]);
     expect(reply.feedback?.given).toBe("no");
     expect(reply.followUp?.text).toBe(AFTER_NO);
   });
@@ -171,9 +185,9 @@ describe("demo notes: every reason and outcome has one", () => {
     expect(new Set(notes).size).toBe(ALL_REASONS.length);
   });
 
-  it("the answered note, exactly as approved (new wording 28 Nov, Step 14)", () => {
+  it("the answered note, exactly as approved (new wording 8 Dec, Step 85)", () => {
     expect(demoNote("answered")).toBe(
-      "Answered from the help articles. Code checked that the quote is copied word for word from the cited article (one or two whole sentences). Tallyfox is billed only if the customer clicks Yes.",
+      "Answered from the help articles. Code checked that each quote is copied word for word from its cited article (one or two whole sentences). Tallyfox is billed only if the customer clicks Yes.",
     );
   });
 
@@ -203,6 +217,47 @@ describe("demo notes: every reason and outcome has one", () => {
     expect(yes.followUp?.note.trim().length).toBeGreaterThan(0);
     expect(no.followUp?.note).toBe(demoNote("handover", "customer_said_no"));
     expect(yes.followUp?.note).not.toBe(no.followUp?.note);
+  });
+});
+
+describe("demo notes approved on 8 Dec (Step 80b)", () => {
+  it.each([
+    ["ai_unavailable", "The AI service was busy, slow or unreachable, so this went to a person. No retry, nothing billed."],
+    ["ai_paused", "The AI is switched off right now, so this went to a person. Nothing billed."],
+    ["off_topic_passed", "You clicked Pass to the team, so this went to a person and won't be billed."],
+  ] as const)("%s, exactly as approved", (reason, note) => {
+    expect(demoNote("handover", reason)).toBe(note);
+  });
+});
+
+// The paused reply itself is pinned in tests/no-dead-ends.test.ts.
+describe("the small talk note, approved on 8 Dec (Step 81b)", () => {
+  it("small talk, exactly as approved", () => {
+    expect(demoNote("smalltalk")).toBe("Small talk: code replied, no AI used. Not counted or billed.");
+  });
+});
+
+describe("no reply says 'passed' twice (Step 80b)", () => {
+  const ticket = (reason: Reason, extra: Partial<ChatEvent> = {}): ChatEvent => ({
+    ...base,
+    outcome: "handover",
+    reason,
+    summary: "s",
+    ...extra,
+  });
+  const events: [string, ChatEvent][] = [
+    ...ALL_REASONS.map((reason): [string, ChatEvent] => [reason, ticket(reason)]),
+    ["urgent security", ticket("security", { urgent: true, safety_steps: ["Step one.", "Step two."] })],
+    ["urgent lost access", ticket("account_recovery", { urgent: true })],
+    ["answered", answered],
+    ["answered, then No", setFeedback([answered], "e1", "no")[0]],
+    ...ALL_OUTCOMES.filter((o) => o !== "handover" && o !== "answered").map((o): [string, ChatEvent] => [o, only(o)]),
+  ];
+
+  it.each(events)("%s", (_name, event) => {
+    const reply = replyFor(event, TITLES);
+    const said = [reply.text, ...(reply.steps ?? []), reply.after, reply.followUp?.text].join(" ");
+    expect(said.match(/passed/gi)?.length ?? 0).toBeLessThanOrEqual(1);
   });
 });
 

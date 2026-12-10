@@ -200,12 +200,18 @@ describe("billing page wording, exactly as approved", () => {
       offTopic: "Off-topic",
       notCounted: "Not counted",
     });
+    // Step 81b (owner decision 8 Dec): paused replies are tickets now, so no "Paused" here.
+    expect(BILLING.notCountedHint).toBe("Invalid input");
     expect(BILLING.priceLabel).toBe("Price per resolution");
     expect(BILLING.priceHint).toBe("Our assumption to test, not a market price");
     expect(BILLING.confirmedOnly).toBe("Confirmed only (FirstLine)");
-    expect(BILLING.silenceCounts).toBe("Silence counts too (market default)");
+    // Step 85 (approved 8 Dec): the long wording is a hint under the label on the second bill.
+    expect(BILLING.silenceCounts).toBe("Silence counts too");
+    expect(BILLING.silenceCountsHint).toBe(
+      "(the rule Intercom's Fin uses: a chat counts as resolved after 24 hours of silence)",
+    );
     expect(BILLING.marketNote).toBe(
-      "In the market rule, a chat counts as resolved if the customer doesn't ask for more help within 24 hours. This demo counts silent chats straight away.",
+      "In Intercom's rule, a chat counts as resolved if the customer doesn't ask for more help within 24 hours. This demo counts silent chats straight away.",
     );
   });
 
@@ -217,5 +223,32 @@ describe("billing page wording, exactly as approved", () => {
   it("the line for an empty month", () => {
     const s = billingSummary([], NOW, 50);
     expect(unverifiedLine(s)).toBe("€0.00 of this bill (–) is for chats nobody confirmed.");
+  });
+});
+
+// Step 80: busy and passed-on off-topic tickets are handovers, never billed.
+describe("billing: the two Step 80 ticket reasons", () => {
+  // By hand: 1 resolved + 2 handovers. Rate 1 of 3 = 33%. Bill 1 × 50 = 50 cents.
+  const s = billingSummary(
+    [
+      ev({ ...answer, feedback: "yes" }),
+      ev({ outcome: "handover", reason: "ai_unavailable", summary: "s" }),
+      ev({ outcome: "handover", reason: "off_topic_passed", summary: "s" }),
+    ],
+    NOW,
+    50,
+  );
+
+  it("are counted as handed over, not as not counted or off-topic", () => {
+    expect(s.handedOver).toBe(2);
+    expect(s.notCounted).toBe(0);
+    expect(s.offTopic).toBe(0);
+    expect(s.byReason).toEqual({ ai_unavailable: 1, off_topic_passed: 1 });
+  });
+
+  it("are not billed", () => {
+    expect(s.firstLineBillCents).toBe(50);
+    expect(s.marketBillCents).toBe(50);
+    expect(s.resolutionRate).toBe(33);
   });
 });

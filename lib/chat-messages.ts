@@ -5,11 +5,14 @@ import {
   type Outcome,
   type Reason,
 } from "./chat-store";
+import { forHistory, HISTORY_TURNS, type Turn } from "./history";
+import { squash } from "./quote";
 
 export type { Outcome, Reason } from "./chat-store";
 
 // Everything the customer reads in the widget. Customer wording approved by
-// Chinmay on 2026-11-28 (docs/DECISIONS.md); change it only with his approval.
+// Chinmay on 2026-11-28; the off-topic reply on 2026-12-07; the urgent and busy
+// replies on 2026-12-08 (docs/DECISIONS.md); change it only with his approval.
 
 const MAX_LENGTH = 500;
 const TEAM =
@@ -23,8 +26,20 @@ const WORDING = {
   handover: TEAM,
   languageNotSupported:
     "I can only answer in English for now. I've passed your question to the Tallyfox team.",
-  declined: "I can only help with questions about Tallyfox.",
+  declined: "I can only help with questions about Tallyfox. Want me to pass this to the team?",
+  // Step 83, approved by Chinmay on 8 Dec.
+  didYouMean: "Did you mean one of these?",
+  sayMore: "Could you say a bit more about what you need? Or I can pass this to the team.",
+  restNotFound:
+    "I couldn't find an answer to the rest of your question in the help centre. Want me to pass it to the team?",
+  // These three are each followed by the team line.
+  urgentSecurity: "This looks urgent, so the team will see it first. While you wait, secure your account:",
+  urgentLostAccess:
+    "This looks urgent, so the team will see it first. They will help you get back into your account.",
+  busy: "The demo is busy right now.",
+  // Only for records saved before Step 80; a busy reply is now a ticket.
   unavailable: "The demo is busy right now. Please try again in a minute.",
+  // Followed by the team line since Step 80b.
   paused: "The demo is paused right now.",
   rejected: "Please type a question of up to 500 characters.",
   capReached: `You've reached today's limit of ${DAILY_CAP} demo questions. Come back tomorrow.`,
@@ -43,9 +58,14 @@ export const UI = {
   no: "No",
   yesLabel: "Yes, this solved it",
   noLabel: "No, this didn't solve it",
+  passToTeam: "Pass to the team",
+  noneOfThese: "None of these: pass to the team",
   demoNote: "Demo note",
   loading: "Loading…",
 } as const;
+
+// Approved by Chinmay on 8 Dec (Step 82b): the customer asked without clicking "Pass to the team".
+const ASKED_NOTE = "You asked to pass this to the team, so this went to a person and won't be billed.";
 
 // "Demo notes": a small grey line under every bot reply that says, in plain
 // words, what the system decided behind the scenes.
@@ -75,11 +95,20 @@ const REASON_NOTES: Record<Reason, string> = {
     "Safety check: the AI marked this question as a topic that always goes to a person (like refunds or security), so code sent it to a person.",
   customer_said_no:
     "You clicked No, so this went to a person and won't be billed.",
+  ai_unavailable:
+    "The AI service was busy, slow or unreachable, so this went to a person. No retry, nothing billed.",
+  ai_paused: "The AI is switched off right now, so this went to a person. Nothing billed.",
+  off_topic_passed:
+    "You clicked Pass to the team, so this went to a person and won't be billed.",
+  clarify_passed: ASKED_NOTE,
+  // Approved by Chinmay on 8 Dec (Step 83b).
+  partial_passed: "You asked to pass the rest to the team, so this went to a person and won't be billed.",
 };
 
 const OUTCOME_NOTES: Record<Outcome, string> = {
+  // Approved by Chinmay on 8 Dec (Step 85): there is one quote per cited article.
   answered:
-    "Answered from the help articles. Code checked that the quote is copied word for word from the cited article (one or two whole sentences). Tallyfox is billed only if the customer clicks Yes.",
+    "Answered from the help articles. Code checked that each quote is copied word for word from its cited article (one or two whole sentences). Tallyfox is billed only if the customer clicks Yes.",
   handover: "Handed over to a person.",
   declined: "Off-topic: not about Tallyfox, so the AI declined. Not billed.",
   unavailable:
@@ -87,10 +116,16 @@ const OUTCOME_NOTES: Record<Outcome, string> = {
   paused: "The demo's kill switch is on, so no AI was used.",
   rejected:
     "The question was empty or longer than 500 characters, so it wasn't sent to the AI.",
+  // Approved by Chinmay on 8 Dec (Step 81b).
+  smalltalk: "Small talk: code replied, no AI used. Not counted or billed.",
+  // Approved by Chinmay on 8 Dec (Step 83b).
+  clarify: "Short message: code replied, no AI used. Not counted or billed.",
 };
 
 const YES_NOTE =
   "You clicked Yes, so this counts as resolved: the only thing FirstLine bills.";
+// Approved by Chinmay on 8 Dec (Step 83b).
+const YES_PASSED_NOTE = "You clicked Yes, but this also went to a person, so nothing is billed.";
 
 export const CAP_REACHED = {
   text: WORDING.capReached,
@@ -105,41 +140,81 @@ export function demoNote(outcome: Outcome, reason?: Reason): string {
 
 export type BotReply = {
   text: string;
+  /** Safety steps, shown as a list under the text. */
+  steps?: string[];
+  /** A second paragraph, after the text and any steps. */
+  after?: string;
+  /** "Did you mean": each title is a button that asks it. */
+  options?: { id: string; title: string }[];
+  /** Label of the button under the text that makes a ticket. */
+  passButton?: string;
+  /** A half answer: the offer after the quote, with its button until it is taken. */
+  offer?: { text: string; button?: string };
+  /** Each quote with the title of its article (Step 84a). */
   evidence?: {
     label: string;
-    quote: string;
-    sources: { id: string; title: string }[];
+    /** `also`: a sentence of that article that code adds under the quote (Step 85). */
+    quotes: { quote: string; also?: string; sources: { id: string; title: string }[] }[];
   };
   feedback?: { question: string; given: Feedback };
-  followUp?: { text: string; note: string };
-  note: string;
+  /** A further bot message. `typed`: what the customer wrote just before it. */
+  followUp?: { text: string; note: string; typed?: string };
+  /** The team line after the offer of a half answer was taken. `typed`: the yes that took it. */
+  passed?: { text: string; note: string; typed?: string };
+  /** Missing on a half answer that was passed on: its note about billing would be wrong. */
+  note?: string;
 };
+
+/** True if the quote has the sentence. A quote may leave out its final full stop. */
+const includesSentence = (quote: string, sentence: string) =>
+  squash(quote).includes(sentence.replace(/[.!?]$/, ""));
 
 /** What the customer sees for one question in the record. */
 export function replyFor(
   event: ChatEvent,
   titles: Record<string, string>,
+  /** From priceNotesById: not needed for the history, which leaves quotes out. */
+  priceNotes: Record<string, string> = {},
 ): BotReply {
+  const passedOn = event.reason === "partial_passed";
   const wasAnswered =
     event.answer !== undefined &&
-    (event.outcome === "answered" || event.reason === "customer_said_no");
+    (event.outcome === "answered" || event.reason === "customer_said_no" || passedOn);
 
   if (wasAnswered) {
+    const source = (id: string) => ({ id, title: titles[id] ?? id });
+    const shownQuote = (quote: string, ids: string[]) => {
+      const also = ids
+        .map((id) => priceNotes[id])
+        .find((sentence) => sentence !== undefined && !includesSentence(quote, sentence));
+      return { quote, ...(also ? { also } : {}), sources: ids.map(source) };
+    };
     const reply: BotReply = {
       text: event.answer ?? "",
       evidence: {
         label: WORDING.fromHelpCentre,
-        quote: event.quote ?? "",
-        sources: (event.cited_ids ?? []).map((id) => ({
-          id,
-          title: titles[id] ?? id,
-        })),
+        // A record saved before Step 84a has one quote for all its cited articles.
+        quotes: event.quotes
+          ? event.quotes.map((q) => shownQuote(q.quote, [q.article_id]))
+          : [shownQuote(event.quote ?? "", event.cited_ids ?? [])],
       },
       feedback: { question: WORDING.askFeedback, given: event.feedback },
-      note: demoNote("answered"),
+      // Passed on, it is never billed, so only the "won't be billed" note stays (Step 83b).
+      ...(passedOn ? {} : { note: demoNote("answered") }),
     };
+    // After No, the whole question has gone to the team, so there is nothing left to offer.
+    if (passedOn) {
+      reply.offer = { text: WORDING.restNotFound };
+      reply.passed = {
+        text: WORDING.handover,
+        note: demoNote("handover", "partial_passed"),
+        ...(event.typedYes ? { typed: event.typedYes } : {}),
+      };
+    } else if (event.offer_person && event.outcome === "answered") {
+      reply.offer = { text: WORDING.restNotFound, button: UI.passToTeam };
+    }
     if (event.feedback === "yes") {
-      reply.followUp = { text: WORDING.afterYes, note: YES_NOTE };
+      reply.followUp = { text: WORDING.afterYes, note: passedOn ? YES_PASSED_NOTE : YES_NOTE };
     } else if (event.feedback === "no") {
       reply.followUp = {
         text: WORDING.afterNo,
@@ -150,8 +225,34 @@ export function replyFor(
   }
 
   const note = demoNote(event.outcome, event.reason);
+  const options = (event.article_ids ?? []).map((id) => ({ id, title: titles[id] ?? id }));
+  const asked = options.length > 0 ? { text: WORDING.didYouMean, options } : { text: WORDING.sayMore };
   switch (event.outcome) {
     case "handover":
+      if (event.reason === "clarify_passed") {
+        return { ...asked, note: demoNote("clarify"), followUp: { text: WORDING.handover, note } };
+      }
+      // The off-topic reply stays, and the team line follows the customer's click or typed yes.
+      if (event.reason === "off_topic_passed") {
+        return {
+          text: WORDING.declined,
+          note: demoNote("declined"),
+          followUp: event.typedYes
+            ? { text: WORDING.handover, note: ASKED_NOTE, typed: event.typedYes }
+            : { text: WORDING.handover, note },
+        };
+      }
+      if (event.reason === "ai_unavailable") {
+        return { text: WORDING.busy, after: WORDING.handover, note };
+      }
+      if (event.reason === "ai_paused") {
+        return { text: WORDING.paused, after: WORDING.handover, note };
+      }
+      if (event.urgent) {
+        return event.safety_steps
+          ? { text: WORDING.urgentSecurity, steps: event.safety_steps, after: WORDING.handover, note }
+          : { text: WORDING.urgentLostAccess, after: WORDING.handover, note };
+      }
       return {
         text:
           event.reason === "language_not_supported"
@@ -160,7 +261,11 @@ export function replyFor(
         note,
       };
     case "declined":
-      return { text: WORDING.declined, note };
+      return { text: WORDING.declined, passButton: UI.passToTeam, note };
+    case "clarify":
+      return { ...asked, passButton: options.length > 0 ? UI.noneOfThese : UI.passToTeam, note };
+    case "smalltalk":
+      return { text: event.message ?? "", note };
     case "paused":
       return { text: WORDING.paused, note };
     case "rejected":
@@ -169,6 +274,38 @@ export function replyFor(
     case "unavailable":
       return { text: WORDING.unavailable, note: demoNote("unavailable") };
   }
+}
+
+/** The bot's words in a reply, in the order on screen: no quotes, article links, demo notes or buttons. */
+function replyText(reply: BotReply): string {
+  const passed = reply.passed?.text;
+  // As on screen: after a typed yes, the team line comes before the follow-up.
+  const typedFirst = reply.passed?.typed !== undefined;
+  return [
+    reply.text,
+    ...(reply.options ?? []).map((option) => option.title),
+    ...(reply.steps ?? []),
+    reply.after,
+    reply.offer?.text,
+    typedFirst ? passed : undefined,
+    reply.followUp?.text,
+    typedFirst ? undefined : passed,
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
+/** What goes with a new question (Step 84): the last 2 turns of this browser's chat. */
+export function historyToSend(events: ChatEvent[], titles: Record<string, string>): Turn[] {
+  return events.slice(-HISTORY_TURNS).map((event) => {
+    const reply = replyFor(event, titles);
+    return {
+      question: forHistory(event.question),
+      reply: forHistory(replyText(reply)),
+      // Only an AI answer comes with quotes from the help centre.
+      answered: reply.evidence !== undefined,
+    };
+  });
 }
 
 export const charCount = (text: string) => `${text.length}/${MAX_LENGTH}`;

@@ -85,8 +85,8 @@ After using FirstLine, a support lead can let AI answer the repeat questions the
 ### 4.1 MVP: the smallest version that delivers the promise
 1. A help widget on a fake Tallyfox page. Tallyfox is an invented invoicing app with 25 invented articles.
 2. Hard rules in plain code that send risky topics to a human without calling the AI.
-3. Keyword search that picks the top 3 articles.
-4. One AI call that answers only from those 3 articles. It must return the article ID and an exact supporting line, and code checks that line word for word (see 4.5). Plain code also re-checks the AI's answer and quote against the hard-rule words.
+3. Keyword search that picks the top 5 articles.
+4. One AI call (and one more try if its reply is refused or its quote fails the check) that answers only from those 5 articles and the last 2 turns of the chat. It must return the article ID and an exact supporting line for each article it cites, and code checks each line word for word (see 4.5). Plain code also re-checks the AI's answer and quote against the hard-rule words.
 5. "Did this solve it?" Yes or No. Only Yes counts as resolved and billed.
 6. A support-team inbox with each handover's question, reason and summary.
 7. A billing page that counts resolved, unconfirmed, handed-over and off-topic questions, and works out the bill.

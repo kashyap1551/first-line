@@ -10,7 +10,8 @@
 //    held-out file that exists: the first (default ~/firstline-heldout/heldout.json;
 //    FIRSTLINE_HELDOUT_FILE overrides it, for tests) and, since Step 71, the
 //    version 2 one (default ~/firstline-heldout/heldout-v2.json;
-//    FIRSTLINE_HELDOUT_V2_FILE overrides it).
+//    FIRSTLINE_HELDOUT_V2_FILE overrides it) and, since Step 86b, the version 3
+//    one (default ~/firstline-heldout/heldout-v3.json; FIRSTLINE_HELDOUT_V3_FILE).
 // 4. The access code: if .env.local (in the repo's top folder) sets
 //    DEMO_ACCESS_CODE, its value must be in no tracked file and in no commit not
 //    yet on origin (owner decision 30 Nov, Step 37). The value is never printed.
@@ -99,7 +100,7 @@ if (envFiles.length === 0) {
 }
 
 // 3. Held-out questions in tracked files, from each held-out file that exists:
-//    the first one and the version 2 one (Step 71). Printed: counts and the
+//    the first one and the versions 2 and 3 ones. Printed: counts and the
 //    names of tracked files with a match, never a question.
 const tracked = git("ls-files", "-z").split("\0").filter((f) => f !== "");
 function checkHeldout(path, label, missingLine) {
@@ -148,6 +149,11 @@ checkHeldout(
   process.env.FIRSTLINE_HELDOUT_V2_FILE || join(homedir(), "firstline-heldout", "heldout-v2.json"),
   "held-out text (version 2 file)",
   "  version 2 held-out file not found: skipped",
+);
+checkHeldout(
+  process.env.FIRSTLINE_HELDOUT_V3_FILE || join(homedir(), "firstline-heldout", "heldout-v3.json"),
+  "held-out text (version 3 file)",
+  "  version 3 held-out file not found: skipped",
 );
 
 // 4. The access code from .env.local.

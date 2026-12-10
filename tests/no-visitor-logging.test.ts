@@ -4,6 +4,7 @@ import { POST } from "../app/api/answer/route";
 import { cookieValue } from "../lib/access";
 import { AiHttpError, AiInvalidOutputError } from "../lib/ai-errors";
 import { callGroq } from "../lib/groq";
+import { aiReplyJson } from "./ai-reply";
 
 // Step 51 (1 Dec), CLAUDE.md rule: never log what a visitor types (the question
 // or any part of the request body), on any path, including errors. The privacy
@@ -25,13 +26,14 @@ const PAYPAL = `${MARKER} do you accept PayPal`;
 const REFUND = `${MARKER} I want a refund`;
 
 const aiReply = (fields: object) =>
-  JSON.stringify({
+  aiReplyJson({
     status: "answered",
     language: "en",
     answer: "No, PayPal is not accepted. You can pay by card or SEPA direct debit.",
     cited_ids: ["A04"],
     quote: "PayPal is not accepted.",
     handover_summary: "",
+    unanswered: "",
     topic: "none",
     ...fields,
   });
@@ -84,6 +86,14 @@ describe("never logs what a visitor types", () => {
     expectMarkerNeverLogged();
   });
 
+  it("never logs what a visitor types: small talk answered by code", async () => {
+    const { status, json } = await post("hello there");
+    expect(fakeGroq).not.toHaveBeenCalled();
+    expect(status).toBe(200);
+    expect(json.outcome).toBe("smalltalk");
+    expect(consoleCalls).toEqual([]);
+  });
+
   it("never logs what a visitor types: hard-rule handover", async () => {
     const { status, json } = await post(REFUND);
     expect(fakeGroq).not.toHaveBeenCalled();
@@ -107,10 +117,18 @@ describe("never logs what a visitor types", () => {
   it("never logs what a visitor types: topic check handover (ai_topic)", async () => {
     // The question has no hard-rule word; the AI labels it security, with no summary.
     fakeGroq.mockResolvedValue(aiReply({ topic: "security" }));
+    // Step 80: a security handover is urgent and carries A21's two steps.
+    const urgent = {
+      urgent: true,
+      safety_steps: [
+        'If you forgot your password, click "Forgot password" on the sign-in page.',
+        "To turn on two-factor authentication, go to Settings → Security and connect an authenticator app.",
+      ],
+    };
     const { status, json } = await post(PAYPAL);
     expect(fakeGroq).toHaveBeenCalledTimes(1);
     expect(status).toBe(200);
-    expect(json).toEqual({ outcome: "handover", reason: "ai_topic", summary: PAYPAL });
+    expect(json).toEqual({ outcome: "handover", reason: "ai_topic", summary: PAYPAL, ...urgent });
     expectMarkerNeverLogged();
   });
 
@@ -120,6 +138,57 @@ describe("never logs what a visitor types", () => {
     );
     const { json } = await post(PAYPAL);
     expect(json).toEqual({ outcome: "handover", reason: "ai_topic", summary: `Customer wants money back. ${MARKER}` });
+    expectMarkerNeverLogged();
+  });
+
+  it("never logs what a visitor types: a short message (Did you mean)", async () => {
+    const { json } = await post(`${MARKER} invoices`);
+    expect(json).toMatchObject({ outcome: "clarify" });
+    expect(fakeGroq).not.toHaveBeenCalled();
+    expectMarkerNeverLogged();
+  });
+
+  it("never logs what a visitor types: the quote retry", async () => {
+    fakeGroq.mockResolvedValue(aiReply({ answer: MARKER, cited_ids: ["A04"], quote: MARKER }));
+    const { json } = await post(PAYPAL);
+    expect(json).toMatchObject({ reason: "quote_not_found" });
+    expect(fakeGroq).toHaveBeenCalledTimes(2);
+    expectMarkerNeverLogged();
+  });
+
+  it("never logs what a visitor types: the retry call fails, which logs type and status only", async () => {
+    fakeGroq
+      .mockResolvedValueOnce(aiReply({ cited_ids: ["A04"], quote: MARKER }))
+      .mockRejectedValueOnce(new AiHttpError(500));
+    const { json } = await post(PAYPAL);
+    expect(json).toMatchObject({ outcome: "unavailable" });
+    expect(consoleCalls.length).toBe(1);
+    expectMarkerNeverLogged();
+  });
+
+  // Step 84: the earlier turns are part of the request body too.
+  const history = [{ question: `${MARKER} earlier question`, reply: `${MARKER} earlier reply`, answered: true }];
+
+  it("never logs what a visitor types: a follow-up with history", async () => {
+    fakeGroq.mockResolvedValue(aiReply({}));
+    const { json } = await postRaw(JSON.stringify({ question: PAYPAL, history }));
+    expect(json.outcome).toBe("answered");
+    expect(fakeGroq.mock.calls[0][0].user).toContain(`${MARKER} earlier question`);
+    expectMarkerNeverLogged();
+  });
+
+  it("never logs what a visitor types: history refused as invalid", async () => {
+    const { status, json } = await postRaw(JSON.stringify({ question: PAYPAL, history: [...history, ...history, ...history] }));
+    expect(status).toBe(400);
+    expect(json.outcome).toBe("rejected");
+    expect(consoleCalls).toEqual([]);
+  });
+
+  it("never logs what a visitor types: AI error on a follow-up", async () => {
+    fakeGroq.mockRejectedValue(new Error(`provider said: ${MARKER}`));
+    const { json } = await postRaw(JSON.stringify({ question: PAYPAL, history }));
+    expect(json).toMatchObject({ outcome: "unavailable" });
+    expect(consoleCalls.length).toBeGreaterThan(0);
     expectMarkerNeverLogged();
   });
 

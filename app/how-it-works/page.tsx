@@ -9,16 +9,16 @@ export const metadata: Metadata = {
   description: "How FirstLine answers, hands over, bills and is measured.",
 };
 
-/** The generated "How it's measured" block, from the one published eval report. */
+/** The generated "How it's measured" block, from the published eval report (and the run shown beside it). */
 function Measured() {
   const block = measuredBlock(loadPublishedReport());
   return (
     <>
       <p>{block.latest}</p>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[32rem] border-collapse text-left text-sm">
+        <table className="w-full min-w-[40rem] border-collapse text-left align-top text-sm">
           <thead>
-            <tr className="border-b border-zinc-300">
+            <tr className="border-b border-line">
               {block.header.map((h) => (
                 <th key={h} scope="col" className="py-2 pr-4 font-semibold">
                   {h}
@@ -28,10 +28,11 @@ function Measured() {
           </thead>
           <tbody>
             {block.rows.map((r) => (
-              <tr key={r.measure} className="border-b border-zinc-200">
+              <tr key={r.measure} className="border-b border-line">
                 <td className="py-2 pr-4">{r.measure}</td>
-                <td className="py-2 pr-4 whitespace-nowrap">{r.result}</td>
-                <td className="py-2 pr-4 whitespace-nowrap">{r.bar}</td>
+                {r.earlier !== undefined && <td className="py-2 pr-4 font-mono">{r.earlier}</td>}
+                <td className="py-2 pr-4 font-mono">{r.result}</td>
+                <td className="py-2 pr-4 font-mono">{r.bar}</td>
                 <td className="py-2 pr-4 font-semibold">{r.verdict}</td>
               </tr>
             ))}
@@ -56,7 +57,7 @@ function Block({ block }: { block: CopyBlock }) {
 
 export default function HowItWorksPage() {
   return (
-    <div className="flex min-h-screen flex-col bg-zinc-50 text-zinc-900">
+    <div className="flex min-h-screen flex-col bg-bg text-ink">
       <SiteNav current="/how-it-works" />
       <main className="mx-auto w-full max-w-3xl px-4 py-8 leading-7">
         <h1 className="text-2xl font-semibold tracking-tight">{HOW_IT_WORKS.title}</h1>
@@ -68,7 +69,7 @@ export default function HowItWorksPage() {
             ))}
           </section>
         ))}
-        <p className="mt-10 text-sm text-zinc-600">{HOW_IT_WORKS.credit}</p>
+        <p className="mt-10 text-sm text-ink-2">{HOW_IT_WORKS.credit}</p>
       </main>
       <SiteFooter />
     </div>

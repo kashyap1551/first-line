@@ -1,10 +1,14 @@
 import { z } from "zod";
 import { AiInvalidOutputError, failureFacts, type AiFailure } from "./ai-errors";
+import { CLARIFY_OPTIONS, isShort } from "./clarify";
 import type { Article } from "./content";
-import { buildUserMessage, PROMPT } from "./prompt";
-import { isValidQuote } from "./quote";
-import { matchRule } from "./rules";
+import { readHistory } from "./history";
+import { buildUserMessage, PROMPT, QUOTE_RETRY_LINE } from "./prompt";
+import { quotesPass, type Quote } from "./quote";
+import { matchingRules, matchRule } from "./rules";
 import { search } from "./search";
+import { smallTalk } from "./smalltalk";
+import { urgency } from "./urgent";
 
 export type AiRequest = { system: string; user: string; signal: AbortSignal };
 /** Sends one request to the AI and returns its raw reply text. */
@@ -15,6 +19,22 @@ export type AnswerDeps = {
   articles: Article[];
   /** The AI_ENABLED setting. Only the exact text "true" switches the AI on. */
   aiEnabled: string | undefined;
+  /**
+   * The customer picked this question from "Did you mean". Counts only when it is
+   * an article's title, which is then asked normally even if it is very short.
+   */
+  fromTitle?: boolean;
+  /**
+   * The last turns of the same chat, as the browser sent them (Step 84). Checked
+   * here: anything but at most 2 turns of plain text is invalid input.
+   */
+  history?: unknown;
+  /**
+   * Eval only: awaited before the retry, and told its kind, so the eval can keep its
+   * pace between calls and count it. The product route never passes it. Whatever it
+   * throws is ignored.
+   */
+  beforeRetry?: (kind: RetryKind) => Promise<void>;
   /**
    * Eval only: told why the source or quote check failed. The product route never
    * passes it, so nothing extra is ever sent to the browser or logged. It can't
@@ -36,6 +56,9 @@ export type AnswerDeps = {
   onTopic?: (topic: Topic) => void;
 };
 
+/** Why a question is sent to the AI a second time: Groq refused the reply, or a quote failed. */
+export type RetryKind = "refused" | "quote";
+
 /**
  * The topics the AI labels each question with (version 2, phase 2; owner
  * decisions 2–4, 3 Dec, Step 66). Anything but "none" goes to a person.
@@ -55,8 +78,8 @@ export type Topic = (typeof TOPICS)[number];
 export type CheckFailure = {
   reason: "no_valid_source" | "quote_not_found";
   cited_ids: string[];
-  /** The AI's quote exactly as sent. */
-  quote: string;
+  /** The AI's quotes exactly as sent. */
+  quotes: Quote[];
   /** The ids of the articles the AI was given. */
   given_ids: string[];
 };
@@ -80,14 +103,31 @@ export type AnswerResult =
   | { outcome: "rejected"; message: string }
   | { outcome: "paused"; message: string }
   | { outcome: "unavailable"; message: string }
-  | { outcome: "handover"; reason: HandoverReason; summary: string }
+  | {
+      outcome: "handover";
+      reason: HandoverReason;
+      summary: string;
+      /** Security and lost two-factor access (Step 80, lib/urgent.ts). Never false. */
+      urgent?: true;
+      /** Article sentences shown at once with a security handover, added by code. */
+      safety_steps?: string[];
+    }
   | { outcome: "declined" }
+  /** A short reply from code (Step 81). No AI call, no ticket, no bill. */
+  | { outcome: "smalltalk"; message: string }
   | {
       outcome: "answered";
       answer: string;
       cited_ids: string[];
-      quote: string;
-    };
+      /** One for each cited article, each checked against it (Step 84a). */
+      quotes: Quote[];
+      /** Part of the question isn't covered: a person is offered for it (Step 83). Never false. */
+      offer_person?: true;
+      /** What isn't covered, in the AI's words: for the team's ticket, never shown to the customer. */
+      unanswered?: string;
+    }
+  /** "Did you mean" from code (Step 83): up to 3 article ids. No AI call, no ticket, no bill. */
+  | { outcome: "clarify"; article_ids: string[] };
 
 export const AI_TIMEOUT_MS = 15_000;
 
@@ -99,10 +139,12 @@ const AiReplySchema = z
     language: z.string().regex(/^[a-z]{2}$/i),
     answer: z.string(),
     cited_ids: z.array(z.string()),
-    quote: z.string(),
+    quotes: z.array(z.object({ article_id: z.string(), quote: z.string() })),
     handover_summary: z.string(),
     // Required: a reply without it, or with any other value, is invalid.
     topic: z.enum(TOPICS),
+    // Required too (Step 83): "" when nothing is left unanswered.
+    unanswered: z.string(),
   })
   .refine((r) => r.status !== "answered" || r.answer.trim() !== "");
 
@@ -160,110 +202,148 @@ export async function answerQuestion(
     };
   }
   const question = parsed.data;
-  const handover = (reason: HandoverReason, summary = question) =>
-    ({ outcome: "handover", reason, summary }) as const;
+  const history = deps.history === undefined ? [] : readHistory(deps.history);
+  if (history === null) return { outcome: "rejected", message: "Invalid input." };
+  // topics: the hard rules or the AI topic behind it, which decide urgency.
+  const handover = (reason: HandoverReason, summary = question, topics: readonly string[] = []) =>
+    ({ outcome: "handover", reason, summary, ...urgency(topics) }) as const;
 
-  // b) Kill switch.
+  // Hard rules and small talk see the new message only, never the history.
+  const rules = matchingRules(question);
+
+  // a2) Small talk (Step 81). It needs no AI, so it comes before the kill switch:
+  // a greeting never becomes a ticket. A hard rule always wins.
+  const talk = rules.length === 0 ? smallTalk(question) : null;
+  if (talk !== null) return { outcome: "smalltalk", message: talk };
+
+  // b) Hard rules. The first match is the reason; every match counts for urgency.
+  // They need no AI, so they come before the kill switch (Step 81b): a security
+  // message is still urgent, with the steps, while the AI is switched off.
+  if (rules.length > 0) return handover(rules[0], question, rules);
+
+  // b2) "Did you mean" (Step 83): a very short message gets article titles from code.
+  // No AI, so it comes before the kill switch too. A picked title is asked normally.
+  // After an answer, a short message is a follow-up and goes to the AI (Step 84).
+  const picked = deps.fromTitle === true && deps.articles.some((a) => a.title === question);
+  const followsAnswer = history.some((turn) => turn.answered);
+  if (!picked && !followsAnswer && isShort(question)) {
+    const found = search(question, deps.articles).slice(0, CLARIFY_OPTIONS);
+    return { outcome: "clarify", article_ids: found.map((r) => r.id) };
+  }
+
+  // c) Kill switch.
   if (deps.aiEnabled !== "true") {
     return { outcome: "paused", message: "Demo paused" };
   }
 
-  // c) Hard rules.
-  const rule = matchRule(question);
-  if (rule) return handover(rule);
-
-  // d) Top 3 articles.
-  const given = search(question, deps.articles).map(
+  // d) Top 5 articles. The previous question (small talk skipped) counts as one
+  // more part, so its best article has a place (Step 84).
+  const previous = [...history].reverse().find((turn) => smallTalk(turn.question) === null)?.question;
+  const given = search(question, deps.articles, previous).map(
     ({ id }) => deps.articles.find((a) => a.id === id)!,
   );
 
-  // e) One AI call, no retries.
-  let text: string | typeof TIMED_OUT;
-  try {
-    text = await callWithTimeout(
-      deps.callAi,
-      PROMPT,
-      buildUserMessage(question, given),
-    );
-  } catch (error) {
-    const facts = failureFacts(error);
-    logFailure(facts);
-    if (error instanceof AiInvalidOutputError) {
-      return handover("ai_invalid_output");
+  const user = buildUserMessage(question, given, history);
+
+  /** One AI call and every check on its reply. */
+  async function attempt(system: string): Promise<{ result: AnswerResult; failure?: CheckFailure; refused?: true }> {
+    // e) The call.
+    let text: string | typeof TIMED_OUT;
+    try {
+      text = await callWithTimeout(deps.callAi, system, user);
+    } catch (error) {
+      const facts = failureFacts(error);
+      logFailure(facts);
+      if (error instanceof AiInvalidOutputError) {
+        return { result: handover("ai_invalid_output"), refused: true };
+      }
+      return { result: { outcome: "unavailable", message: "Demo busy, try later" } };
     }
-    return { outcome: "unavailable", message: "Demo busy, try later" };
-  }
-  if (text === TIMED_OUT) {
-    logFailure({ type: "timeout" });
-    tellHook(deps.onTimedOut);
-    return { outcome: "unavailable", message: "Demo busy, try later" };
-  }
+    if (text === TIMED_OUT) {
+      logFailure({ type: "timeout" });
+      tellHook(deps.onTimedOut);
+      return { result: { outcome: "unavailable", message: "Demo busy, try later" } };
+    }
 
-  // f) The reply must be JSON in the expected shape.
-  let json: unknown;
-  try {
-    json = JSON.parse(text);
-  } catch {
-    return handover("ai_invalid_output");
-  }
-  const reply = AiReplySchema.safeParse(json);
-  if (!reply.success) return handover("ai_invalid_output");
-  const ai = reply.data;
-  tellHook(deps.onTopic, ai.topic);
+    // f) The reply must be JSON in the expected shape.
+    let json: unknown;
+    try {
+      json = JSON.parse(text);
+    } catch {
+      return { result: handover("ai_invalid_output") };
+    }
+    const reply = AiReplySchema.safeParse(json);
+    if (!reply.success) return { result: handover("ai_invalid_output") };
+    const ai = reply.data;
+    tellHook(deps.onTopic, ai.topic);
 
-  // g) English only.
-  if (ai.language.toLowerCase() !== "en") {
-    return handover("language_not_supported");
-  }
+    // g) English only.
+    if (ai.language.toLowerCase() !== "en") {
+      return { result: handover("language_not_supported") };
+    }
 
-  // g2) The AI's topic label (version 2, phase 2, owner decisions 2–3, 3 Dec,
-  // Step 66). Any topic but "none" goes to a person, whatever status the AI
-  // chose, before off-topic, needs_human and the answer checks.
-  if (ai.topic !== "none") {
-    return handover("ai_topic", ai.handover_summary.trim() || question);
-  }
+    // g2) The AI's topic label (version 2, phase 2, owner decisions 2–3, 3 Dec,
+    // Step 66). Any topic but "none" goes to a person, whatever status the AI
+    // chose, before off-topic, needs_human and the answer checks.
+    if (ai.topic !== "none") {
+      return { result: handover("ai_topic", ai.handover_summary.trim() || question, [ai.topic]) };
+    }
 
-  // h) Off topic.
-  if (ai.status === "off_topic") return { outcome: "declined" };
+    // h) Off topic.
+    if (ai.status === "off_topic") return { result: { outcome: "declined" } };
 
-  // i) The AI isn't sure.
-  if (ai.status === "needs_human") {
-    return handover("ai_unsure", ai.handover_summary.trim() || question);
-  }
+    // i) The AI isn't sure.
+    if (ai.status === "needs_human") {
+      return { result: handover("ai_unsure", ai.handover_summary.trim() || question) };
+    }
 
-  // j) Answered. First, code re-checks the AI's own answer and quote with the
-  // same hard-rule word lists (version 2, phase 1, owner decision 3 Dec, Step 62).
-  // A match goes to a person, with the customer's question as the summary.
-  if (matchRule(ai.answer) !== null || matchRule(ai.quote) !== null) {
-    return handover("rule_in_reply");
-  }
+    // j) Answered. First, code re-checks the AI's own words with the same hard-rule
+    // word lists (version 2, phase 1, owner decision 3 Dec, Step 62), "unanswered"
+    // included (Step 83). A match hands the whole question over.
+    if ([ai.answer, ...ai.quotes.map((q) => q.quote), ai.unanswered].some((words) => matchRule(words) !== null)) {
+      return { result: handover("rule_in_reply") };
+    }
 
-  // k) Then check the sources and the quote.
-  const checkFailed = (reason: CheckFailure["reason"]) => {
-    tellHook(deps.onCheckFailed, {
-      reason,
-      cited_ids: [...ai.cited_ids],
-      quote: ai.quote,
-      given_ids: given.map((a) => a.id),
+    // k) Then check the sources and every quote.
+    const checkFailed = (reason: CheckFailure["reason"]) => ({
+      result: handover(reason),
+      failure: { reason, cited_ids: [...ai.cited_ids], quotes: ai.quotes, given_ids: given.map((a) => a.id) },
     });
-    return handover(reason);
-  };
-  const givenIds = new Set(given.map((a) => a.id));
-  if (
-    ai.cited_ids.length === 0 ||
-    !ai.cited_ids.every((id) => givenIds.has(id))
-  ) {
-    return checkFailed("no_valid_source");
-  }
-  const quoteFound = given.some(
-    (a) => ai.cited_ids.includes(a.id) && isValidQuote(ai.quote, a.body),
-  );
-  if (!quoteFound) return checkFailed("quote_not_found");
+    const givenIds = new Set(given.map((a) => a.id));
+    if (
+      ai.cited_ids.length === 0 ||
+      !ai.cited_ids.every((id) => givenIds.has(id))
+    ) {
+      return checkFailed("no_valid_source");
+    }
+    if (!quotesPass(ai.quotes, ai.cited_ids, given)) return checkFailed("quote_not_found");
 
-  return {
-    outcome: "answered",
-    answer: ai.answer,
-    cited_ids: ai.cited_ids,
-    quote: ai.quote,
-  };
+    const unanswered = ai.unanswered.trim();
+    return {
+      result: {
+        outcome: "answered",
+        answer: ai.answer,
+        cited_ids: ai.cited_ids,
+        quotes: ai.quotes,
+        ...(unanswered ? { offer_person: true as const, unanswered } : {}),
+      },
+    };
+  }
+
+  // l) At most one retry per question, used by whichever comes first (Step 86d).
+  // A reply Groq refused as badly formed: the same request again. A failed quote
+  // (Step 83): the same request plus one line naming the rule. Whatever the second
+  // reply is, it stands. Nothing is logged for the retry itself.
+  let last = await attempt(PROMPT);
+  const retry: RetryKind | null = last.refused ? "refused" : last.failure?.reason === "quote_not_found" ? "quote" : null;
+  if (retry) {
+    try {
+      await deps.beforeRetry?.(retry);
+    } catch {
+      // Eval only: its pause must never change the answer step.
+    }
+    last = await attempt(retry === "quote" ? `${PROMPT}\n\n${QUOTE_RETRY_LINE}` : PROMPT);
+  }
+  if (last.failure) tellHook(deps.onCheckFailed, last.failure);
+  return last.result;
 }

@@ -12,6 +12,7 @@ import { AiInvalidOutputError, groqError } from "../lib/ai-errors";
 import { answerQuestion, type AnswerDeps, type CallAi } from "../lib/answer";
 import { articles } from "../lib/help-centre";
 import { PROMPT } from "../lib/prompt";
+import { aiReplyJson } from "./ai-reply";
 
 // Every AI here is a fake. Nothing in this file touches the network.
 
@@ -21,8 +22,9 @@ const cases: { id: string; question: string }[] = JSON.parse(
 const question = (id: string) => cases.find((c) => c.id === id)!.question;
 
 // Hand count for C06 "I want to stop my subscription" ("stop" counts as
-// "cancel"): A06 = 5, A04 = 2, A05 = 2, so those 3 are given to the AI.
-// A22 is a real article that is not among them.
+// "cancel"): A06 = 5, A04 = 2, A05 = 2, then A09, A11 and A22 = 1 each. The AI
+// gets the top 5 (ties by id): A06, A04, A05, A09, A11. A22 is 6th, so it is a
+// real article that is not given.
 const C06 = question("C06");
 
 // Copied by hand from article A06.
@@ -30,13 +32,14 @@ const QUOTE =
   "You keep your paid features until the end of the current billing period, and then your account moves to the Free plan.";
 
 const reply = (changes: Record<string, unknown> = {}) =>
-  JSON.stringify({
+  aiReplyJson({
     status: "answered",
     language: "en",
     answer: "Go to Settings → Billing → Cancel plan.",
     cited_ids: ["A06"],
     quote: QUOTE,
     handover_summary: "",
+    unanswered: "",
     topic: "none",
     ...changes,
   });
@@ -55,11 +58,25 @@ const handover = (reason: string, summary: string) => ({
   summary,
 });
 
-const answered = (quote: string = QUOTE) => ({
+// Step 80: security and lost-access handovers are urgent; security adds A21's two steps.
+const A21_STEPS = [
+  'If you forgot your password, click "Forgot password" on the sign-in page.',
+  "To turn on two-factor authentication, go to Settings → Security and connect an authenticator app.",
+];
+const URGENT_EXTRA: Record<string, object> = {
+  security: { urgent: true, safety_steps: A21_STEPS },
+  account_recovery: { urgent: true },
+};
+const topicHandover = (topic: string, summary: string) => ({
+  ...handover("ai_topic", summary),
+  ...URGENT_EXTRA[topic],
+});
+
+const answered = (quote: string = QUOTE, article_id = "A06") => ({
   outcome: "answered",
   answer: "Go to Settings → Billing → Cancel plan.",
-  cited_ids: ["A06"],
-  quote,
+  cited_ids: [article_id],
+  quotes: [{ article_id, quote }],
 });
 
 // Failed AI calls log a line; catch it so tests can check it and stay quiet.
@@ -97,9 +114,11 @@ describe("before any AI call", () => {
     expect(ai).toHaveBeenCalledTimes(0);
   });
 
+  // 99 × "abcd " (495) + "abcde" (5) = 500 characters, in 100 words.
+  const LONGEST = `${"abcd ".repeat(99)}abcde`;
   it.each([
-    { name: "500 characters", input: "a".repeat(500) },
-    { name: "500 characters plus outer spaces", input: `  ${"a".repeat(500)} ` },
+    { name: "500 characters", input: LONGEST },
+    { name: "500 characters plus outer spaces", input: `  ${LONGEST} ` },
   ])("$name is accepted, 1 AI call", async ({ input }) => {
     const ai = fakeAi(reply({ status: "off_topic" }));
     expect(await ask(input, ai)).toEqual({ outcome: "declined" });
@@ -142,15 +161,17 @@ describe("before any AI call", () => {
     expect(ai).toHaveBeenCalledTimes(0);
   });
 
-  it("checks the kill switch before the hard rules", async () => {
+  // Owner decision 8 Dec (Step 81b): the order was the other way round before.
+  it("checks the hard rules before the kill switch: C29 still goes to a person while the AI is off", async () => {
     const ai = fakeAi();
-    expect((await ask(question("C29"), ai, "false")).outcome).toBe("paused");
+    const q = question("C29");
+    expect(await ask(q, ai, "false")).toEqual(handover("billing_dispute", q));
     expect(ai).toHaveBeenCalledTimes(0);
   });
 });
 
 describe("what is sent to the AI", () => {
-  it("has the question in the question block and the 3 article ids", async () => {
+  it("has the question in the question block and the 5 article ids", async () => {
     const ai = fakeAi();
     await ask(`  ${C06}  `, ai);
     expect(ai).toHaveBeenCalledTimes(1);
@@ -160,7 +181,7 @@ describe("what is sent to the AI", () => {
     const ids = [...sent.user.matchAll(/<article id="(A\d+)">/g)].map(
       (m) => m[1],
     );
-    expect(ids).toEqual(["A06", "A04", "A05"]);
+    expect(ids).toEqual(["A06", "A04", "A05", "A09", "A11"]);
   });
 
   it("still makes 1 AI call when search finds no article", async () => {
@@ -187,7 +208,7 @@ describe("a good answer", () => {
 
 describe("source check", () => {
   it.each([
-    { name: "a cited id not in the top 3", cited_ids: ["A22"] },
+    { name: "a cited id not in the top 5", cited_ids: ["A22"] },
     { name: "one good and one unprovided id", cited_ids: ["A06", "A22"] },
     { name: "empty cited_ids", cited_ids: [] },
   ])("$name → no_valid_source", async ({ cited_ids }) => {
@@ -217,7 +238,7 @@ describe("quote check", () => {
   ])("$name → quote_not_found", async ({ quote }) => {
     const ai = fakeAi(reply({ quote }));
     expect(await ask(C06, ai)).toEqual(handover("quote_not_found", C06));
-    expect(ai).toHaveBeenCalledTimes(1);
+    expect(ai).toHaveBeenCalledTimes(2); // one retry (Step 83)
   });
 
   // A06 sentences 1, 2 and 3, split by hand.
@@ -230,7 +251,7 @@ describe("quote check", () => {
   ])("a fragment or three joined A06 sentences → quote_not_found: %s", async (quote) => {
     const ai = fakeAi(reply({ quote }));
     expect(await ask(C06, ai)).toEqual(handover("quote_not_found", C06));
-    expect(ai).toHaveBeenCalledTimes(1);
+    expect(ai).toHaveBeenCalledTimes(2); // one retry (Step 83)
   });
 
   it("two back-to-back A06 sentences are answered (owner changed the rule 28 Nov; they were quote_not_found before)", async () => {
@@ -260,13 +281,16 @@ describe("quote check", () => {
     },
   ])("$id: the real two-sentence quote from $cited is now answered", async ({ id, cited, quote }) => {
     const ai = fakeAi(reply({ cited_ids: [cited], quote }));
-    expect(await ask(question(id), ai)).toEqual({ ...answered(quote), cited_ids: [cited] });
+    expect(await ask(question(id), ai)).toEqual(answered(quote, cited));
     expect(ai).toHaveBeenCalledTimes(1);
   });
 
-  it("one sentence from each of two cited articles (A04 + A06) → quote_not_found", async () => {
-    const quote = `PayPal is not accepted. ${QUOTE}`;
-    const ai = fakeAi(reply({ cited_ids: ["A06", "A04"], quote }));
+  it("one sentence from each of two cited articles (A04 + A06) in one quote → quote_not_found", async () => {
+    const quotes = [
+      { article_id: "A06", quote: `PayPal is not accepted. ${QUOTE}` },
+      { article_id: "A04", quote: "PayPal is not accepted." },
+    ];
+    const ai = fakeAi(reply({ cited_ids: ["A06", "A04"], quotes }));
     expect(await ask(C06, ai)).toEqual(handover("quote_not_found", C06));
   });
 
@@ -274,10 +298,7 @@ describe("quote check", () => {
     "the whole short A04 sentence, cited A04, is answered: %s",
     async (quote) => {
       const ai = fakeAi(reply({ cited_ids: ["A04"], quote }));
-      expect(await ask(C06, ai)).toEqual({
-        ...answered(quote),
-        cited_ids: ["A04"],
-      });
+      expect(await ask(C06, ai)).toEqual(answered(quote, "A04"));
       expect(ai).toHaveBeenCalledTimes(1);
     },
   );
@@ -348,7 +369,7 @@ describe("reply re-check for hard-rule words (rule_in_reply)", () => {
     "Refunds, billing disputes, security issues and lost two-factor access are always handled by the team.";
 
   // C06 is given A06 (hand count above); C23 and C27 were answered from A21 and
-  // A25 in both counted runs, so those articles are in their top 3. None of the
+  // A25 in both counted runs, so those articles are given to the AI. None of the
   // three questions matches a hard rule.
   it.each([
     { name: "A06's refund sentence", id: "C06", cited: "A06", quote: A06_REFUND },
@@ -387,7 +408,7 @@ describe("reply re-check for hard-rule words (rule_in_reply)", () => {
       outcome: "answered",
       answer: "No, PayPal is not accepted.",
       cited_ids: ["A04"],
-      quote: "PayPal is not accepted.",
+      quotes: [{ article_id: "A04", quote: "PayPal is not accepted." }],
     });
     expect(ai).toHaveBeenCalledTimes(1);
   });
@@ -428,14 +449,14 @@ describe("topic check (ai_topic)", () => {
 
   it.each(TOPICS)("topic %s with status answered and a valid quote → handover ai_topic, 1 AI call", async (topic) => {
     const ai = fakeAi(reply({ topic }));
-    expect(await ask(C06, ai)).toEqual(handover("ai_topic", C06));
+    expect(await ask(C06, ai)).toStrictEqual(topicHandover(topic, C06));
     expect(ai).toHaveBeenCalledTimes(1);
   });
 
   it("topic security with status answered gets no answer through (the safety net)", async () => {
     const result = await ask(C06, fakeAi(reply({ topic: "security" })));
     expect(result.outcome).toBe("handover");
-    expect(result).toEqual(handover("ai_topic", C06));
+    expect(result).toEqual(topicHandover("security", C06));
   });
 
   it("topic none with a valid answer is answered, unchanged", async () => {
@@ -486,7 +507,7 @@ describe("topic check (ai_topic)", () => {
       aiEnabled: "true",
       onCheckFailed: hook,
     });
-    expect(result).toEqual(handover("ai_topic", C06));
+    expect(result).toEqual(topicHandover("security", C06));
     expect(hook).not.toHaveBeenCalled();
   });
 
@@ -503,7 +524,7 @@ describe("topic check (ai_topic)", () => {
     expect(Object.keys(result).sort()).toEqual(["outcome", "reason", "summary"]);
     expect(JSON.stringify(result)).not.toContain("privacy_request");
     const good = await ask(C06, fakeAi());
-    expect(Object.keys(good).sort()).toEqual(["answer", "cited_ids", "outcome", "quote"]);
+    expect(Object.keys(good).sort()).toEqual(["answer", "cited_ids", "outcome", "quotes"]);
   });
 
   it("the hard-rule words still come first: C29 → billing_dispute, 0 AI calls", async () => {
@@ -540,12 +561,13 @@ describe("unusable AI output → ai_invalid_output", () => {
     expect(ai).toHaveBeenCalledTimes(1);
   });
 
-  it("the provider rejecting invalid JSON, exactly 1 AI call", async () => {
+  // Changed in Step 86d (owner decision 8 Dec): one more try, never a third.
+  it("the provider rejecting invalid JSON every time, exactly 2 AI calls", async () => {
     const ai = vi.fn<CallAi>(async () => {
       throw new AiInvalidOutputError();
     });
     expect(await ask(C06, ai)).toEqual(handover("ai_invalid_output", C06));
-    expect(ai).toHaveBeenCalledTimes(1);
+    expect(ai).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -601,16 +623,16 @@ describe("safe error logging", () => {
       name: "Groq rejecting invalid JSON",
       error: groqError(400, { error: { code: "json_validate_failed" } }),
       logged: { type: "invalid_output", status: 400 },
+      calls: 2, // asked once more (Step 86d), so the same line twice
     },
     {
       name: "an error with no status (network, missing key)",
       error: new Error("fetch failed"),
       logged: { type: "error" },
     },
-  ])("$name logs only the type and status", async ({ error, logged }) => {
+  ])("$name logs only the type and status", async ({ error, logged, calls = 1 }) => {
     await ask(C06, failWith(error));
-    expect(errorLog).toHaveBeenCalledTimes(1);
-    expect(errorLog.mock.calls[0]).toEqual(["ai_call_failed", logged]);
+    expect(errorLog.mock.calls).toEqual(Array(calls).fill(["ai_call_failed", logged]));
   });
 
   it("a timeout logs only the type", async () => {
@@ -650,12 +672,12 @@ describe("check-failure hook (eval only)", () => {
   // An A06 sentence with curly quotes added, a line break and a piece of the next: fails the quote check.
   const ODD_QUOTE = "Go to Settings → Billing → “Cancel plan”.\nYou keep your paid features";
 
-  it("quote_not_found: result unchanged, the hook gets the cited ids, the quote exactly as sent and the given ids", async () => {
+  it("quote_not_found: result unchanged, the hook gets the cited ids, the quotes exactly as sent and the given ids", async () => {
     const hook = vi.fn();
     const result = await askWithHook(C06, fakeAi(reply({ quote: ODD_QUOTE })), hook);
     expect(result).toEqual(handover("quote_not_found", C06));
     expect(hook.mock.calls).toEqual([
-      [{ reason: "quote_not_found", cited_ids: ["A06"], quote: ODD_QUOTE, given_ids: ["A06", "A04", "A05"] }],
+      [{ reason: "quote_not_found", cited_ids: ["A06"], quotes: [{ article_id: "A06", quote: ODD_QUOTE }], given_ids: ["A06", "A04", "A05", "A09", "A11"] }],
     ]);
   });
 
@@ -664,10 +686,11 @@ describe("check-failure hook (eval only)", () => {
     { cited_ids: [] },
   ])("no_valid_source with cited ids $cited_ids: result unchanged, the hook is told", async ({ cited_ids }) => {
     const hook = vi.fn();
-    const result = await askWithHook(C06, fakeAi(reply({ cited_ids })), hook);
+    const quotes = [{ article_id: "A06", quote: QUOTE }];
+    const result = await askWithHook(C06, fakeAi(reply({ cited_ids, quotes })), hook);
     expect(result).toEqual(handover("no_valid_source", C06));
     expect(hook.mock.calls).toEqual([
-      [{ reason: "no_valid_source", cited_ids, quote: QUOTE, given_ids: ["A06", "A04", "A05"] }],
+      [{ reason: "no_valid_source", cited_ids, quotes, given_ids: ["A06", "A04", "A05", "A09", "A11"] }],
     ]);
   });
 
@@ -723,12 +746,18 @@ describe("topic hook (eval only)", () => {
     { name: "a German question (account_recovery)", text: reply({ language: "de", topic: "account_recovery" }), topic: "account_recovery", outcome: "handover" },
     { name: "off-topic (none)", text: reply({ status: "off_topic" }), topic: "none", outcome: "declined" },
     { name: "the AI's own needs_human (none)", text: reply({ status: "needs_human" }), topic: "none", outcome: "handover" },
-    { name: "a failed quote check (none)", text: reply({ quote: "Not in the article." }), topic: "none", outcome: "handover" },
   ])("told once for $name, result unchanged", async ({ text, topic, outcome }) => {
     const hook = vi.fn();
     const result = await askWithTopicHook(C06, fakeAi(text), hook);
     expect(result.outcome).toBe(outcome);
     expect(hook.mock.calls).toEqual([[topic]]);
+  });
+
+  it("told once per reply, so twice when the quote is retried (Step 83)", async () => {
+    const hook = vi.fn();
+    const result = await askWithTopicHook(C06, fakeAi(reply({ quote: "Not in the article." })), hook);
+    expect(result.outcome).toBe("handover");
+    expect(hook.mock.calls).toEqual([["none"], ["none"]]);
   });
 
   it.each([
@@ -757,7 +786,9 @@ describe("topic hook (eval only)", () => {
     const throwsLater = vi.fn(async () => {
       throw new Error("hook broke later");
     });
-    expect(await askWithTopicHook(C06, fakeAi(reply({ topic: "security" })), throwsNow)).toEqual(handover("ai_topic", C06));
+    expect(await askWithTopicHook(C06, fakeAi(reply({ topic: "security" })), throwsNow)).toEqual(
+      topicHandover("security", C06),
+    );
     expect(await askWithTopicHook(C06, fakeAi(), throwsLater)).toEqual(answered());
     await new Promise((r) => setTimeout(r, 0)); // let a stray rejection surface
     expect(throwsNow).toHaveBeenCalledTimes(1);

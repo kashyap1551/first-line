@@ -5,9 +5,12 @@
 //   npm run eval -- --label heldout --cases <file outside the repo> --out <folder outside the repo> (both refused inside the repo)
 //   npm run eval -- --label v1-baseline|v2-practice|v2-counted-1|v2-counted-2
 //   npm run eval -- --label v2-heldout --cases <file outside the repo> --out <folder outside the repo>
+//   npm run eval -- --label v3-practice|v3-counted-1|v3-counted-2
+//   npm run eval -- --label v3-heldout --cases <file outside the repo> --out <folder outside the repo>
+//   Any run can add --max-calls N: no AI call beyond N is ever sent, and the run stops there.
 //
 // Uses only GROQ_EVAL_API_KEY (its own Groq project), never GROQ_API_KEY (owner
-// decision 16, 3 Dec). Waits 25 s before each AI call, stops when the AI is
+// decision 16, 3 Dec). Waits 30 s before each AI call, stops when the AI is
 // unavailable and writes <out>/<date>-<label>.md and .json. The one exception: a
 // call that got no HTTP reply at all is sent once more after the wait, at most 2
 // times per run (owner decision 4 Dec, Step 72b). Never prints or writes the key.
@@ -25,7 +28,7 @@ import {
   localDate,
   type RunMeta,
 } from "../lib/eval-report";
-import type { EvalCase } from "../lib/eval-score";
+import { readCases } from "../lib/eval-cases";
 import { groqCall } from "../lib/groq";
 import { GROQ_MODEL, REQUEST_FINGERPRINT } from "../lib/groq-request";
 import { articles } from "../lib/help-centre";
@@ -51,13 +54,15 @@ async function main() {
   const first = argv.findIndex((a) => a.startsWith("--"));
   const args = parseEvalArgs(first === -1 ? [] : argv.slice(first));
   if ("error" in args) {
-    fail(`${args.error}\nUsage: npm run eval -- --label ${LABELS.join("|")} [--cases file] [--out folder]`);
+    fail(`${args.error}\nUsage: npm run eval -- --label ${LABELS.join("|")} [--cases file] [--out folder] [--max-calls N]`);
   }
 
   const casesPath = resolve(args.cases);
   if (!existsSync(casesPath)) fail(`Cases file not found: ${args.cases}`);
-  const cases: EvalCase[] = JSON.parse(readFileSync(casesPath, "utf8")).cases;
-  if (!Array.isArray(cases) || cases.length === 0) fail("The cases file has no \"cases\" list.");
+  // An unknown field or value stops here, before any AI call (Step 79b).
+  const loaded = readCases(readFileSync(casesPath, "utf8"));
+  if ("error" in loaded) fail(`${loaded.error} No calls made.`);
+  const { cases } = loaded;
 
   const now = new Date();
   const meta: RunMeta = {
@@ -78,14 +83,16 @@ async function main() {
   console.log(`  ${meta.caseCount} cases from ${meta.casesFile}`);
   const cost = estimate(cases);
   console.log(
-    `  expected cost: about ${cost.aiCalls} AI calls, about ${cost.tokens.toLocaleString("en-US")} tokens, about ${cost.minutes} minutes`,
+    `  expected cost: about ${cost.aiCalls} AI calls (${cost.questions} questions and about ${cost.retries} retries), about ${cost.tokens.toLocaleString("en-US")} tokens, about ${cost.minutes} minutes`,
   );
+
+  if (args.maxCalls !== undefined) console.log(`  limit: no more than ${args.maxCalls} AI calls are sent`);
 
   const outDir = resolve(args.out);
   const existing = existsSync(outDir) ? readdirSync(outDir) : [];
   const conflict = countedConflict(existing, meta.date, meta.label);
   if (conflict) fail(conflict);
-  // Version 2 counted runs share one fingerprint, not version 1's (owner decision 10).
+  // The counted runs of a version share one fingerprint, not an earlier version's.
   const countedReports = existing
     .filter((f) => COUNTED_LABELS.some((l) => f.endsWith(`-${l}.json`)))
     .map((file) => {
@@ -120,6 +127,7 @@ async function main() {
       sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
       waitMs: EVAL_WAIT_MS,
       log: (line) => console.log(line),
+      maxCalls: args.maxCalls,
     });
   } finally {
     observer.restore();
