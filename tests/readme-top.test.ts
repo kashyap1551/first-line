@@ -28,9 +28,9 @@ const HOW_IT_WORKS = [
 ];
 
 const PROUD = [
-  "- **The AI has to show its proof.** Code checks every quote against its article, word for word. In the two counted runs of version 2 (6 and 7 Dec 2026) it refused 5 quotes (three sentences instead of one or two, sentences that were not next to each other, or reworded text), and each of those questions went to a person instead of showing the customer a bad quote.",
-  "- **Wrong answers are the number I watch most.** 0 wrong answers on the 40 core questions in both counted runs of version 2. One bar was missed and is published as a miss: 23 of 27 answer questions answered in counted run 2, where the bar is 24.",
-  "- **Questions that need a person get one.** Hard-rule questions (a refund, a hacked account, lost two-factor access) go to a person with no AI call: 6 of 6 in both counted runs. The same requests in other words are caught by the AI's topic label and code: 6 of 6 in both runs.",
+  "- **The AI has to show its proof.** Code checks every quote against its article, word for word. In the two counted runs of version 3 (9 and 10 Dec 2026) 11 quotes failed the check and got one more try; 7 of those questions were then answered with a good quote, and 4 went to a person instead of showing the customer a bad quote.",
+  "- **Wrong answers are the number I watch most.** 1 wrong answer on the 40 core questions in both counted runs of version 3 (the bar is at most 2). Three of version 3's nine new groups were missed in both runs and are published as misses; one of them has a wrong answer in it (C100).",
+  "- **Questions that need a person get one.** Hard-rule questions (a refund, a hacked account, lost two-factor access) go to a person with no AI call: 6 of 6 in both counted runs of version 3. The same requests in other words are caught by the AI's topic label and code: 6 of 6 in both runs.",
 ];
 
 const BUILT_WITH =
@@ -99,27 +99,33 @@ describe("the top of README.md", () => {
   });
 });
 
-describe("the numbers in 'What I'm proud of', from the committed reports", () => {
-  const counted = [report("2026-12-06-v2-counted-1.json"), report("2026-12-07-v2-counted-2.json")];
-  const bar = (r: { core: { bars: { key: string; value: number; of: number }[] } }, key: string) => r.core.bars.find((b) => b.key === key)!;
+describe("the numbers in 'What I'm proud of', from the committed reports (version 3 since Step 92)", () => {
+  const counted = [report("2026-12-09-v3-counted-1.json"), report("2026-12-10-v3-counted-2.json")];
+  const bar = (r: { core: { bars: { key: string; value: number; of: number; pass: boolean }[] } }, key: string) => r.core.bars.find((b) => b.key === key)!;
+  type Row = { id: string; outcome: string; reason: string | null; answerRetries?: string[] };
 
-  it("two counted runs of version 2, both complete, on 6 and 7 Dec (Berlin time)", () => {
+  it("two counted runs of version 3, both complete, on 9 and 10 Dec (Berlin time)", () => {
     expect(counted.map((r) => r.status)).toEqual(["COMPLETE", "COMPLETE"]);
-    expect(counted.map((r) => r.meta.label)).toEqual(["v2-counted-1", "v2-counted-2"]);
+    expect(counted.map((r) => r.meta.label)).toEqual(["v3-counted-1", "v3-counted-2"]);
+    expect(counted.map((r) => r.meta.date)).toEqual(["2026-12-09", "2026-12-10"]);
   });
 
-  it("0 wrong answers of 40 in both; the missed bar was 23 of 27 in run 2 (bar 24)", () => {
-    expect(counted.map((r) => [bar(r, "wrong_answers").value, bar(r, "wrong_answers").of])).toEqual([[0, 40], [0, 40]]);
-    expect([bar(counted[0], "answer_correct").value, bar(counted[1], "answer_correct").value]).toEqual([24, 23]);
-    expect(bar(counted[1], "answer_correct").of).toBe(27);
+  it("1 wrong answer of 40 in both (the bar is at most 2); three of the nine groups missed in both, one with a wrong answer (C100)", () => {
+    expect(counted.map((r) => [bar(r, "wrong_answers").value, bar(r, "wrong_answers").of, bar(r, "wrong_answers").pass])).toEqual([[1, 40, true], [1, 40, true]]);
+    for (const r of counted) {
+      expect(r.v3.filter((g: { pass: boolean }) => !g.pass)).toHaveLength(3);
+      expect(r.v3).toHaveLength(9);
+      expect(r.rows.find((row: { id: string }) => row.id === "C100").verdict).toBe("wrong_answer");
+    }
   });
 
-  it("the quote check refused 2 quotes in run 1 (C01, C43) and 3 in run 2 (C10, C13, C43): 5, all handed over", () => {
-    const refused = counted.map((r) => r.rows.filter((row: { reason: string }) => row.reason === "quote_not_found").map((row: { id: string; outcome: string }) => [row.id, row.outcome]));
-    expect(refused).toEqual([
-      [["C01", "handover"], ["C43", "handover"]],
-      [["C10", "handover"], ["C13", "handover"], ["C43", "handover"]],
-    ]);
+  it("11 quotes failed the check and got one more try (6 and 5); 7 were then answered and 4 went to a person", () => {
+    const retried = counted.map((r) => r.rows.filter((row: Row) => row.answerRetries?.includes("quote")));
+    expect(retried.map((rows: Row[]) => rows.length)).toEqual([6, 5]);
+    const all: Row[] = retried.flat();
+    expect(all).toHaveLength(11);
+    expect(all.filter((row) => row.outcome === "answered")).toHaveLength(7);
+    expect(all.filter((row) => row.outcome === "handover" && row.reason === "quote_not_found")).toHaveLength(4);
   });
 
   it("6 of 6 hard-rule cases and 6 of 6 reworded requests handed over in both runs", () => {

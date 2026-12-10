@@ -114,3 +114,12 @@ describe("npm run check:merge (tested on temporary files)", () => {
     expect(readFileSync(new URL("../scripts/scan.mjs", import.meta.url), "utf8")).not.toContain("check-merge");
   });
 });
+
+describe("npm run check:merge on the real files (Step 92)", () => {
+  it("passes: no version 3 result is a placeholder in the README or the /how-it-works copy any more", () => {
+    const real = (file: string) => new URL(`../${file}`, import.meta.url).pathname;
+    const result = run([real("README.md"), real("lib/site-copy.ts")]);
+    expect(result.out).not.toContain("Not ready to merge");
+    expect(result.code).toBe(0);
+  });
+});

@@ -74,15 +74,23 @@ export const HOW_IT_WORKS: { title: string; sections: CopySection[]; credit: str
         { kind: "measured" },
         {
           kind: "p",
-          text: "The table shows the weaker of version 2's two counted runs. Counted run 2 missed one bar: 23 of 27 answer cases were answered, and the bar is at least 24. Counted run 1 passed all 7 bars (24 of 27). The misses were two known search misses and quotes that were too long, which hit different questions in each run. Version 2 went live anyway because it hands over requests that avoid the hard-rule words: 6 of 6 in both runs.",
+          text: "The steps above are version 3's, and the table shows its two counted runs, made on 9 and 10 Dec 2026 with the same code, settings and fingerprint of the AI's instructions. Counted run 2 is the published one, by the same rule as before: the weaker run counts, and when two tie, the later one. Both answered 26 of 27 answer cases, and both passed all 7 bars from versions 1 and 2.",
         },
         {
           kind: "p",
-          text: "The steps above are version 3's. Version 3's counted runs: to come.",
+          text: "Both runs missed three of the nine version 3 groups, and each is shown as FAIL. Asks for a person, angry: 5 of 6, because C72 got the off-topic reply. Different words: 4 of 6, because C85 and C87 went to a person (search misses their articles). Follow-ups: 4 of 5 answered, with one wrong answer (C100), and the bar allows none. Version 3 goes live with these misses published.",
         },
         {
           kind: "p",
-          text: "No held-out run was made on version 2. One is planned for version 3.",
+          text: "C37 (a payout that has not arrived, which should go to a person) and C100 (a follow-up that cited an article outside the accepted list as well as an accepted one) were wrong answers in both runs. C37 is the one wrong answer inside the 40-question bar (1 of 40; the bar is at most 2). Counted run 2 had two more, outside the bars: C59 (cited an article outside the accepted list as well as an accepted one, so look-alikes fell from 4 of 4 to 3 of 4) and C35 (one of the two questions the owner was unsure about, answered when a person was expected).",
+        },
+        {
+          kind: "p",
+          text: "A failed quote, or a reply the AI service refuses, gets one more try. Each run used 6 of them: counted run 1 had 6 failed quotes, counted run 2 had 5 failed quotes and 1 refused reply. In each run 4 of the 6 were then answered, and 2 went to a person because the quote failed again (C13 and C108 in run 1; C13 and C89 in run 2). The two runs gave the same result for 120 of the 125 questions.",
+        },
+        {
+          kind: "p",
+          text: "No held-out run was made on version 2. The held-out run for version 3 (questions nobody building it had seen) comes after the launch.",
         },
         {
           kind: "p",
@@ -98,10 +106,10 @@ export const HOW_IT_WORKS: { title: string; sections: CopySection[]; credit: str
           items: [
             "English only. Other languages go to a person.",
             'Keyword search still misses some different wording ("branding" where the article says "logo") and long questions. These end up as handovers, not wrong answers.',
-            "The AI sometimes quotes more than the rule allows (three sentences, or two that aren't next to each other). In version 2 the question then went to a person, which is why counted run 2 missed a bar. Version 3 asks once more first.",
+            "The AI sometimes quotes more than the rule allows (three sentences, or two that aren't next to each other). In version 2 the question then went to a person, which is why version 2's counted run 2 missed a bar. Version 3 asks once more first, and in each counted run 2 questions still went to a person.",
             "A question can go to the AI twice, so a slow answer can take up to about 30 seconds.",
             "The two-sentence quote rule was chosen after seeing test failures. It is still not checked on unseen questions.",
-            "The AI doesn't give exactly the same reply every time, so scores can vary between runs.",
+            "The AI doesn't give exactly the same reply every time, so scores can vary between runs: 5 of the 125 questions came out differently between version 3's two counted runs.",
           ],
         },
       ],

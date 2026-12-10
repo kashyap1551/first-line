@@ -4,10 +4,18 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { EvalReport } from "./eval-report";
+import { checksText } from "./eval-v3";
 
 /** The one report the site shows. Change it only on purpose (and log it in DECISIONS). */
-/** Version 2's counted run 2 since 7 Dec (DECISIONS 2026-12-07, Step 78b): the weaker of the two version 2 counted runs, with its FAIL. */
-export const PUBLISHED_REPORT = "docs/evals/2026-12-07-v2-counted-2.json";
+/**
+ * Version 3's counted run 2 since 10 Dec (DECISIONS 2026-12-10, Step 92): by the old rule, the
+ * weaker of the counted runs by answer cases, and the later one if they tie; both ran 26 of 27.
+ * (Before: version 2's counted run 2 since 7 Dec, Step 78b, with its FAIL.)
+ */
+export const PUBLISHED_REPORT = "docs/evals/2026-12-10-v3-counted-2.json";
+
+/** The report shown beside it, as a second column of results (Step 92). */
+export const EARLIER_REPORT = "docs/evals/2026-12-09-v3-counted-1.json";
 
 const RUN_NAMES: Record<string, string> = {
   calibration: "practice run 1, not counted",
@@ -43,40 +51,84 @@ export function formatRunDate(date: string): string {
   return `${Number(match[3])} ${MONTHS[Number(match[2]) - 1]} ${match[1]}`;
 }
 
+/** One table row. `earlier` is the other run's result, only when a second run is shown beside it. */
+export type MeasuredRow = { measure: string; result: string; bar: string; verdict: string; earlier?: string };
+
 export type MeasuredBlock = {
   latest: string;
-  header: [string, string, string, string];
-  rows: { measure: string; result: string; bar: string; verdict: "PASS" | "FAIL" | "INCOMPLETE" }[];
+  header: string[];
+  rows: MeasuredRow[];
   summary: string;
 };
 
-type ReportFacts = Pick<EvalReport, "meta" | "status" | "core" | "usage" | "v2">;
+/** The facts of a report the block needs; `earlier` is a second run to show beside it. */
+type ReportFacts = Pick<EvalReport, "meta" | "status" | "core" | "usage" | "v2" | "v3"> & { earlier?: ReportFacts };
+
+const verdictOf = (pass: boolean | null) =>
+  // As in the eval report: an incomplete run shows no PASS or FAIL.
+  pass === null ? "INCOMPLETE" : pass ? "PASS" : "FAIL";
+
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/**
+ * The five core bars, then, when the report has the version 2 group, its two bars
+ * (Step 73), then, when it has the version 3 groups, one row per group (Step 92) with
+ * the report's own result text and bar. A report without the groups (every version 1
+ * report) gives exactly the five core rows.
+ */
+function rowsOf(report: ReportFacts): MeasuredRow[] {
+  const bars = [...report.core.bars, ...(report.v2?.bars ?? [])].map((b) => ({
+    measure: b.label,
+    result: `${b.value} of ${b.of}`,
+    bar: b.bar,
+    verdict: verdictOf(b.pass),
+  }));
+  const groups = (report.v3 ?? []).map((g) => ({
+    measure: `Version 3: ${g.title}`,
+    result: checksText(g.checks),
+    bar: g.bar,
+    verdict: verdictOf(g.pass),
+  }));
+  return [...bars, ...groups];
+}
+
+const summaryOf = (report: ReportFacts) =>
+  `${report.meta.caseCount} test questions, ${report.usage.aiCalls} AI calls, status ${report.status}.`;
 
 export function measuredBlock(report: ReportFacts): MeasuredBlock {
-  // The five core bars, then, when the report has the version 2 group, its two
-  // bars as two more rows of the same table (Step 73). A report without the
-  // group (every version 1 report) gives exactly the five core rows.
-  const bars = [...report.core.bars, ...(report.v2?.bars ?? [])];
+  const rows = rowsOf(report);
+  const latest = `Latest measured run: ${runName(report.meta.label)} (${formatRunDate(report.meta.date)}).`;
+  const earlier = report.earlier;
+  if (!earlier) return { latest, header: ["Measure", "Result", "Pass bar", "Verdict"], rows, summary: summaryOf(report) };
+
+  // Two runs: the earlier one's result in its own column; the verdict is the published
+  // run's, with a note when the earlier run's verdict was different. A row the earlier
+  // run does not have shows a dash.
+  const before = new Map(rowsOf(earlier).map((row) => [row.measure, row]));
+  const earlierName = runName(earlier.meta.label);
   return {
-    latest: `Latest measured run: ${runName(report.meta.label)} (${formatRunDate(report.meta.date)}).`,
-    header: ["Measure", "Result", "Pass bar", "Verdict"],
-    rows: bars.map((b) => ({
-      measure: b.label,
-      result: `${b.value} of ${b.of}`,
-      bar: b.bar,
-      // As in the eval report: an incomplete run shows no PASS or FAIL.
-      verdict: b.pass === null ? "INCOMPLETE" : b.pass ? "PASS" : "FAIL",
-    })),
-    summary: `${report.meta.caseCount} test questions, ${report.usage.aiCalls} AI calls, status ${report.status}.`,
+    latest: `${latest} ${capital(earlierName)} (${formatRunDate(earlier.meta.date)}) is shown beside it.`,
+    header: ["Measure", capital(earlierName), capital(runName(report.meta.label)), "Pass bar", "Verdict"],
+    rows: rows.map((row) => {
+      const was = before.get(row.measure);
+      return {
+        ...row,
+        earlier: was?.result ?? "–",
+        verdict: was && was.verdict !== row.verdict ? `${row.verdict} (${earlierName.split(",")[0]}: ${was.verdict})` : row.verdict,
+      };
+    }),
+    summary: `${capital(earlierName)}: ${summaryOf(earlier)} ${capital(runName(report.meta.label))}: ${summaryOf(report)}`,
   };
 }
+
+const cells = (r: MeasuredRow) => [r.measure, ...(r.earlier === undefined ? [] : [r.earlier]), r.result, r.bar, r.verdict];
 
 /** The block as plain lines (table cells joined by " | "). */
 export function measuredLines(block: MeasuredBlock): string[] {
   return [
     block.latest,
     block.header.join(" | "),
-    ...block.rows.map((r) => [r.measure, r.result, r.bar, r.verdict].join(" | ")),
+    ...block.rows.map((r) => cells(r).join(" | ")),
     block.summary,
   ];
 }
@@ -88,14 +140,20 @@ export function measuredMarkdown(block: MeasuredBlock): string[] {
     block.latest,
     "",
     row(block.header),
-    "|---|---|---|---|",
-    ...block.rows.map((r) => row([r.measure, r.result, r.bar, r.verdict])),
+    `|${block.header.map(() => "---").join("|")}|`,
+    ...block.rows.map((r) => row(cells(r))),
     "",
     block.summary,
   ];
 }
 
-/** Reads PUBLISHED_REPORT. Used only while the page is built (it is a static page). */
+/**
+ * Reads PUBLISHED_REPORT, with EARLIER_REPORT beside it. Used on the server only. Each file is
+ * read by its own constant: a path passed through a variable makes the build trace the whole
+ * project (a Turbopack warning).
+ */
 export function loadPublishedReport(): ReportFacts {
-  return JSON.parse(readFileSync(join(process.cwd(), PUBLISHED_REPORT), "utf8"));
+  const published: ReportFacts = JSON.parse(readFileSync(join(process.cwd(), PUBLISHED_REPORT), "utf8"));
+  const earlier: ReportFacts = JSON.parse(readFileSync(join(process.cwd(), EARLIER_REPORT), "utf8"));
+  return { ...published, earlier };
 }

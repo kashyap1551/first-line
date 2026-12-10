@@ -9,14 +9,14 @@ export const metadata: Metadata = {
   description: "How FirstLine answers, hands over, bills and is measured.",
 };
 
-/** The generated "How it's measured" block, from the one published eval report. */
+/** The generated "How it's measured" block, from the published eval report (and the run shown beside it). */
 function Measured() {
   const block = measuredBlock(loadPublishedReport());
   return (
     <>
       <p>{block.latest}</p>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[32rem] border-collapse text-left text-sm">
+        <table className="w-full min-w-[40rem] border-collapse text-left align-top text-sm">
           <thead>
             <tr className="border-b border-line">
               {block.header.map((h) => (
@@ -30,8 +30,9 @@ function Measured() {
             {block.rows.map((r) => (
               <tr key={r.measure} className="border-b border-line">
                 <td className="py-2 pr-4">{r.measure}</td>
-                <td className="py-2 pr-4 font-mono whitespace-nowrap">{r.result}</td>
-                <td className="py-2 pr-4 font-mono whitespace-nowrap">{r.bar}</td>
+                {r.earlier !== undefined && <td className="py-2 pr-4 font-mono">{r.earlier}</td>}
+                <td className="py-2 pr-4 font-mono">{r.result}</td>
+                <td className="py-2 pr-4 font-mono">{r.bar}</td>
                 <td className="py-2 pr-4 font-semibold">{r.verdict}</td>
               </tr>
             ))}

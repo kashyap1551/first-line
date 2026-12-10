@@ -51,9 +51,9 @@ describe("the v3-practice label", () => {
     expect(fingerprintConflict(practice, "v2-counted-2", B)).toBeNull();
   });
 
-  it("has the approved public name, and the published report stays as it was", () => {
+  it("has the approved public name; the published report is version 3's counted run 2 since Step 92", () => {
     expect(runName("v3-practice")).toBe("practice run, version 3, not counted");
-    expect(PUBLISHED_REPORT).toBe("docs/evals/2026-12-07-v2-counted-2.json");
+    expect(PUBLISHED_REPORT).toBe("docs/evals/2026-12-10-v3-counted-2.json");
   });
 });
 

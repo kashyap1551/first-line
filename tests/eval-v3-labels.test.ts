@@ -83,8 +83,8 @@ describe("the version 3 labels", () => {
     expect(runName("v3-counted-1")).toBe("counted run 1, version 3");
     expect(runName("v3-counted-2")).toBe("counted run 2, version 3");
     expect(() => runName("v3-heldout")).toThrow(/No public name/);
-    // Nothing is published by adding a name.
-    expect(PUBLISHED_REPORT).toBe("docs/evals/2026-12-07-v2-counted-2.json");
+    // Adding a name publishes nothing; since 10 Dec (Step 92) the published report is version 3's counted run 2.
+    expect(PUBLISHED_REPORT).toBe("docs/evals/2026-12-10-v3-counted-2.json");
   });
 });
 
