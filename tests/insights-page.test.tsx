@@ -1,11 +1,20 @@
 import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { GapCard } from "../app/insights/gap-card";
 import InsightsPage from "../app/insights/page";
 import { INSIGHTS } from "../lib/insights-copy";
 
 // Step 93: the /insights page, rendered to HTML (no browser, no network, no AI).
+
+// The label and draft files are filled by a paid script. The tests give their own, empty
+// here and filled in the last block, so they hold before and after that run.
+const files = vi.hoisted(() => ({
+  labels: { labels: {} as Record<string, { label: string; quote: string }> },
+  drafts: { drafts: [] as Record<string, unknown>[] },
+}));
+vi.mock("@/content/insights/topic-labels.json", () => ({ default: files.labels }));
+vi.mock("@/content/insights/gap-drafts.json", () => ({ default: files.drafts }));
 
 const textOf = (html: string) =>
   html
@@ -81,5 +90,30 @@ describe("a draft on the page", () => {
   it("says what code left out and what the checker doubts", () => {
     expect(text).toContain("2 sentences left out: the source could not be checked.");
     expect(text).toContain("Please check: this may say more than its source (three).");
+  });
+});
+
+// Last, because it fills the two files for this test file's one copy of the page.
+describe("/insights once the script has run", () => {
+  it("counts the topics and shows the draft in its gap, the other seven still without one", () => {
+    files.labels.labels.C125 = { label: "Billing", quote: "discount" };
+    files.drafts.drafts.push({
+      gapId: "gap-C125",
+      title: "Discounts for non-profits",
+      questions: ["Do you have a discount for non-profits?"],
+      facts: [{ sentence: "Tallyfox has three plans.", article_id: "A02", quote: "Tallyfox has three plans." }],
+      to_fill_in: [],
+      removed: { facts: 0, questions: 0, open: 0 },
+      grade: { flagged: [], unchecked: [] },
+    });
+    const text = textOf(renderToStaticMarkup(<InsightsPage />));
+
+    expect(text).not.toContain(INSIGHTS.topics.notRun);
+    expect(text).toContain("Billing · “discount”");
+    // 110 questions, one of them labelled.
+    expect(text).toContain("Not labelled 109");
+    expect(text).toContain("Discounts for non-profits");
+    expect(text.match(/Draft, needs approval/g)).toHaveLength(1);
+    expect(text.match(/No draft yet\./g)).toHaveLength(7);
   });
 });

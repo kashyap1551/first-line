@@ -154,16 +154,29 @@ const pause = (ms: number, signal?: AbortSignal) =>
     );
   });
 
+/** Runs the work, trying again after a 429 or 529 with a growing wait. */
+export async function withRetries<T>(work: () => Promise<T>, sleep = pause, signal?: AbortSignal): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await work();
+    } catch (error) {
+      const wait = retryWait(error, attempt);
+      if (wait === null) throw error;
+      await sleep(wait, signal);
+    }
+  }
+}
+
 /**
  * The SDK client. Only this key (never one from the environment or a profile), only the
- * official address, no retries of its own (they are counted here) and no SDK logging,
- * which at its debug level would print the request.
+ * official address, no retries of its own (they are done and counted here) and no SDK
+ * logging, which at its debug level would print the request.
  */
-export const anthropicClient = (apiKey: string, maxRetries = 0) =>
+export const anthropicClient = (apiKey: string) =>
   new Anthropic({
     apiKey,
     baseURL: "https://api.anthropic.com",
-    maxRetries,
+    maxRetries: 0,
     logLevel: "off",
     fetch: (url, init) => globalThis.fetch(url, init),
   });
@@ -183,29 +196,24 @@ export async function runStep(step: AiStep, input: StepInput, deps: AnthropicDep
   const client = anthropicClient(requireKey(deps.getKey));
   const body = buildRequest(step, input);
   const clock = deps.clock ?? (() => performance.now());
-  const sleep = deps.sleep ?? pause;
 
-  for (let attempt = 0; ; attempt++) {
-    try {
-      const message = await deps.gate.run(async () => {
-        const started = clock();
-        try {
-          const reply = await client.messages.create(body, { signal: input.signal, timeout: input.timeoutMs ?? AI_TIMEOUT_MS });
-          logCall(step, body.model, reply.usage, { ms: clock() - started });
-          return reply;
-        } catch (error) {
-          const facts = failureFacts(error);
-          logCall(step, body.model, null, { ms: clock() - started, failed: "status" in facts ? facts.status : facts.type });
-          throw error;
-        }
-      }, input.signal);
-      return { text: replyText(message), usage: message.usage };
-    } catch (error) {
-      const wait = retryWait(error, attempt);
-      if (wait === null) throw error;
-      await sleep(wait, input.signal);
-    }
-  }
+  // Each try goes through the gate on its own, so it counts against the cap and gets a log line.
+  const attempt = () =>
+    deps.gate.run(async () => {
+      const started = clock();
+      try {
+        const reply = await client.messages.create(body, { signal: input.signal, timeout: input.timeoutMs ?? AI_TIMEOUT_MS });
+        logCall(step, body.model, reply.usage, { ms: clock() - started });
+        return reply;
+      } catch (error) {
+        const facts = failureFacts(error);
+        logCall(step, body.model, null, { ms: clock() - started, failed: "status" in facts ? facts.status : facts.type });
+        throw error;
+      }
+    }, input.signal);
+
+  const message = await withRetries(attempt, deps.sleep, input.signal);
+  return { text: replyText(message), usage: message.usage };
 }
 
 /** The answer step's AI call (lib/answer.ts), on Claude. */

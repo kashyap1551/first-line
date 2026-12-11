@@ -62,8 +62,8 @@ sheet for the answers that differ hides which model wrote which.
 **When a Claude model is recommended for answering** (all must hold, otherwise keep the current
 model):
 1. it passes all 7 older bars;
-2. over all 125 questions it has no more wrong answers than the published run of the current
-   model;
+2. over all 125 questions it has no more wrong answers than the better of the current model's
+   two counted runs (9 December: 2 wrong; 10 December: 4 wrong);
 3. it passes at least as many version 3 groups;
 4. in the live speed check its middle (median) reply takes under 5 seconds.
 

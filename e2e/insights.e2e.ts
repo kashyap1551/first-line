@@ -1,7 +1,11 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "./fixtures";
 import { countAnswerRequests, enterCode, settled } from "./helpers";
 
 // The team's Insights page in a real browser (Step 93). No AI: it shows the demo set.
+
+// How many drafts the file holds: none until the paid script has run.
+const drafts: number = JSON.parse(readFileSync("content/insights/gap-drafts.json", "utf8")).drafts.length;
 
 test("a visitor without the code opens /insights and sees the gate", async ({ page }) => {
   await page.goto("/insights");
@@ -18,7 +22,9 @@ test("the team sees the funnel, the gaps and no publish button, and nothing is s
   await expect(funnel.getByRole("listitem")).toHaveCount(5);
   await expect(funnel.getByRole("listitem").first()).toContainText("110");
   await expect(funnel).toContainText("36 · 33%");
-  await expect(page.getByText("No draft yet.")).toHaveCount(8);
+  // 8 gap groups, counted by hand. Each shows its draft, or "No draft yet."
+  await expect(page.getByText("No draft yet.")).toHaveCount(8 - drafts);
+  await expect(page.getByText("Draft, needs approval")).toHaveCount(drafts);
   await expect(page.getByRole("button", { name: /publish|approve/i })).toHaveCount(0);
   expect(asked()).toBe(0);
 });
