@@ -411,8 +411,11 @@ const NAMES: Record<string, string> = { "claude-haiku-5-5": "Haiku 5.5", "claude
 
 const wrongAnswers = (report: EvalReport) => report.rows.filter((x) => x.verdict === "wrong_answer");
 
-/** The current model's published run (DECISIONS 2026-12-10), which a Claude model is judged against. */
-const published = (current: EvalReport[]) => current.find((r) => r.meta.label === "v3-counted-2")!;
+const countedRun = (current: EvalReport[], label: string) => current.find((r) => r.meta.label === label)!;
+/** A Claude model is judged against the 9 December run: at most its 2 wrong answers (DECISIONS 2026-12-11). */
+const judged = (current: EvalReport[]) => countedRun(current, "v3-counted-1");
+/** The published run (DECISIONS 2026-12-10), whose replies the reading sheet shows. */
+const published = (current: EvalReport[]) => countedRun(current, "v3-counted-2");
 
 export function comparisonMarkdown({
   current,
@@ -482,7 +485,7 @@ export function comparisonMarkdown({
   });
 
   const choice = recommend(
-    summary("current", published(current)),
+    summary("current", judged(current)),
     summaries.filter((s) => s.model !== "current"),
   );
   const recommendation =
@@ -493,7 +496,7 @@ export function comparisonMarkdown({
   return (
     [
       "# Model comparison (Step 93)",
-      `The current model's columns are its two counted runs; it was not run again. A Claude model is judged against the published one (${published(current).meta.date}). Bars and rules: docs/AI-UPGRADE.md.`,
+      `The current model's columns are its two counted runs; it was not run again. A Claude model may have at most as many wrong answers as the ${judged(current).meta.date} run (${wrongAnswers(judged(current)).length}); the published run is ${published(current).meta.date}. Bars and rules: docs/AI-UPGRADE.md.`,
       table.join("\n"),
       "## Every FAIL, as it came",
       ...fails,

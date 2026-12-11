@@ -14,10 +14,9 @@ Pass bars, press release and cut order were written before any real run: [docs/A
 
 ## Your part before the go
 1. **Label 40 questions** (about 15 minutes): [docs/step-93/topic-label-sheet.csv](../step-93/topic-label-sheet.csv), following [HOW-TO-LABEL.md](../step-93/HOW-TO-LABEL.md). Do it before the run, so your labels are your own.
-2. **Claude API credit**: buy a small prepaid amount in the Anthropic Console and switch **auto-reload off** (your money rule of 7 Dec).
-3. **The key**: add a line `ANTHROPIC_API_KEY=...` to `.env.local` yourself. I never open that file. Nothing goes into Vercel for Phase B.
-4. **One choice, only if you want it stricter**: a Claude model may have no more wrong answers than your published run, `v3-counted-2` (4 of 125). The 9 December run had 2. If you want 2 as the limit, say so with the go.
-5. Type **`go STEP-93-B`**.
+2. Type **`go STEP-93-B`**.
+
+Your decisions of 11 Dec, after this report was first written: no credit purchase (credits come with your Max plan, the FirstLine workspace has a $15 spend limit, the key is in `.env.local`), and a Claude model may have **at most 2 wrong answers of 125**, as in the 9 December run.
 
 ## Phase B: what will run, and the cost
 One command: `npm run ai:round -- all --go STEP-93-B`, in this order.
@@ -36,7 +35,7 @@ One command: `npm run ai:round -- all --go STEP-93-B`, in this order.
 - "At most" means every reply used its full length limit. A few retries come on top.
 - **The $3 limit:** the script does not send anything that could take the total past $3.
 - All but the speed check use Message Batches (half price). A batch usually finishes within an hour and can take up to 24.
-- If the run stops, the same command carries on; saved replies are not paid for again. One gap: if the connection drops at the very moment a batch is being sent, it could be billed without the script knowing. Your prepaid credit is the hard stop.
+- If the run stops, the same command carries on; saved replies are not paid for again. One gap: if the connection drops at the very moment a batch is being sent, it could be billed without the script knowing. Your workspace's $15 spend limit is the outer stop.
 
 **What you get back**
 - `docs/step-93/comparison.md`: current model, Haiku and Sonnet against every bar, every FAIL, and a recommendation.

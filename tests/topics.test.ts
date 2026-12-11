@@ -84,6 +84,13 @@ describe("the sheet Chinmay fills", () => {
     expect(parseSheet(semicolon)).toEqual([{ id: "C01", label: "" }, { id: "C02", label: "Team" }]);
   });
 
+  it("reads it with a table-name line above the columns, as Numbers can export it", () => {
+    const comma = "topic-label-sheet\r\nnumber,id,earlier_question,question,your_label\r\n1,C01,,Hello,Billing\r\n";
+    const semicolon = "Table 1\nnumber;id;earlier_question;question;your_label\n1;C01;;Hello;Team\n";
+    expect(parseSheet(comma)).toEqual([{ id: "C01", label: "Billing" }]);
+    expect(parseSheet(semicolon)).toEqual([{ id: "C01", label: "Team" }]);
+  });
+
   it("the committed sheet holds the 40 conversations the code picks", () => {
     const committed = parseSheet(readFileSync("docs/step-93/topic-label-sheet.csv", "utf8"));
     expect(committed.map((r) => r.id)).toEqual(sheetRows(DEMO_CONVERSATIONS).map((r) => r.id));

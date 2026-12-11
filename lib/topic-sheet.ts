@@ -54,7 +54,9 @@ function cells(text: string, separator: string): string[][] {
 
 /** The filled sheet: each conversation's id and hand label. Comma or semicolon separated. */
 export function parseSheet(text: string): { id: string; label: string }[] {
-  const body = text.startsWith(BOM) ? text.slice(1) : text;
+  const whole = text.startsWith(BOM) ? text.slice(1) : text;
+  // Numbers can put a table-name line above the columns: start at the line that names them.
+  const body = whole.slice(Math.max(0, whole.search(/^.*your_label.*$/m)));
   const separator = body.split(/\r?\n/, 1)[0].includes(";") ? ";" : ",";
   const [header, ...rows] = cells(body, separator);
   const id = header.indexOf("id");

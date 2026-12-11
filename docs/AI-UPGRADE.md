@@ -62,8 +62,9 @@ sheet for the answers that differ hides which model wrote which.
 **When a Claude model is recommended for answering** (all must hold, otherwise keep the current
 model):
 1. it passes all 7 older bars;
-2. over all 125 questions it has no more wrong answers than the published run of the current
-   model (`v3-counted-2`, 10 December: 4 wrong; the 9 December run had 2);
+2. over all 125 questions it has at most **2 wrong answers**, the number of the current model's
+   9 December run (`v3-counted-1`; the published 10 December run had 4). Chinmay's decision of
+   11 December, before any real run;
 3. it passes at least as many version 3 groups;
 4. in the live speed check its middle (median) reply takes under 5 seconds.
 

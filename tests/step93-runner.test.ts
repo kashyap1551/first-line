@@ -320,17 +320,18 @@ describe("the comparison write-up", () => {
   const current = [counted("2026-12-09-v3-counted-1"), counted("2026-12-10-v3-counted-2")];
   const fast = { "claude-haiku-5-5": { model: "claude-haiku-5-5", seconds: [2], medianSeconds: 2 } };
 
-  // The published report is v3-counted-2 (DECISIONS 2026-12-10, Step 92): 4 wrong answers.
-  it("judges wrong answers against the published run, v3-counted-2 (4)", () => {
-    const withFour = comparisonMarkdown({ current, claude: { "claude-haiku-5-5": current[1] }, latency: fast, ledger: null });
-    expect(withFour).toContain("Recommendation for the answer step: Haiku 5.5. Not switched");
-    // The same run with C01 also marked wrong: 5.
-    const five = {
-      ...current[1],
-      rows: current[1].rows.map((r: { id: string }) => (r.id === "C01" ? { ...r, verdict: "wrong_answer" } : r)),
+  // Chinmay's decision of 11 December, before any real run: at most 2 wrong answers of 125,
+  // the number of the 9 December run (v3-counted-1).
+  it("allows at most 2 wrong answers, as in the 9 December run", () => {
+    const withTwo = comparisonMarkdown({ current, claude: { "claude-haiku-5-5": current[0] }, latency: fast, ledger: null });
+    expect(withTwo).toContain("Recommendation for the answer step: Haiku 5.5. Not switched");
+    // The same run with C01 also marked wrong: 3.
+    const three = {
+      ...current[0],
+      rows: current[0].rows.map((r: { id: string }) => (r.id === "C01" ? { ...r, verdict: "wrong_answer" } : r)),
     };
-    const withFive = comparisonMarkdown({ current, claude: { "claude-haiku-5-5": five }, latency: fast, ledger: null });
-    expect(withFive).toContain("Recommendation for the answer step: keep the current model");
+    const withThree = comparisonMarkdown({ current, claude: { "claude-haiku-5-5": three }, latency: fast, ledger: null });
+    expect(withThree).toContain("Recommendation for the answer step: keep the current model");
   });
 
   it("shows both counted runs of the current model", () => {
