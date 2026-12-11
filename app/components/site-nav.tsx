@@ -4,6 +4,7 @@ const LINKS = [
   { href: "/demo", label: "Customer view" },
   { href: "/team", label: "Team inbox" },
   { href: "/team/billing", label: "Billing" },
+  { href: "/insights", label: "Insights" },
   { href: "/how-it-works", label: "How it works" },
 ] as const;
 

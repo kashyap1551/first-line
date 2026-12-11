@@ -73,10 +73,11 @@ FirstLine is an AI support agent. It answers customers' questions from a company
    - A **billing-rule switch**: "Confirmed only (FirstLine)" vs "Silence counts too" (the second bill says it is the rule Intercom's Fin uses). It shows both bills side by side and how much of the market-rule bill is unverified.
    - An **unverified list**: answered chats where the customer never clicked Yes or No.
 5. `/how-it-works`: the flow, the definitions, the latest evaluation scores, and a privacy note.
+6. `/insights` (team side, since Step 93): the funnel (asked, answered, confirmed Yes, handed over, unverified), top topics, handover reasons by week, and gaps in the help articles with AI drafts marked "Draft, needs approval". It shows the demo set (the questions of the 10 December test run, with invented days and clicks), asks no AI and publishes nothing. "This is wrong" notes stay in the browser.
 
 ## Storage and privacy
 - Nothing is stored on a server. Conversations, handovers and counts live in the visitor's browser (localStorage), wrapped in try/catch.
-- The only server route is `/api/answer`, which calls the AI provider. With each question it sends the provider the last 2 turns of the same chat (since 2026-12-08).
+- The only server route that calls an AI is `/api/answer` (Groq by default; Anthropic when `AI_PROVIDER=anthropic`, since Step 93). With each question it sends the provider the last 2 turns of the same chat (since 2026-12-08).
 - On Groq, turn on Zero Data Retention (Data Controls settings) before going public, and record the date in `docs/DECISIONS.md`.
 - The widget shows a notice: "Demo with a fictional company. Don't type personal information."
 

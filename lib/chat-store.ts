@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { AnswerResult, HandoverReason } from "./answer";
+import { NOTES_KEY } from "./insight-notes";
 import type { Quote } from "./quote";
 import { isYes } from "./smalltalk";
 
@@ -363,6 +364,8 @@ export function createEventStore(getStorage: () => StorageLike | undefined) {
       memory = [];
       try {
         getStorage()?.removeItem(STORAGE_KEY);
+        // The Insights page's "This is wrong" notes are demo data too (Step 93).
+        getStorage()?.removeItem(NOTES_KEY);
       } catch {
         // Memory only.
       }

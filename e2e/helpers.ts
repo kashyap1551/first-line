@@ -67,7 +67,7 @@ export async function ask(page: Page, question: string) {
 }
 
 /** The pages behind the gate, and the two open legal pages. */
-export const SITE_PAGES = ["/", "/demo", "/team", "/team/billing", "/how-it-works", "/impressum", "/privacy"] as const;
+export const SITE_PAGES = ["/", "/demo", "/team", "/team/billing", "/insights", "/how-it-works", "/impressum", "/privacy"] as const;
 
 /** Waits until a page's browser-side data has loaded (no "Loading…" left). */
 export async function settled(page: Page) {
