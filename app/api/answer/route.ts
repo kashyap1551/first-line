@@ -1,10 +1,11 @@
 import { accessNeededResponse, hasAccess } from "@/lib/access";
+import { answerCall } from "@/lib/ai-provider";
 import { answerQuestion } from "@/lib/answer";
-import { callGroq } from "@/lib/groq";
 import { articles } from "@/lib/help-centre";
 
-// The only log line is in lib/answer.ts: the error type and HTTP status of a
-// failed AI call. Never the question, the AI reply or any key.
+// The log lines: the error type and HTTP status of a failed AI call (lib/answer.ts),
+// and on Anthropic one line of numbers per call (lib/anthropic.ts). Never the
+// question, the AI reply or any key.
 
 export async function POST(request: Request) {
   // The access gate, checked here too, so a mistake in proxy.ts's matcher can
@@ -28,7 +29,8 @@ export async function POST(request: Request) {
   }
 
   const result = await answerQuestion(question, {
-    callAi: callGroq,
+    // Groq unless AI_PROVIDER says anthropic (Step 93).
+    callAi: answerCall(process.env.AI_PROVIDER),
     articles,
     aiEnabled: process.env.AI_ENABLED,
     fromTitle,

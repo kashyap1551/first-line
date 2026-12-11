@@ -3,8 +3,10 @@
 // change to the model, settings, block layout or AI instructions fails that test
 // until the fingerprint is updated on purpose and logged in docs/DECISIONS.md.
 
-/** Same model as Career Co-pilot. */
-export const GROQ_MODEL = "openai/gpt-oss-120b";
+import { GROQ_MODEL } from "./ai-config";
+
+// The model is chosen in lib/ai-config.ts, with every other model (Step 93).
+export { GROQ_MODEL };
 /** Fixed so eval runs can be repeated. Groq treats it as best effort. */
 export const GROQ_SEED = 20261127;
 

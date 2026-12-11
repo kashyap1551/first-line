@@ -3,8 +3,9 @@
 // matched text or a held-out question. Exits with 1 if anything is found.
 //
 // 1. Key-shaped text (the Groq key prefix followed by 20 or more letters or
-//    digits) in the commits not yet on origin for this branch, and in the files
-//    those commits touch.
+//    digits, or the Anthropic key prefix followed by 20 or more of letters,
+//    digits, - and _, since Step 93) in the commits not yet on origin for this
+//    branch, and in the files those commits touch.
 // 2. Any .env file in those commits.
 // 3. Held-out text: any held-out question inside a tracked file, for each
 //    held-out file that exists: the first (default ~/firstline-heldout/heldout.json;
@@ -22,7 +23,10 @@ import { homedir } from "node:os";
 import { basename, join } from "node:path";
 
 // Built from pieces so this file never contains a key-shaped example itself.
-const KEY_SHAPED = new RegExp(["gsk", "_"].join("") + "[A-Za-z0-9]{20,}", "g");
+const KEY_SHAPED = new RegExp(
+  `${["gsk", "_"].join("")}[A-Za-z0-9]{20,}|${["sk", "ant", ""].join("-")}[A-Za-z0-9_-]{20,}`,
+  "g",
+);
 const ENV_FILE = /^\.env(\..+)?$/;
 
 const git = (...args) =>
