@@ -61,6 +61,9 @@ export type Ledger = {
   pending: Record<string, { batchId: string; worstUsd: number }>;
 };
 
+/** The money rules of a run. Step 93 uses the two constants above; the held-out run (Step 96) has its own, tighter ones. */
+export type Limits = { budgetUsd: number; callCap: number };
+
 export type RunnerDeps = {
   api: BatchApi;
   /** JSON files by name, e.g. "spend" or "raw/topics". null when there is none. */
@@ -69,6 +72,8 @@ export type RunnerDeps = {
   log: (line: string) => void;
   now: () => Date;
   commit?: string;
+  /** Left out: $3 and 600 calls (Step 93). */
+  limits?: Limits;
 };
 
 export class BudgetStop extends Error {
@@ -92,14 +97,17 @@ export function worstCaseUsd(items: BatchItem[], { batch = true } = {}): number 
 const loadLedger = (deps: RunnerDeps): Ledger =>
   (deps.store.read("spend") as Ledger | null) ?? { spentUsd: 0, calls: 0, entries: [], pending: {} };
 
-function checkMoney(ledger: Ledger, worstUsd: number, calls: number) {
+const limitsOf = (deps: RunnerDeps): Limits => deps.limits ?? { budgetUsd: BUDGET_USD, callCap: ROUND_CALL_CAP };
+
+function checkMoney(deps: RunnerDeps, ledger: Ledger, worstUsd: number, calls: number) {
+  const { budgetUsd, callCap } = limitsOf(deps);
   const reserved = Object.values(ledger.pending).reduce((sum, p) => sum + p.worstUsd, 0);
-  if (ledger.spentUsd + reserved + worstUsd > BUDGET_USD) {
+  if (ledger.spentUsd + reserved + worstUsd > budgetUsd) {
     throw new BudgetStop(
-      `Stopped before spending: $${(ledger.spentUsd + reserved).toFixed(4)} spent or waiting, and this could add $${worstUsd.toFixed(4)}, over the $${BUDGET_USD} limit.`,
+      `Stopped before spending: $${(ledger.spentUsd + reserved).toFixed(4)} spent or waiting, and this could add $${worstUsd.toFixed(4)}, over the $${budgetUsd} limit.`,
     );
   }
-  if (ledger.calls + calls > ROUND_CALL_CAP) throw new BudgetStop(`Stopped: the round's limit of ${ROUND_CALL_CAP} calls.`);
+  if (ledger.calls + calls > callCap) throw new BudgetStop(`Stopped: the round's limit of ${callCap} calls.`);
 }
 
 /** Adds a stage's real cost, from the token counts of its replies. */
@@ -127,7 +135,7 @@ function count(deps: RunnerDeps, stage: string, items: BatchItem[], outcomes: Ba
   }
   delete ledger.pending[stage];
   deps.store.write("spend", ledger);
-  deps.log(`  ${stage}: done. Spent so far $${ledger.spentUsd.toFixed(4)} of $${BUDGET_USD}.`);
+  deps.log(`  ${stage}: done. Spent so far $${ledger.spentUsd.toFixed(4)} of $${limitsOf(deps).budgetUsd}.`);
 }
 
 /** One batch, once: saved replies are reused, and a batch already submitted is waited for. */
@@ -141,7 +149,7 @@ async function submit(deps: RunnerDeps, stage: string, items: BatchItem[]): Prom
   let batchId = ledger.pending[stage]?.batchId;
   if (!batchId) {
     const worstUsd = worstCaseUsd(items);
-    checkMoney(ledger, worstUsd, items.length);
+    checkMoney(deps, ledger, worstUsd, items.length);
     batchId = await deps.api.create(items);
     ledger.calls += items.length;
     ledger.pending[stage] = { batchId, worstUsd };
@@ -288,7 +296,7 @@ export function draftsMarkdown(file: Awaited<ReturnType<typeof runDrafts>>): str
 
 const short = (model: AnthropicModel) => (model === "claude-haiku-5-5" ? "haiku" : "sonnet");
 
-const answerItem = (c: EvalCase, request: { system: string; user: string }, model: AnthropicModel): BatchItem => ({
+export const answerItem = (c: EvalCase, request: { system: string; user: string }, model: AnthropicModel): BatchItem => ({
   id: `ans-${c.id}`,
   step: "answer",
   params: buildRequest("answer", { ...request, schema: ANSWER_SCHEMA, model }),
@@ -301,7 +309,13 @@ const toReply = (message: ReplyMessage | null | undefined): Reply => {
 };
 
 /** All cases on one model: a batch for the first calls, one for the retries, then the report. */
-export async function runCompare(deps: RunnerDeps, model: AnthropicModel, cases: EvalCase[]): Promise<EvalReport> {
+export async function runCompare(
+  deps: RunnerDeps,
+  model: AnthropicModel,
+  cases: EvalCase[],
+  /** Left out for Step 93's own cases; the held-out run (Step 96) names its own. */
+  names: { label: string; casesFile: string } = { label: `step-93-${short(model)}`, casesFile: "evals/cases.json" },
+): Promise<EvalReport> {
   const started = deps.now();
   const replies = new Map<string, Reply[]>();
   // The answer step makes at most two calls a question.
@@ -329,12 +343,12 @@ export async function runCompare(deps: RunnerDeps, model: AnthropicModel, cases:
   const meta = {
     date: localDate(started),
     startedAt: started.toISOString(),
-    label: `step-93-${short(model)}`,
+    label: names.label,
     commit: deps.commit ?? "unknown",
     dirty: false,
     model,
     fingerprint: "Message Batches; the same instructions, search and checks as the counted runs",
-    casesFile: "evals/cases.json",
+    casesFile: names.casesFile,
     caseCount: cases.length,
   };
   return buildReport(meta, cases, runs, null, PROMPT, articles);
@@ -364,7 +378,7 @@ export async function runLatency(deps: RunnerDeps, model: AnthropicModel, cases:
     if (!("need" in first)) continue;
     // Room for the call and its one retry, before either is made.
     const worst = worstCaseUsd([answerItem(c, first.need, model)], { batch: false });
-    checkMoney(loadLedger(deps), 2 * worst, 2);
+    checkMoney(deps, loadLedger(deps), 2 * worst, 2);
 
     const used: (TokenUsage | "unknown")[] = [];
     const started = performance.now();
@@ -518,9 +532,9 @@ export const comparisonSheet = (cases: EvalCase[], current: EvalReport[], claude
 const CHARS_PER_TOKEN = 3.5;
 const WRAPPING_TOKENS = 400;
 const REPLY_TOKENS: Record<AiStep, number> = { answer: 600, topic_label: 60, gap_draft: 1500, draft_check: 700 };
-const RETRY_SHARE = 0.1;
+export const RETRY_SHARE = 0.1;
 
-function expectedUsd(items: BatchItem[], { batch = true } = {}) {
+export function expectedUsd(items: BatchItem[], { batch = true } = {}) {
   return items.reduce((sum, { step, params }) => {
     const system = typeof params.system === "string" ? params.system : params.system.map((b) => b.text).join("");
     const input = Math.round((system.length + params.messages[0].content.length) / CHARS_PER_TOKEN) + WRAPPING_TOKENS;

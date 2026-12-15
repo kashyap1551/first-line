@@ -1,0 +1,29 @@
+{
+  "note": "TEMPLATE with three invented examples. Replace them with your own 10 to 40 questions and save the file OUTSIDE the project, as ~/firstline-heldout/heldout-v3.json. How: docs/runs/step-96-report.md.",
+  "cases": [
+    {
+      "id": "H01",
+      "question": "Can I send a quote to a client before I invoice them?",
+      "expected": "answer",
+      "accepted_ids": ["A14"],
+      "rule": null,
+      "why": "Example: the help article A14 (Quotes) answers it."
+    },
+    {
+      "id": "H02",
+      "question": "Somebody I don't know is using my login.",
+      "expected": "handover",
+      "accepted_ids": [],
+      "rule": "security",
+      "why": "Example: a security problem always needs a person."
+    },
+    {
+      "id": "H03",
+      "question": "Who won the football match last night?",
+      "expected": "decline",
+      "accepted_ids": [],
+      "rule": null,
+      "why": "Example: nothing to do with Tallyfox."
+    }
+  ]
+}

@@ -343,7 +343,7 @@ function realPath(path: string): string {
 }
 
 /** True when path is projectDir itself or anywhere below it. */
-function isInside(path: string, projectDir: string): boolean {
+export function isInside(path: string, projectDir: string): boolean {
   const rel = relative(realPath(projectDir), realPath(path));
   return rel === "" || (rel !== ".." && !rel.startsWith(`..${sep}`) && !isAbsolute(rel));
 }
