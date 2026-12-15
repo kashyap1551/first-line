@@ -3,6 +3,7 @@ import { BASE_URL } from "./env";
 import { expect, test } from "./fixtures";
 import { enterCode, settled, SITE_PAGES } from "./helpers";
 import { refusedFrameWording } from "./refused-frame";
+import { scriptNonceProblems } from "./script-nonces";
 
 // Security headers as the built site serves them (Step 43).
 
@@ -18,26 +19,34 @@ const FIXED: Record<string, string> = {
   "x-robots-tag": "noindex, nofollow",
 };
 
-/** Checks one page load's headers and returns its nonce. */
-async function checkHeaders(page: Page, response: Response | null): Promise<string> {
+/**
+ * The nonces on the scripts of one page load (Step 95, point 4). The rule, and why it is not "every script
+ * on the live page has the nonce" (the cause of the flaky failures of this test), is in e2e/script-nonces.ts.
+ */
+async function checkScripts(page: Page, html: string, nonce: string) {
+  const scripts = await page.evaluate(() => [...document.scripts].map((s) => ({ src: s.getAttribute("src"), nonce: s.nonce ?? "" })));
+  expect(scripts.length).toBeGreaterThan(0);
+  expect(scriptNonceProblems({ html, scripts, nonce }), "scripts with the wrong nonce").toEqual([]);
+}
+
+/** Checks one page load's headers and scripts and returns its nonce and the HTML the server sent. */
+async function checkHeaders(page: Page, response: Response | null): Promise<{ nonce: string; html: string }> {
   expect(response, "the page answered").not.toBeNull();
   const headers = response!.headers();
   const match = POLICY.exec(headers["content-security-policy"] ?? "");
   expect(match, `Content-Security-Policy: ${headers["content-security-policy"]}`).not.toBeNull();
   for (const [name, value] of Object.entries(FIXED)) expect(headers[name], name).toBe(value);
   expect(headers["x-powered-by"]).toBeUndefined();
-  // Next.js stamped the nonce on every script it put on the page.
-  const nonces = await page.evaluate(() => [...document.scripts].map((s) => s.nonce));
-  expect(nonces.length).toBeGreaterThan(0);
-  expect(new Set(nonces)).toEqual(new Set([match![1]]));
-  return match![1];
+  const html = await response!.text();
+  await checkScripts(page, html, match![1]);
+  return { nonce: match![1], html };
 }
 
 test("a visitor without the code opens the gate twice, and both loads carry the security headers with different nonces", async ({ page }) => {
   const first = await checkHeaders(page, await page.goto("/"));
   await expect(page.getByRole("heading", { name: "FirstLine: private demo" })).toBeVisible();
   const second = await checkHeaders(page, await page.reload());
-  expect(second).not.toBe(first);
+  expect(second.nonce).not.toBe(first.nonce);
 });
 
 test.describe("after entering the code", () => {
@@ -46,9 +55,15 @@ test.describe("after entering the code", () => {
       await enterCode(page);
       const first = await checkHeaders(page, await page.goto(path));
       await settled(page);
+      // Once the page has gone quiet, Next.js has added the scripts it loads for itself (see checkScripts):
+      // the same check, now on the page as it ends up.
+      await page.waitForLoadState("networkidle");
+      await checkScripts(page, first.html, first.nonce);
       const second = await checkHeaders(page, await page.reload());
       await settled(page);
-      expect(second).not.toBe(first);
+      await page.waitForLoadState("networkidle");
+      await checkScripts(page, second.html, second.nonce);
+      expect(second.nonce).not.toBe(first.nonce);
     });
   }
 });

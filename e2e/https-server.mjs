@@ -11,8 +11,18 @@
 //    new temporary folder, read into memory, and the folder is deleted at once.
 //    It is never written inside the repo and never committed.
 // 2. The built site runs unchanged with `next start` on an internal port, bound
-//    to 127.0.0.1 only. It inherits this process's environment (the invented
-//    values from e2e/env.ts that playwright.config.ts sets).
+//    to localhost (the loopback address, so only this computer can reach it). It
+//    inherits this process's environment (the invented values from e2e/env.ts that
+//    playwright.config.ts sets). Bound to "localhost", not "127.0.0.1": Step 95,
+//    point 4, found with a log on 15 Dec. next start compares the address of the
+//    gate rewrite in proxy.ts (always http://localhost:<port>) with its own
+//    address. Started with -H 127.0.0.1 the two differed in name only, and it took
+//    the gate rewrite for another site and fetched the gate page from itself with
+//    a second HTTP request (the proxy ran twice for one visit; its log: "Failed to
+//    proxy ... read ECONNRESET"). That second request sometimes failed and the
+//    visitor got a 500 on the gate page, about 2 in 700 test loads, which made
+//    unrelated browser tests fail now and then. With the same name the rewrite
+//    stays inside next start, as it does on Vercel.
 // 3. This https server on the public test port passes every request through to
 //    it unchanged (method, path, headers, body) and every response back
 //    unchanged (status, headers, body). No x-forwarded-proto header: with it,
@@ -60,7 +70,7 @@ function throwawayCertificate() {
 
 // The next command itself (not through npx), so stopping it stops the server.
 const nextBin = join(process.cwd(), "node_modules", "next", "dist", "bin", "next");
-const next = spawn(process.execPath, [nextBin, "start", "-p", String(internalPort), "-H", "127.0.0.1"], {
+const next = spawn(process.execPath, [nextBin, "start", "-p", String(internalPort), "-H", "localhost"], {
   stdio: ["ignore", "ignore", "inherit"],
 });
 next.on("exit", (code) => {
@@ -71,7 +81,7 @@ next.on("exit", (code) => {
 const server = createServer(throwawayCertificate(), (req, res) => {
   const upstream = httpRequest(
     {
-      host: "127.0.0.1",
+      host: "localhost",
       port: internalPort,
       method: req.method,
       path: req.url,
