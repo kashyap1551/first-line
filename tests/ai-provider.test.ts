@@ -2,13 +2,14 @@ import { inspect } from "node:util";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "../app/api/answer/route";
 import { cookieValue } from "../lib/access";
+import { DEFAULT_PROVIDER } from "../lib/ai-config";
 import { readProvider } from "../lib/ai-provider";
 import { callGroq } from "../lib/groq";
 import { E2E_SERVER_ENV } from "../e2e/env";
 import { fakeFetch, ok } from "./anthropic-fake";
 import { aiReplyJson } from "./ai-reply";
 
-// Step 93: AI_PROVIDER picks who answers. The default stays the current provider.
+// Step 93: AI_PROVIDER picks who answers. Step 94: the default is now Claude, groq is one change back.
 // The real /api/answer route, with Groq replaced and a fake Claude API. No network.
 
 vi.mock("../lib/groq", () => ({ callGroq: vi.fn() }));
@@ -61,12 +62,15 @@ afterEach(() => {
 });
 
 describe("the AI_PROVIDER setting", () => {
-  it("unset, empty or groq means the current provider", () => {
-    for (const value of [undefined, "", "groq"]) expect(readProvider(value)).toBe("groq");
+  // Step 94 (Chinmay, 15 Dec): Claude Sonnet 5.5 answers unless the setting says groq.
+  it("unset or empty means Claude, the default since Step 94", () => {
+    for (const value of [undefined, ""]) expect(readProvider(value)).toBe("anthropic");
+    expect(DEFAULT_PROVIDER).toBe("anthropic");
   });
 
-  it("only the exact word anthropic switches", () => {
+  it("the exact words anthropic and groq pick their provider: groq is the one change back", () => {
     expect(readProvider("anthropic")).toBe("anthropic");
+    expect(readProvider("groq")).toBe("groq");
   });
 
   it("anything else picks nothing", () => {
@@ -75,15 +79,26 @@ describe("the AI_PROVIDER setting", () => {
 });
 
 describe("/api/answer", () => {
-  it("by default asks Groq and never Anthropic", async () => {
+  it("with AI_PROVIDER=groq asks Groq and never Anthropic", async () => {
     const api = fakeFetch(ok(REPLY));
     vi.stubGlobal("fetch", api.fetch);
+    vi.stubEnv("AI_PROVIDER", "groq");
     vi.stubEnv("ANTHROPIC_API_KEY", "fake-test-key-not-real");
     fakeGroq.mockResolvedValue(REPLY);
 
     expect(await ask(QUESTION)).toMatchObject({ outcome: "answered", cited_ids: ["A04"] });
     expect(fakeGroq).toHaveBeenCalledTimes(1);
     expect(api.sent).toHaveLength(0);
+  });
+
+  it("by default (nothing set) asks Claude and not Groq, since Step 94", async () => {
+    const api = fakeFetch(ok(REPLY));
+    vi.stubGlobal("fetch", api.fetch);
+    vi.stubEnv("ANTHROPIC_API_KEY", "fake-test-key-not-real");
+
+    expect(await ask(QUESTION)).toMatchObject({ outcome: "answered", cited_ids: ["A04"] });
+    expect(fakeGroq).not.toHaveBeenCalled();
+    expect(api.sent).toHaveLength(1);
   });
 
   it("with AI_PROVIDER=anthropic asks Claude and never Groq, under the same checks", async () => {
@@ -108,14 +123,18 @@ describe("/api/answer", () => {
     expect(api.sent).toHaveLength(0);
   });
 
-  it("without ANTHROPIC_API_KEY fails closed: no call, a calm reply and a clear log line", async () => {
+  // Changed in Step 94 by Chinmay's rule "keep today's model as the fallback if Anthropic does
+  // not answer": a missing key used to stop everything (calm reply, no Groq). Claude is still
+  // never called without a key and the clear message is still logged; now Groq answers instead.
+  it("without ANTHROPIC_API_KEY Claude is never called, the clear message is logged, and Groq answers", async () => {
     const api = fakeFetch(ok(REPLY));
     vi.stubGlobal("fetch", api.fetch);
     vi.stubEnv("AI_PROVIDER", "anthropic");
+    fakeGroq.mockResolvedValue(REPLY);
 
-    expect(await ask(QUESTION)).toMatchObject({ outcome: "unavailable" });
+    expect(await ask(QUESTION)).toMatchObject({ outcome: "answered", cited_ids: ["A04"] });
     expect(api.sent).toHaveLength(0);
-    expect(fakeGroq).not.toHaveBeenCalled();
+    expect(fakeGroq).toHaveBeenCalledTimes(1);
     expect(logged).toContain("ai_not_configured ANTHROPIC_API_KEY is not set: the Anthropic AI steps are off");
     expect(logged.join("\n")).not.toContain("3m8d");
   });

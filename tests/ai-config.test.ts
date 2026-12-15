@@ -30,7 +30,15 @@ describe("the one config file", () => {
   });
 
   it("holds the cost limits: prompt size, two at once, two retries, a daily cap", () => {
-    expect(LIMITS).toEqual({ maxPromptBytes: 90_000, maxParallel: 2, backoffMs: [1000, 2000], maxRetryAfterMs: 10_000, dailyCalls: 200 });
+    expect(LIMITS).toEqual({
+      maxPromptBytes: 90_000,
+      maxParallel: 2,
+      backoffMs: [1000, 2000],
+      maxRetryAfterMs: 10_000,
+      dailyCalls: 200,
+      // Step 94: Claude gets 8 of the answer step's 15 seconds; the backup gets the rest.
+      primaryMs: 8_000,
+    });
   });
 });
 

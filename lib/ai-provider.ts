@@ -1,17 +1,18 @@
-import { LIMITS } from "./ai-config";
+import { DEFAULT_PROVIDER, LIMITS, type Provider } from "./ai-config";
+import { AiInvalidOutputError, failureFacts } from "./ai-errors";
 import type { CallAi } from "./answer";
-import { AiNotConfiguredError, anthropicAnswerCall, createAiGate } from "./anthropic";
+import { AiCapError, AiNotConfiguredError, anthropicAnswerCall, createAiGate } from "./anthropic";
 import { callGroq } from "./groq";
 
-// Who answers: the setting AI_PROVIDER (Step 93). Unset means the current provider, Groq.
-// Server code only.
+// Who answers: the setting AI_PROVIDER (Step 93). Since Step 94 an unset setting means Claude
+// (Sonnet 5.5), and Groq, the model that answered before, is the backup. Server code only.
 
-export type Provider = "groq" | "anthropic";
+export type { Provider };
 
 /** null for a value that is neither: the AI then stays off rather than guessing. */
 export function readProvider(setting: string | undefined): Provider | null {
-  if (setting === undefined || setting === "" || setting === "groq") return "groq";
-  return setting === "anthropic" ? "anthropic" : null;
+  if (setting === undefined || setting === "") return DEFAULT_PROVIDER;
+  return setting === "anthropic" || setting === "groq" ? setting : null;
 }
 
 /** One gate for the whole server instance: two calls at once, and the daily cap. */
@@ -23,9 +24,41 @@ const noProvider: CallAi = async () => {
   throw new AiNotConfiguredError();
 };
 
+/**
+ * Why Claude did not answer, in a few plain words: the kind of failure and its HTTP status, never
+ * any text of the error (it can hold the customer's question).
+ */
+function fallbackReason(error: unknown): string {
+  if (error instanceof AiNotConfiguredError) return "not_configured";
+  if (error instanceof AiCapError) return "daily_limit";
+  const facts = failureFacts(error);
+  return "status" in facts ? `${facts.type}:${facts.status}` : facts.type;
+}
+
+/**
+ * Asks `primary` (Claude); if it does not answer, asks `backup` (Groq) with the same request.
+ *  - Claude gets `primaryMs` of the question's time; the backup gets the caller's own signal, so
+ *    it keeps whatever time is left.
+ *  - An unusable reply (a refusal, a cut-off reply) is not "no answer": it is rethrown, and the
+ *    answer step's own single retry and handover decide.
+ *  - If the caller's time is already up, there is no backup try.
+ *  - One log line, "ai_fallback from=anthropic to=groq reason=...", with no text in it.
+ */
+export function withFallback(primary: CallAi, backup: CallAi, { primaryMs = LIMITS.primaryMs } = {}): CallAi {
+  return async (request) => {
+    try {
+      return await primary({ ...request, signal: AbortSignal.any([request.signal, AbortSignal.timeout(primaryMs)]) });
+    } catch (error) {
+      if (error instanceof AiInvalidOutputError || request.signal.aborted) throw error;
+      console.warn(`ai_fallback from=anthropic to=groq reason=${fallbackReason(error)}`);
+      return backup(request);
+    }
+  };
+}
+
 /** The answer step's AI call for this setting. */
 export function answerCall(setting: string | undefined): CallAi {
   const provider = readProvider(setting);
   if (provider === "groq") return callGroq;
-  return provider === "anthropic" ? claude : noProvider;
+  return provider === "anthropic" ? withFallback(claude, callGroq) : noProvider;
 }

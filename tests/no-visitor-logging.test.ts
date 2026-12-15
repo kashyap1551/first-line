@@ -54,6 +54,9 @@ beforeEach(() => {
   consoleCalls.length = 0;
   vi.stubEnv("AI_ENABLED", "true");
   vi.stubEnv("DEMO_ACCESS_CODE", INVENTED_CODE);
+  // These tests are about the answer step and its logging, with Groq replaced (Step 94: the
+  // provider is pinned, so Claude's missing-key path and its log lines are not part of them).
+  vi.stubEnv("AI_PROVIDER", "groq");
   for (const method of Object.keys(console) as (keyof Console)[]) {
     if (typeof console[method] !== "function") continue;
     vi.spyOn(console, method as "log").mockImplementation((...args: unknown[]) => {

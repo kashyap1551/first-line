@@ -1,8 +1,17 @@
 // Every model choice, one entry per AI step, and every cost limit (Step 93).
 // Change a model here and nowhere else.
 
-/** The current provider's model for the answer step (the same as Career Co-pilot). */
+/** The previous provider's model for the answer step (the same as Career Co-pilot). Since Step 94 it is the backup. */
 export const GROQ_MODEL = "openai/gpt-oss-120b";
+
+export type Provider = "groq" | "anthropic";
+
+/**
+ * Who answers when AI_PROVIDER is not set (Step 94, Chinmay, 15 Dec: Claude Sonnet 5.5, the model of
+ * AI_STEPS.answer). To go back to Groq in one change: set AI_PROVIDER=groq, or change this one word.
+ * Groq is also the backup whenever Claude does not answer (lib/ai-provider.ts).
+ */
+export const DEFAULT_PROVIDER: Provider = "anthropic";
 
 export type AnthropicModel = "claude-haiku-5-5" | "claude-sonnet-5-5";
 export type AiStep = "answer" | "topic_label" | "gap_draft" | "draft_check";
@@ -50,6 +59,12 @@ export const LIMITS = {
   maxRetryAfterMs: 10_000,
   /** The live server's calls a day. Counted per server instance (there is no shared store). */
   dailyCalls: 200,
+  /**
+   * How long Claude may take before the backup is asked (Step 94). The answer step gives the
+   * whole question 15 seconds (AI_TIMEOUT_MS); Claude's median is 1.9 s and its slowest of 10
+   * timed calls was 3.7 s (docs/step-93/speed.json), so the backup keeps about 7 seconds.
+   */
+  primaryMs: 8_000,
 };
 
 export type TokenUsage = {
