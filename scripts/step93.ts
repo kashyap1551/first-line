@@ -130,6 +130,7 @@ function checkAgreement() {
     "# Topic labels against the hand labels (Step 93)",
     "",
     `${verdict}: ${result.agree} of ${result.of} agree (the bar is at least ${TOPIC_PASS_BAR}). Model ${file.model}.`,
+    "The sheet was labelled by the reviewer at Chinmay's request (13 Dec; docs/DECISIONS.md, 2026-12-15).",
     "",
     ...(result.notFilled.length ? [`Not filled in: ${result.notFilled.join(", ")}`] : []),
     ...(result.notInList.length ? [`Not one of the labels: ${result.notInList.join(", ")}`] : []),

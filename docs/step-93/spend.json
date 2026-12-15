@@ -1,0 +1,21 @@
+{
+  "spentUsd": 0.0046995,
+  "calls": 115,
+  "entries": [
+    {
+      "at": "2026-12-15T01:14:07.128Z",
+      "stage": "topics",
+      "model": "claude-haiku-5-5",
+      "calls": 110,
+      "inputTokens": 79280,
+      "outputTokens": 2942,
+      "usd": 0.0046995
+    }
+  ],
+  "pending": {
+    "drafts": {
+      "batchId": "msgbatch_01MPgS6fM7QSGtWZmLH1KADD",
+      "worstUsd": 0.1764375
+    }
+  }
+}
