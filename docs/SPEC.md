@@ -77,14 +77,15 @@ FirstLine is an AI support agent. It answers customers' questions from a company
 
 ## Storage and privacy
 - Nothing is stored on a server. Conversations, handovers and counts live in the visitor's browser (localStorage), wrapped in try/catch.
-- The only server route that calls an AI is `/api/answer` (Groq by default; Anthropic when `AI_PROVIDER=anthropic`, since Step 93). With each question it sends the provider the last 2 turns of the same chat (since 2026-12-08).
-- On Groq, turn on Zero Data Retention (Data Controls settings) before going public, and record the date in `docs/DECISIONS.md`.
+- The only server route that calls an AI is `/api/answer`. Since Step 94 (2026-12-15) it asks Claude Sonnet 5.5 (Anthropic) unless `AI_PROVIDER=groq`; Groq (`openai/gpt-oss-120b`, the earlier model) is the backup whenever Claude does not answer: no reply within 8 of the question's 15 seconds, an error, no key, or the daily limit used up. A refusal is not a non-answer. With each question it sends the provider the last 2 turns of the same chat (since 2026-12-08).
+- On Groq, turn on Zero Data Retention (Data Controls settings) before going public, and record the date in `docs/DECISIONS.md`. Anthropic's Zero Data Retention needs an agreement and is not on; its data is kept up to 30 days (`docs/legal/anthropic-facts-2026-12-15.md`). The privacy page says so.
 - The widget shows a notice: "Demo with a fictional company. Don't type personal information."
 
 ## Guardrails for a public demo
 - Kill switch: `AI_ENABLED=false` makes the widget say the demo is paused and pass the question to the team, without any AI call.
 - Questions are capped at 500 characters, checked with zod on the server.
 - Each browser is soft-capped at 20 questions a day (small talk and "Did you mean" are not counted); the cap is shown in the widget.
+- Claude costs about $0.0067 per AI question (100 questions about $0.67, 1,000 about $6.66). Brakes (`docs/SPEND-GUARD.md`): 150 AI questions and 200 Claude calls a day per server instance (over them Groq answers), at most 2 calls at once, and the $15 workspace spend limit in Anthropic's Console.
 - Groq's free tier has no card attached, so it can't produce a bill. When the free limit is hit, the answer step returns "Demo busy, try later", and the widget says the demo is busy and passes the question to the team. It must not crash.
 - Vercel Deployment Protection must be off for production so the public can open the site.
 
