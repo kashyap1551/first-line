@@ -43,8 +43,8 @@ What gets billed
 Only questions the customer marked as solved. A customer who goes quiet is shown as "unverified" and never billed. The billing page shows the same month under both rules side by side: confirmed only (FirstLine) and "silence counts too" (the rule Intercom's Fin uses).
 
 How it's measured
-[the generated block, see 2]
 This table measures the earlier AI model (Groq's openai/gpt-oss-120b) in version 3's two counted runs; answers now come from Claude Sonnet 5.5, tested separately on the same 125 questions (results: docs/runs/step-93-phase-b.md).
+[the generated block, see 2]
 The steps above are version 3's, and the table shows its two counted runs, made on 9 and 10 Dec 2026 with the same code, settings and fingerprint of the AI's instructions. Counted run 2 is the published one, by the same rule as before: the weaker run counts, and when two tie, the later one. Both answered 26 of 27 answer cases, and both passed all 7 bars from versions 1 and 2.
 Both runs missed three of the nine version 3 groups, and each is shown as FAIL. Asks for a person, angry: 5 of 6, because C72 got the off-topic reply. Different words: 4 of 6, because C85 and C87 went to a person (search misses their articles). Follow-ups: 4 of 5 answered, with one wrong answer (C100), and the bar allows none. Version 3 goes live with these misses published.
 C37 (a payout that has not arrived, which should go to a person) and C100 (a follow-up that cited an article outside the accepted list as well as an accepted one) were wrong answers in both runs. C37 is the one wrong answer inside the 40-question bar (1 of 40; the bar is at most 2). Counted run 2 had two more, outside the bars: C59 (cited an article outside the accepted list as well as an accepted one, so look-alikes fell from 4 of 4 to 3 of 4) and C35 (one of the two questions the owner was unsure about, answered when a person was expected).
@@ -112,10 +112,14 @@ describe("/how-it-works wording (approved 28 Nov, pinned word for word)", () => 
     expect(anchors).toEqual([["https://github.com/kashyap1551/first-line/blob/main/docs/runs/step-93-phase-b.md", "docs/runs/step-93-phase-b.md"]]);
     expect(existsSync(new URL("../docs/runs/step-93-phase-b.md", import.meta.url))).toBe(true);
     expect(html).not.toContain("DRAFT");
-    // It comes straight after the table's summary line and before "The steps above are version 3's".
+    // Step 98 (16 Dec, walk issue H1): it comes before the table, straight after the section's heading and
+    // straight before "Latest measured run", so a reader learns which AI model the table is about first.
+    // (Until then it came after the table's summary line.) The README keeps its own order.
     const lines = mainLines(html);
     const at = lines.findIndex((l) => l.startsWith("This table measures the earlier AI model"));
-    expect(lines[at + 1]).toMatch(/^The steps above are version 3's/);
+    expect(lines[at - 1]).toBe("How it's measured");
+    expect(lines[at + 1]).toMatch(/^Latest measured run: counted run 2, version 3/);
+    expect(lines.findIndex((l) => l.startsWith("Measure |"))).toBeGreaterThan(at);
   });
 
   it("the steps are a numbered list and the limits and privacy points are bullet lists", () => {
