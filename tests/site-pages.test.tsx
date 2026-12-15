@@ -120,11 +120,12 @@ describe("/privacy (draft wording approved by Chinmay on 30 Nov, Step 38; the 5 
     "Please don't type personal information into the chat.",
     "Where it goes",
     "Our server on Vercel. Your question and the last 2 turns of the chat go to our server so the question can be answered. The server uses them for that one request only and doesn't keep them afterwards: they aren't saved in a database or a file.",
-    // Step 94 (Claude Sonnet 5.5 answers, Groq is the backup): every new or changed sentence starts with
-    // "DRAFT:" until Chinmay approves it; each rests on docs/legal/anthropic-facts-2026-12-15.md.
-    "DRAFT: Anthropic, for the AI answer. DRAFT: To write the answer, our server sends your question and the last 2 turns of the chat to Anthropic (its model Claude Sonnet 5.5), together with up to 5 of the demo's help articles and fixed instructions. If the first reply is refused or its quote fails our check, the same request is sent once more. We don't send your IP address, your browser details or any ID. DRAFT: Anthropic says it deletes this data from its systems within 30 days, and that content its safety systems flag as breaking its usage policy may be kept for up to 2 years. DRAFT: Anthropic says it doesn't use data sent through its API to train its models by default. DRAFT: We have not agreed Zero Data Retention with Anthropic. DRAFT: Anthropic may process requests in several regions (it names the US, Europe, Asia and Australia), and it stores data in the US.",
-    "DRAFT: Groq, only as a backup. DRAFT: If Anthropic can't answer in time, or our daily limit of questions for Anthropic is used up, our server sends the same request to Groq instead. DRAFT: Zero Data Retention is switched on for our Groq requests, so Groq doesn't keep your question or the answer. Groq still keeps usage records (how much the service was used), which never contain your question or the answer. Groq may process requests outside the EU, and any data it keeps is stored in the US.",
-    'Some questions skip the AI and go straight to the (invented) support team: for example, ones that mention a refund, hacking, GDPR or a lawyer, or that ask for a human. The same question in other words still goes to the AI. Greetings, thanks and messages of one or two words are also answered by our code, without the AI. A question that is empty or longer than 500 characters is turned away without the AI. DRAFT: While the demo is paused, no question goes to Anthropic or Groq.',
+    // Step 94 (Claude Sonnet 5.5 answers, Groq is the backup): the new and changed sentences were marked DRAFT
+    // and are approved as written by Chinmay on 15 Dec (the reviewer checked Anthropic's pages 1 to 3);
+    // each rests on docs/legal/anthropic-facts-2026-12-15.md.
+    "Anthropic, for the AI answer. To write the answer, our server sends your question and the last 2 turns of the chat to Anthropic (its model Claude Sonnet 5.5), together with up to 5 of the demo's help articles and fixed instructions. If the first reply is refused or its quote fails our check, the same request is sent once more. We don't send your IP address, your browser details or any ID. Anthropic says it deletes this data from its systems within 30 days, and that content its safety systems flag as breaking its usage policy may be kept for up to 2 years. Anthropic says it doesn't use data sent through its API to train its models by default. We have not agreed Zero Data Retention with Anthropic. Anthropic may process requests in several regions (it names the US, Europe, Asia and Australia), and it stores data in the US.",
+    "Groq, only as a backup. If Anthropic can't answer in time, or our daily limit of questions for Anthropic is used up, our server sends the same request to Groq instead. Zero Data Retention is switched on for our Groq requests, so Groq doesn't keep your question or the answer. Groq still keeps usage records (how much the service was used), which never contain your question or the answer. Groq may process requests outside the EU, and any data it keeps is stored in the US.",
+    'Some questions skip the AI and go straight to the (invented) support team: for example, ones that mention a refund, hacking, GDPR or a lawyer, or that ask for a human. The same question in other words still goes to the AI. Greetings, thanks and messages of one or two words are also answered by our code, without the AI. A question that is empty or longer than 500 characters is turned away without the AI. While the demo is paused, no question goes to Anthropic or Groq.',
     "What stays in your browser",
     'The demo keeps a record in your browser\'s local storage (localStorage), so it can show your chat history, fill the "Team inbox" and "Billing" pages, and count the 20 demo questions per day. For each question it holds:',
     "the question and the time of the reply",
@@ -141,11 +142,11 @@ describe("/privacy (draft wording approved by Chinmay on 30 Nov, Step 38; the 5 
     "No analytics or tracking. The pages load no outside scripts.",
     "Our code never logs your question or the earlier turns of your chat.",
     "Logs kept by the host",
-    "Vercel, our host, logs each request: the time, the page address, the result, and browser details (which browser and operating system). On our plan, these logs are kept for 1 hour. Your question and the answer are not in them. Like any web host, Vercel uses your IP address to send you the pages. DRAFT: For each call to Anthropic, our server adds one line to the same logs with only numbers and names (the model, the number of tokens, the cost and the time), and when a call fails or the backup is used, the type of error and its status code; never your question or the answer.",
+    "Vercel, our host, logs each request: the time, the page address, the result, and browser details (which browser and operating system). On our plan, these logs are kept for 1 hour. Your question and the answer are not in them. Like any web host, Vercel uses your IP address to send you the pages. For each call to Anthropic, our server adds one line to the same logs with only numbers and names (the model, the number of tokens, the cost and the time), and when a call fails or the backup is used, the type of error and its status code; never your question or the answer.",
     "Legal basis",
     "We handle your question and the earlier turns of the chat that go with it, the access cookie and the host's technical logs because we have a legitimate interest in showing this portfolio demo to invited visitors and keeping it working and safe (Art. 6(1)(f) GDPR). The access cookie is strictly needed for the access you asked for, so it doesn't need your consent (§ 25(2) no. 2 TDDDG).",
     "Sending data outside the EU",
-    "The server code that answers your question runs in Frankfurt, Germany. Vercel is a US company and may still handle data in the US; for this it relies on the EU-US Data Privacy Framework and the EU's standard contractual clauses. DRAFT: Anthropic may handle your question and the earlier turns of the chat outside the EU, including in the US and other regions; for this it relies on the EU's standard contractual clauses, which are part of its data processing terms. Groq may handle your question and the earlier turns of the chat outside the EU, including in the US; for this it relies on the EU's standard contractual clauses.",
+    "The server code that answers your question runs in Frankfurt, Germany. Vercel is a US company and may still handle data in the US; for this it relies on the EU-US Data Privacy Framework and the EU's standard contractual clauses. Anthropic may handle your question and the earlier turns of the chat outside the EU, including in the US and other regions; for this it relies on the EU's standard contractual clauses, which are part of its data processing terms. Groq may handle your question and the earlier turns of the chat outside the EU, including in the US; for this it relies on the EU's standard contractual clauses.",
     "Your rights",
     'Under the GDPR you have the right to access your data, to have it corrected or deleted, to restrict its use, to receive a copy of it and to object to its use (Articles 15 to 18, 20 and 21). Our server stores nothing about you and can\'t tell visitors apart, so there is usually nothing it could find about you. Your browser\'s demo record is yours: "Clear demo data" deletes it, and you can delete the cookie in your browser settings. You can also complain to a data protection supervisory authority, for example Der Landesbeauftragte für den Datenschutz und die Informationsfreiheit Rheinland-Pfalz (www.datenschutz.rlp.de).',
   ];
@@ -333,17 +334,12 @@ describe("npm run check:launch (not part of the launch itself; tested here on te
     expect(readFileSync(script, "utf8")).toContain("draftLines");
   });
 
-  // Step 94 (Chinmay's round): the new Anthropic sentences are marked DRAFT, so the real launch check
-  // must fail now, for that reason only, and pass again once he has approved them and the marks are gone.
-  // Hand count of the marks in lib/site-copy.ts: privacy page 6 + 3 + 1 + 1 + 1 = 12, how-it-works 3 + 1 = 4; 6 lines.
-  it("npm run check:launch fails on the real files only because of the 16 DRAFT marks (Step 94)", () => {
+  // Step 94: the Anthropic sentences were marked DRAFT, so the real launch check failed on purpose until
+  // Chinmay approved them (15 Dec). They are approved and the marks are gone: it passes again, as in Step 40.
+  it("npm run check:launch passes on the real files: both legal pages, the privacy and how-it-works text and README.md (Step 40, again after Step 94)", () => {
     const result = run([]);
-    expect(result.code).toBe(1);
-    expect(result.out).toContain("lib/site-copy.ts (privacy and how-it-works text: 16 sentences still marked DRAFT, wording not yet approved)");
-    expect(result.out).not.toContain("LEGAL_PLACEHOLDER");
-    expect(result.out).not.toContain("legal page is still a placeholder");
-    expect(result.out).not.toContain("placeholder");
-    expect(result.out).not.toContain("README.md");
+    expect(result.out).toContain("Launch check passed");
+    expect(result.code).toBe(0);
   });
 
   it("both legal pages and README.md still pass the launch check (Step 40)", () => {

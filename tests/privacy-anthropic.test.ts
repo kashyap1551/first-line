@@ -4,8 +4,8 @@ import { DEFAULT_PROVIDER } from "../lib/ai-config";
 import { draftLines, HOW_IT_WORKS, PRIVACY, privacyText } from "../lib/site-copy";
 
 // Step 94: the site must not answer on Claude with the old privacy text. The privacy page and the
-// how-it-works Privacy list name Anthropic, say what Anthropic says about the data, and mark every
-// new sentence DRAFT until Chinmay approves it. Each fact rests on docs/legal/anthropic-facts-2026-12-15.md.
+// how-it-works Privacy list name Anthropic and say what Anthropic says about the data. The new sentences
+// were marked DRAFT until Chinmay approved them (15 Dec); each fact rests on docs/legal/anthropic-facts-2026-12-15.md.
 
 const facts = readFileSync(new URL("../docs/legal/anthropic-facts-2026-12-15.md", import.meta.url), "utf8");
 
@@ -100,29 +100,28 @@ describe("the facts record", () => {
   });
 });
 
-describe("DRAFT marks until Chinmay approves", () => {
-  it("every sentence that names Anthropic starts with DRAFT: (privacy page and how-it-works)", () => {
-    const named = [...privacyLines, ...howItWorksPrivacy].flatMap(sentences).filter((s) => s.includes("Anthropic"));
+describe("approved by Chinmay on 15 Dec (Step 94): no DRAFT mark is left", () => {
+  it("the privacy text and the how-it-works Privacy list hold no DRAFT mark, so the launch check has nothing to flag", () => {
+    expect(draftLines()).toEqual([]);
+    expect(privacyText()).not.toContain("DRAFT");
+    expect(howItWorksPrivacy.join("\n")).not.toContain("DRAFT");
+  });
+
+  it("all 13 sentences that name Anthropic are still there, as approved", () => {
     // Hand count: privacy page 6 (Anthropic bullet) + 1 (backup bullet) + 1 (paused) + 1 (logs) + 1 (outside the EU) = 10;
     // how-it-works 3.
+    const named = [...privacyLines, ...howItWorksPrivacy].flatMap(sentences).filter((s) => s.includes("Anthropic"));
     expect(named).toHaveLength(13);
-    for (const sentence of named) expect(sentence.startsWith("DRAFT: ")).toBe(true);
   });
 
-  it("the new or changed sentences that do not name Anthropic are marked too", () => {
-    const text = privacyText();
-    expect(text).toContain("DRAFT: Groq, only as a backup.");
-    expect(text).toContain("DRAFT: Zero Data Retention is switched on for our Groq requests");
-    expect(howItWorksPrivacy.join("\n")).toContain("DRAFT: Zero Data Retention is switched on for our Groq requests.");
-  });
-
-  it("draftLines() returns the 6 lines that hold marks: 5 on /privacy, 1 on /how-it-works", () => {
-    expect(draftLines()).toHaveLength(6);
-    expect(draftLines().filter((line) => privacyLines.includes(line))).toHaveLength(5);
-  });
-
-  it("the page itself shows the marks as text: they are in PRIVACY, not hidden", () => {
+  it("the page shows the approved wording, unmarked", () => {
     const shown = PRIVACY.sections.flatMap((s) => s.blocks).flatMap((b) => (b.kind === "p" ? [b.text] : b.kind === "bullets" || b.kind === "steps" ? b.items : []));
-    expect(shown.join("\n")).toContain("DRAFT: Anthropic, for the AI answer.");
+    expect(shown.join("\n")).toContain("Anthropic, for the AI answer. To write the answer, our server sends your question");
+    expect(shown.join("\n")).toContain("Groq, only as a backup. If Anthropic can't answer in time");
+    expect(shown.join("\n")).toContain("We have not agreed Zero Data Retention with Anthropic.");
+  });
+
+  it("the facts record says who confirmed what", () => {
+    expect(facts).toContain("Approved on 15 Dec 2026");
   });
 });

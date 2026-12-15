@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { readCases } from "../lib/eval-cases";
 import { articles } from "../lib/help-centre";
@@ -106,6 +106,21 @@ describe("README: 'How it's measured' with version 3's results (Step 92; Step 88
     expect(lines).toContain(WRONG);
     expect(lines).toContain(RETRIES);
     expect(lines).toContain(HELD_OUT);
+  });
+
+  it("one sentence under the table says which model it measured, and that answers now come from Claude Sonnet 5.5, with a link to the Phase B report (approved 15 Dec, Step 94)", () => {
+    const SENTENCE =
+      "This table measures the earlier AI model (Groq's openai/gpt-oss-120b) in version 3's two counted runs; answers now come from Claude Sonnet 5.5, tested separately on the same 125 questions (results: [docs/runs/step-93-phase-b.md](docs/runs/step-93-phase-b.md)).";
+    expect(lines).toContain(SENTENCE);
+    expect(README).not.toContain("DRAFT");
+    // It sits under the generated table (after the 'Counted run 2, version 3: ... COMPLETE.' line) and before the 'which report' paragraph.
+    const at = (text: string) => lines.findIndex((l) => l.startsWith(text));
+    expect(at("This table measures the earlier AI model")).toBeGreaterThan(at("Counted run 1, version 3: 125 test questions"));
+    expect(at("This table measures the earlier AI model")).toBeLessThan(at("The table above is generated from the published report"));
+    // The link goes to a file that exists, and that file is the report of Claude Sonnet 5.5 on the 125 questions.
+    expect(existsSync(new URL("../docs/runs/step-93-phase-b.md", import.meta.url))).toBe(true);
+    expect(read("docs/runs/step-93-phase-b.md")).toContain("Sonnet 5.5");
+    expect(read("docs/runs/step-93-phase-b.md")).toContain("125");
   });
 
   it("no placeholder is left: the held-out line is real text, and nothing says 'to come' or 'planned for version 3'", () => {

@@ -113,6 +113,8 @@ Latest measured run: counted run 2, version 3 (10 Dec 2026). Counted run 1, vers
 
 Counted run 1, version 3: 125 test questions, 98 AI calls, status COMPLETE. Counted run 2, version 3: 125 test questions, 98 AI calls, status COMPLETE.
 
+This table measures the earlier AI model (Groq's openai/gpt-oss-120b) in version 3's two counted runs; answers now come from Claude Sonnet 5.5, tested separately on the same 125 questions (results: [docs/runs/step-93-phase-b.md](docs/runs/step-93-phase-b.md)).
+
 The table above is generated from the published report ([docs/evals/2026-12-10-v3-counted-2.md](docs/evals/2026-12-10-v3-counted-2.md)), with counted run 1 ([docs/evals/2026-12-09-v3-counted-1.md](docs/evals/2026-12-09-v3-counted-1.md)) beside it; a test fails if this README drifts from them. Counted run 2 is the published run by the same rule as for version 2: the weaker of the counted runs by answer cases, and the later one if they tie; both answered 26 of 27. All reports are in [docs/evals/](docs/evals/), including versions 1 and 2. The held-out questions and their results are kept outside the repo, so they stay unseen and can't be checked from here.
 
 **Version 3's counted runs.** Both passed all 7 bars from versions 1 and 2 (wrong answers 1 of 40, answer cases 26 of 27, unneeded handovers 1 of 27). Both missed three of the nine version 3 groups, and each is published as a FAIL: asks for a person, angry, 5 of 6 (C72, "Your bot is useless.", got the off-topic reply, and the bar says none may); different words, 4 of 6 (C85 and C87 went to a person because search misses their articles); follow-ups, 4 of 5 answered but with one wrong answer (C100), where the bar allows none. Version 3 goes live with these misses published.

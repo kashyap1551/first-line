@@ -51,7 +51,18 @@ function Measured() {
 }
 
 function Block({ block }: { block: CopyBlock }) {
-  if (block.kind === "p") return <p>{block.text}</p>;
+  if (block.kind === "p") {
+    if (!block.link) return <p>{block.text}</p>;
+    return (
+      <p>
+        {block.text}
+        <a href={block.link.href} className="font-medium text-accent underline underline-offset-4 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+          {block.link.label}
+        </a>
+        {block.link.after}
+      </p>
+    );
+  }
   if (block.kind === "measured") return <Measured />;
   const items = block.items.map((item) => <li key={item}>{item}</li>);
   return block.kind === "steps" ? (

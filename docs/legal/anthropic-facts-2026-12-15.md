@@ -58,7 +58,9 @@ Why this file exists: from Step 94 on, visitors' questions go to Anthropic (the 
 ## What changes for a visitor compared with Groq
 With Groq, Zero Data Retention is on: the question and answer are not kept. With Anthropic they stay up to 30 days (longer only if flagged). That is a real step down in what the page can promise, and it is the price of the better model. Decide this knowingly when you approve the sentences.
 
-## Still open
-- Chinmay's own reading of pages 1 to 5 before approval.
-- Whether to name the model ("Claude Sonnet 5.5") on the privacy page; the draft does.
+## Approval
+**Approved on 15 Dec 2026 by Chinmay.** He confirmed the two facts about FirstLine itself: no Zero Data Retention agreement with Anthropic (F4), and nothing opted in that lets Anthropic use FirstLine's data (F3). The reviewer read pages 1 to 3 of the list above against Anthropic's Privacy Center the same day and found: 30 days, up to 2 years if flagged, no training by default, processing in the US, Europe, Asia and Australia, storage in the US. The 16 DRAFT sentences were approved as written and the marks removed. The model name stays on the page.
+
+## Still not read
+- Pages 4 to 7 (the API docs and the two legal texts) were read by the helper agents only; F7's standard contractual clauses and F8 rest on them.
 - Anthropic's subprocessor list and Trust Center were not read.
