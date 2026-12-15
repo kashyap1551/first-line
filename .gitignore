@@ -45,3 +45,6 @@ next-env.d.ts
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+
+# Step 96: the owner's private documents (the case study) stay on this computer, as in the pinquote project
+/private/
