@@ -10,29 +10,40 @@ const LINKS = [
 
 /** current is left out on pages that aren't in the nav (/impressum, /privacy). */
 export function SiteNav({ current }: { current?: (typeof LINKS)[number]["href"] }) {
+  // The "·" between two links belongs to the link after it and hangs 12px to its left. The row is pulled
+  // 12px to the left inside a box that cuts off what sticks out, so the "·" of the first link on any
+  // line (the menu wraps on a phone) is cut off and a line never starts with one. The 4px of padding
+  // around keeps the focus outline and the underline of the current page from being cut.
   return (
     <nav aria-label="Demo pages" className="border-b border-line bg-surface text-sm text-ink-2">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-1 gap-y-1 px-4 py-2">
-        {LINKS.map((link, i) => (
-          <span key={link.href} className="flex items-center gap-1">
-            {i > 0 && <span aria-hidden>·</span>}
-            <Link
-              href={link.href}
-              aria-current={link.href === current ? "page" : undefined}
-              className={`rounded px-2 py-1 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent ${
-                link.href === current ? "font-semibold text-ink underline decoration-accent decoration-2 underline-offset-8" : ""
-              }`}
-            >
-              {link.label}
-            </Link>
-          </span>
-        ))}
-        <Link
-          href="/"
-          className="ml-auto rounded px-2 py-1 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
-        >
-          About FirstLine
-        </Link>
+      <div className="mx-auto max-w-6xl px-4 py-2">
+        <div className="-m-1 overflow-hidden p-1">
+          <div className="-ml-3 flex flex-wrap items-center gap-y-1">
+            {LINKS.map((link, i) => (
+              <span key={link.href} className="relative pl-3">
+                {i > 0 && (
+                  <span aria-hidden className="absolute inset-y-0 left-0 flex w-3 items-center justify-center">
+                    ·
+                  </span>
+                )}
+                <Link
+                  href={link.href}
+                  aria-current={link.href === current ? "page" : undefined}
+                  className={`rounded px-2 py-1 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent ${
+                    link.href === current ? "font-semibold text-ink underline decoration-accent decoration-2 underline-offset-8" : ""
+                  }`}
+                >
+                  {link.label}
+                </Link>
+              </span>
+            ))}
+            <span className="ml-auto pl-3">
+              <Link href="/" className="rounded px-2 py-1 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent">
+                About FirstLine
+              </Link>
+            </span>
+          </div>
+        </div>
       </div>
     </nav>
   );
