@@ -1,5 +1,7 @@
 # Step 93 report: AI upgrade, Phase A (11 Dec 2026)
 
+*Phase B ran on 15 December: see [step-93-phase-b.md](step-93-phase-b.md). This report is the state before it.*
+
 Phase A is built and checked. **No AI was called and nothing was spent.** The branch `ai-upgrade` is pushed, not merged. Phase B waits for your `go STEP-93-B`.
 
 ## What was built
