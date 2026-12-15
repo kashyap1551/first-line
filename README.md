@@ -18,6 +18,21 @@ Tallyfox and every question are invented.
 - The customer decides: only a click on Yes counts as resolved, and only that is billed.
 - The team inbox lists every handover with its reason, and the billing page shows the same month billed two ways: confirmed only, and with silent chats counted too.
 
+## What is new in this version
+
+*Draft words, waiting for Chinmay's approval.*
+
+- **An Insights page for the support team.** It counts the demo's questions from asked to confirmed, shows which topics come up most, and why chats went to a person, week by week. The days and the Yes/No clicks are invented for the demo.
+- **Gaps in the help articles.** Code groups the questions the AI could not answer. An AI model drafts an article for five of them, with the source sentence beside every fact. Each draft is marked "needs approval", and nothing is published by itself.
+- **AI reads, code counts.** A small model (Claude Haiku 5.5) picks one topic per question and copies the words that made it pick; plain code checks and counts them.
+- **Claude as a second AI provider,** switched off by default.
+
+![The home page: a recorded answer with its quote from a help article, confirmed with Yes](docs/pictures/showcase/desktop-hero.png)
+
+![The new Insights page: the path from asked to confirmed, and the top topics](docs/pictures/showcase/desktop-new.png)
+
+<img src="docs/pictures/showcase/phone.png" width="300" alt="On a phone: a customer asks how to bill a client every month and gets an answer with its quote, and Yes and No buttons">
+
 ## What I'm proud of
 
 - **The AI has to show its proof.** Code checks every quote against its article, word for word. In the two counted runs of version 3 (9 and 10 Dec 2026) 11 quotes failed the check and got one more try; 7 of those questions were then answered with a good quote, and 4 went to a person instead of showing the customer a bad quote.
