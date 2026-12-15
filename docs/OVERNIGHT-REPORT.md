@@ -42,3 +42,11 @@ Every page and the main filled screens, light and dark, computer and phone, in C
 
 ## Last checks
 `npm run check` (1,903 tests, code style, types, build), `npm run e2e` (226, second run), `check:launch`, `check:merge` and `scan` pass.
+
+## Answers (15 Dec, the reviewer, recorded in Step 95)
+1. Switch to Sonnet 5.5: done in Step 94 (the privacy words were approved, the key is typed by Chinmay in Vercel).
+2. **The reviewer's labels count** for the topic bar, with a note that they are the reviewer's, at Chinmay's request.
+3. **The 5 drafts pass:** 0 facts that are not in an article.
+4. **Approved by the reviewer:** the README section, the Insights words, "Page not found" with "Go to the start page", and the table's name "Table of test results". Their draft marks are cleared.
+5. **The privacy sentence about the "This is wrong" note is approved** and is on the privacy page now.
+6. **The builder's overnight choices are confirmed.**

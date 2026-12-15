@@ -136,6 +136,8 @@ describe("/privacy (draft wording approved by Chinmay on 30 Nov, Step 38; the 5 
     'whether the "Team inbox" marked it as done',
     "a random ID made in your browser",
     'The record stays until you click "Clear demo data" or clear your browser data. Only your new question and the last 2 turns of the chat are sent to us; the rest of the record is never sent.',
+    // Step 95: the reviewer approved Chinmay's proposed sentence (overnight report, 15 Dec, point 5).
+    'If you click "This is wrong" on the Insights page and write a note, the note is kept only in this browser too, and "Clear demo data" deletes it.',
     "What we don't do",
     "No accounts. One shared access code for invited visitors; no user names or passwords.",
     "One cookie only: after you enter the access code, the site sets the cookie firstline_access for 30 days, so you don't have to type the code again; it holds a check value made from the code, not the code itself, and nothing about you.",
