@@ -5,8 +5,8 @@ import { BASE_URL, E2E_SERVER_ENV, INTERNAL_PORT, PORT } from "./e2e/env";
 // `next start` with invented values (e2e/env.ts) behind a test-only https front
 // door on port 3917 (e2e/https-server.mjs, Step 74), and drives it in Chromium
 // and WebKit (Safari's engine). The certificate is a throwaway one made at test
-// time, so the browsers are told to accept it (ignoreHTTPSErrors); nothing else
-// is relaxed. No real AI calls: answers are intercepted in the browser, and the
+// time, so the browsers are told to accept it (ignoreHTTPSErrors, and in Chromium
+// also the launch flag explained below); nothing else is relaxed. No real AI calls: answers are intercepted in the browser, and the
 // server's AI key is fake. Not part of `npm run check` (too slow).
 // Test files are e2e/*.e2e.ts (not *.spec.ts, so vitest never picks them up).
 
@@ -23,7 +23,23 @@ export default defineConfig({
     ignoreHTTPSErrors: true,
   },
   projects: [
-    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
+    {
+      name: "chromium",
+      use: {
+        ...devices["Desktop Chrome"],
+        // Step 95, point 4 (found with the browser's own network log, 15 Dec): with
+        // only ignoreHTTPSErrors, Chromium first REJECTS the throwaway certificate
+        // on every new connection (the server saw an "unknown certificate" alert
+        // each time), then lets the request through and starts it again. When a
+        // page sent a burst of requests on fresh connections, one request was
+        // started again 32 times (most need 1 to 6) and Chromium gave up with
+        // net::ERR_TOO_MANY_RETRIES: twice in about 2,900 Chromium test runs.
+        // With this flag the certificate is accepted at the first handshake (the
+        // same relaxation as ignoreHTTPSErrors, for this test server only): no
+        // rejected handshakes and no restarts. WebKit does not need it.
+        launchOptions: { args: ["--ignore-certificate-errors"] },
+      },
+    },
     { name: "webkit", use: { ...devices["Desktop Safari"] } },
   ],
   webServer: {

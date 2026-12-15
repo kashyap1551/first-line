@@ -28,9 +28,11 @@ describe("the README's new section", () => {
   const start = lines.indexOf("## What is new in this version");
   const section = lines.slice(start + 1, lines.indexOf("## What I'm proud of")).join("\n");
 
-  it("sits between How it works and What I'm proud of, and says its words are a draft", () => {
+  // Step 95 (15 Dec): the reviewer approved the section's words, so the "Draft words" line is gone.
+  it("sits between How it works and What I'm proud of, and no longer says its words are a draft", () => {
     expect(start).toBeGreaterThan(lines.indexOf("## How it works"));
-    expect(section.trim().split("\n")[0]).toBe("*Draft words, waiting for Chinmay's approval.*");
+    expect(section).not.toMatch(/draft words|waiting for Chinmay's approval/i);
+    expect(section.trim().split("\n")[0]).toMatch(/^- \*\*An Insights page for the support team\.\*\*/);
   });
 
   it("shows the three pictures", () => {

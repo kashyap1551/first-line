@@ -20,8 +20,6 @@ Tallyfox and every question are invented.
 
 ## What is new in this version
 
-*Draft words, waiting for Chinmay's approval.*
-
 - **An Insights page for the support team.** It counts the demo's questions from asked to confirmed, shows which topics come up most, and why chats went to a person, week by week. The days and the Yes/No clicks are invented for the demo.
 - **Gaps in the help articles.** Code groups the questions the AI could not answer. An AI model drafts an article for five of them, with the source sentence beside every fact. Each draft is marked "needs approval", and nothing is published by itself.
 - **AI reads, code counts.** A small model (Claude Haiku 5.5) picks one topic per question and copies the words that made it pick; plain code checks and counts them.

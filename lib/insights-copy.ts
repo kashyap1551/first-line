@@ -1,4 +1,4 @@
-// The words on /insights (Step 93). New wording, not yet approved by Chinmay.
+// The words on /insights (Step 93). New wording, approved by the reviewer on 15 Dec (Step 95, answers to the overnight report).
 
 export const INSIGHTS = {
   title: "Insights",

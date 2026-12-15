@@ -405,6 +405,22 @@ test("a customer says Hi and gets the greeting from code: nothing for the team, 
   }
 });
 
+// Step 95 (15 Dec): "can you wait for some time" was found on the live site, judged off-topic by the AI, and offered "Pass to the team".
+test("a customer asks the bot to wait: a friendly reply from code, no offer to pass it on, nothing for the team, nothing counted", async ({ page }) => {
+  const reply = page.waitForResponse("**/api/answer");
+  await ask(page, "can you wait for some time");
+  const waiting = "Sure, take your time. Ask whenever you're ready.";
+  expect(await (await reply).json()).toEqual({ outcome: "smalltalk", message: waiting });
+  await expect(chatLog(page).getByText(waiting)).toBeVisible();
+  await expect(chatLog(page).getByRole("button")).toHaveCount(0);
+  await expect(chatLog(page).getByText(HANDOVER_TEXT)).toHaveCount(0);
+  await expect(questionsLeft(page, 20)).toBeVisible();
+
+  await page.goto("/team");
+  await settled(page);
+  await expect(page.getByText(/^No handovers yet\./)).toBeVisible();
+});
+
 // Step 83: "Did you mean" and half answers (wording approved 8 Dec).
 const DID_YOU_MEAN = "Did you mean one of these?";
 const SAY_MORE = "Could you say a bit more about what you need? Or I can pass this to the team.";

@@ -276,6 +276,10 @@ export const PRIVACY: { title: string; intro: string; sections: CopySection[] } 
           kind: "p",
           text: 'The record stays until you click "Clear demo data" or clear your browser data. Only your new question and the last 2 turns of the chat are sent to us; the rest of the record is never sent.',
         },
+        {
+          kind: "p",
+          text: 'If you click "This is wrong" on the Insights page and write a note, the note is kept only in this browser too, and "Clear demo data" deletes it.',
+        },
       ],
     },
     {

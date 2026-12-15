@@ -35,6 +35,7 @@ Haiku's label agrees with Chinmay's hand label on **at least 36 of 40** conversa
 - Chinmay fills the sheet **before** looking at any AI label.
 - A conversation the AI left unlabelled (a label outside the list, or words that are not in
   the question) counts as a disagreement.
+- **Decided on 15 Dec 2026, at Chinmay's request: the reviewer's labels count for this bar.** The 40 labels in the sheet are the reviewer's, not Chinmay's own, and every report that quotes the 38 of 40 says so.
 
 ### 2. Help article drafts
 **0 facts** in the 5 drafts that are not in an existing article or in a customer's own words.
@@ -43,7 +44,7 @@ Three checks, and any one of them finding one such fact is a FAIL:
   price, email address, link, button name and menu path in the sentence is in that quote or in
   the customers' questions;
 - a narrow grader (Haiku), asked one question per sentence: is every fact in it in its quote?
-- Chinmay reads all 5.
+- Chinmay reads all 5. (15 Dec 2026: the reviewer read them and they pass, 0 facts that are not in an article; Chinmay accepted that.)
 
 A draft is judged as it is shown. Sentences that code removed are not shown; their number is
 reported.

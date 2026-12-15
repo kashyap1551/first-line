@@ -11,7 +11,7 @@ export const PORT = 3917;
 /**
  * https since Step 74, so WebKit can run the suite: e2e/https-server.mjs serves
  * this address with a throwaway certificate and passes everything through to the
- * built site on INTERNAL_PORT (127.0.0.1 only).
+ * built site on INTERNAL_PORT (localhost, this computer only).
  */
 export const BASE_URL = `https://localhost:${PORT}`;
 export const INTERNAL_PORT = 3918;

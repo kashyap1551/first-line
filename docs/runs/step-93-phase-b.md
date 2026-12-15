@@ -1,7 +1,7 @@
 # Step 93 Phase B: the real runs (15 Dec 2026)
 
-- **Topic labels: PASS**, 38 of 40 (at least 36 needed), against the **reviewer's** labels, not your own.
-- **Article drafts: not decided yet.** Code and the grader found no unsupported fact; your reading of the five is part of the bar and is still open.
+- **Topic labels: PASS**, 38 of 40 (at least 36 needed), against the reviewer's labels, not Chinmay's own. The bar said Chinmay's own hand labels; the reviewer's labels are counted at Chinmay's request (answer of 15 Dec).
+- **Article drafts: PASS.** Code and the grader found no unsupported fact, and the reviewer's reading of the five (answer of 15 Dec) found 0 facts that are not in an article.
 - **Answer model: Claude Sonnet 5.5 meets all four conditions, Haiku 5.5 does not.** Nothing was switched.
 - **Cost: $0.41** of the $3 limit (346 requests; about $0.71 was expected).
 
@@ -9,8 +9,8 @@
 
 | Bar | Needed | Result |
 |---|---|---|
-| Topic labels | at least 36 of 40 | 38 of 40: **PASS** ([score](../step-93/topic-agreement.md)) |
-| Article drafts | 0 unsupported facts: code, grader, your reading | code 0, grader 0, your reading: **open** |
+| Topic labels | at least 36 of 40 | 38 of 40: **PASS** ([score](../step-93/topic-agreement.md)), the reviewer's labels, counted at Chinmay's request |
+| Article drafts | 0 unsupported facts: code, grader, reading | code 0, grader 0, the reviewer's reading 0: **PASS** |
 
 The answer model's four conditions:
 
