@@ -24,6 +24,13 @@ export class AiCapError extends Error {
   }
 }
 
+export class AiQuestionLimitError extends Error {
+  constructor(cap: number) {
+    super(`The daily limit of ${cap} AI questions is used up`);
+    this.name = "AiQuestionLimitError";
+  }
+}
+
 export class AiPromptTooLargeError extends Error {
   constructor() {
     super("The request is too large to send");
@@ -61,6 +68,51 @@ export function createAiGate({ maxParallel, dailyCalls, now = () => new Date() }
   };
 }
 export type AiGate = ReturnType<typeof createAiGate>;
+
+/**
+ * The daily limit of AI questions (Step 94), the spend guard people can read in plain numbers.
+ * A question is counted once, on its first try; its second try is let through while the limit is
+ * not used up and never counted. The day is the UTC day. The count lives in this server instance's
+ * memory (the site has no database), so it starts again when the instance does.
+ */
+export function createQuestionLimit({ dailyQuestions, now = () => new Date() }: { dailyQuestions: number; now?: () => Date }) {
+  let day = "";
+  let used = 0;
+  const today = () => {
+    const current = now().toISOString().slice(0, 10);
+    if (current !== day) {
+      day = current;
+      used = 0;
+    }
+  };
+  return {
+    /** The first try of a question: counted. Throws when today's limit is used up. */
+    begin() {
+      today();
+      if (used >= dailyQuestions) throw new AiQuestionLimitError(dailyQuestions);
+      used++;
+    },
+    /** The second try of a question: not counted again, but not let through once the limit is used up. */
+    again() {
+      today();
+      if (used >= dailyQuestions) throw new AiQuestionLimitError(dailyQuestions);
+    },
+    get used() {
+      today();
+      return used;
+    },
+  };
+}
+export type QuestionLimit = ReturnType<typeof createQuestionLimit>;
+
+/** Puts the daily question limit in front of an AI call: over the limit, `call` is never made. */
+export const limitQuestions =
+  (call: CallAi, limit: QuestionLimit): CallAi =>
+  async (request) => {
+    if (request.retry) limit.again();
+    else limit.begin();
+    return call(request);
+  };
 
 export type AnthropicDeps = {
   getKey: () => string | undefined;

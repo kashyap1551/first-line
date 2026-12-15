@@ -4,7 +4,7 @@ import { POST } from "../app/api/answer/route";
 import { cookieValue } from "../lib/access";
 import { withFallback } from "../lib/ai-provider";
 import { AiHttpError, AiInvalidOutputError } from "../lib/ai-errors";
-import { AiCapError, AiNotConfiguredError } from "../lib/anthropic";
+import { AiCapError, AiNotConfiguredError, AiQuestionLimitError } from "../lib/anthropic";
 import { answerQuestion, type AiRequest, type CallAi } from "../lib/answer";
 import { articles } from "../lib/help-centre";
 import { callGroq } from "../lib/groq";
@@ -86,6 +86,7 @@ describe("withFallback: the backup is used only when Claude does not answer", ()
     ["a 401 (a wrong key)", new AiHttpError(401), "http_error:401"],
     ["no key set", new AiNotConfiguredError(), "not_configured"],
     ["the daily call limit used up", new AiCapError(200), "daily_limit"],
+    ["the daily question limit used up", new AiQuestionLimitError(150), "daily_limit"],
     ["a timeout", Object.assign(new Error(`slow ${MARKER}`), { name: "TimeoutError" }), "timeout"],
     ["any other failure (no network)", new Error(`connection refused ${MARKER}`), "error"],
   ])("%s: the backup answers and the line gives the reason", async (_what, error, reason) => {

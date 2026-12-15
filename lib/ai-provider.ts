@@ -1,7 +1,17 @@
 import { DEFAULT_PROVIDER, LIMITS, type Provider } from "./ai-config";
 import { AiInvalidOutputError, failureFacts } from "./ai-errors";
 import type { CallAi } from "./answer";
-import { AiCapError, AiNotConfiguredError, anthropicAnswerCall, createAiGate } from "./anthropic";
+import {
+  AiCapError,
+  AiNotConfiguredError,
+  AiQuestionLimitError,
+  anthropicAnswerCall,
+  createAiGate,
+  createQuestionLimit,
+  limitQuestions,
+  type AiGate,
+  type QuestionLimit,
+} from "./anthropic";
 import { callGroq } from "./groq";
 
 // Who answers: the setting AI_PROVIDER (Step 93). Since Step 94 an unset setting means Claude
@@ -15,10 +25,6 @@ export function readProvider(setting: string | undefined): Provider | null {
   return setting === "anthropic" || setting === "groq" ? setting : null;
 }
 
-/** One gate for the whole server instance: two calls at once, and the daily cap. */
-const gate = createAiGate({ maxParallel: LIMITS.maxParallel, dailyCalls: LIMITS.dailyCalls });
-const claude = anthropicAnswerCall({ getKey: () => process.env.ANTHROPIC_API_KEY, gate });
-
 const noProvider: CallAi = async () => {
   console.error("ai_not_configured AI_PROVIDER must be groq or anthropic: the AI is off");
   throw new AiNotConfiguredError();
@@ -30,7 +36,7 @@ const noProvider: CallAi = async () => {
  */
 function fallbackReason(error: unknown): string {
   if (error instanceof AiNotConfiguredError) return "not_configured";
-  if (error instanceof AiCapError) return "daily_limit";
+  if (error instanceof AiCapError || error instanceof AiQuestionLimitError) return "daily_limit";
   const facts = failureFacts(error);
   return "status" in facts ? `${facts.type}:${facts.status}` : facts.type;
 }
@@ -56,9 +62,32 @@ export function withFallback(primary: CallAi, backup: CallAi, { primaryMs = LIMI
   };
 }
 
+/**
+ * Claude with its spend guards in front (the daily question limit, then the call gate: two at once and
+ * the daily call cap) and `backup` behind it. Parts are passed in so a test can use small limits.
+ */
+export function makeAnswerCall({
+  getKey,
+  gate,
+  limit,
+  backup,
+}: {
+  getKey: () => string | undefined;
+  gate: AiGate;
+  limit: QuestionLimit;
+  backup: CallAi;
+}): CallAi {
+  return withFallback(limitQuestions(anthropicAnswerCall({ getKey, gate }), limit), backup);
+}
+
+/** One gate and one question limit for the whole server instance. */
+const gate = createAiGate({ maxParallel: LIMITS.maxParallel, dailyCalls: LIMITS.dailyCalls });
+const limit = createQuestionLimit({ dailyQuestions: LIMITS.dailyQuestions });
+const claudeWithBackup = makeAnswerCall({ getKey: () => process.env.ANTHROPIC_API_KEY, gate, limit, backup: callGroq });
+
 /** The answer step's AI call for this setting. */
 export function answerCall(setting: string | undefined): CallAi {
   const provider = readProvider(setting);
   if (provider === "groq") return callGroq;
-  return provider === "anthropic" ? withFallback(claude, callGroq) : noProvider;
+  return provider === "anthropic" ? claudeWithBackup : noProvider;
 }

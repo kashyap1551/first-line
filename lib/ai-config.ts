@@ -60,6 +60,12 @@ export const LIMITS = {
   /** The live server's calls a day. Counted per server instance (there is no shared store). */
   dailyCalls: 200,
   /**
+   * The live server's AI questions a day on Claude (Step 94): a message that reaches the AI, its second try
+   * included. Over it, Claude is not asked and the backup answers. Counted per server instance, like
+   * dailyCalls. At the measured $0.0067 a question that is about $1.00 a day (docs/SPEND-GUARD.md).
+   */
+  dailyQuestions: 150,
+  /**
    * How long Claude may take before the backup is asked (Step 94). The answer step gives the
    * whole question 15 seconds (AI_TIMEOUT_MS); Claude's median is 1.9 s and its slowest of 10
    * timed calls was 3.7 s (docs/step-93/speed.json), so the backup keeps about 7 seconds.

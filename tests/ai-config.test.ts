@@ -36,6 +36,8 @@ describe("the one config file", () => {
       backoffMs: [1000, 2000],
       maxRetryAfterMs: 10_000,
       dailyCalls: 200,
+      // Step 94: 150 AI questions a day (about $1.00 on Claude, docs/SPEND-GUARD.md).
+      dailyQuestions: 150,
       // Step 94: Claude gets 8 of the answer step's 15 seconds; the backup gets the rest.
       primaryMs: 8_000,
     });
