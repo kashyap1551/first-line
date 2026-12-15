@@ -1,0 +1,2 @@
+Round STEP-98 "A support lead's walk". New branch step-98-walk from origin/main. Save as docs/rounds/STEP-98.md first.
+Walk the demo, Insights, How it works and Billing as a support lead would who is deciding whether to trust an AI agent, on a computer and a phone, light and dark. Judge every screen against Nielsen's 10 usability heuristics; list every issue with a screenshot, the heuristic and a severity. Fix the top 5 that need no new feature. New sentences are DRAFT. npm run check and e2e green. No paid call. Commit and push after each step. Then report and stop.
