@@ -15,7 +15,13 @@ function Measured() {
   return (
     <>
       <p>{block.latest}</p>
-      <div className="overflow-x-auto">
+      {/* Focusable and named, so a keyboard can scroll the table on a narrow screen. */}
+      <div
+        className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        tabIndex={0}
+        role="group"
+        aria-label="Table of test results"
+      >
         <table className="w-full min-w-[40rem] border-collapse text-left align-top text-sm">
           <thead>
             <tr className="border-b border-line">
@@ -45,7 +51,18 @@ function Measured() {
 }
 
 function Block({ block }: { block: CopyBlock }) {
-  if (block.kind === "p") return <p>{block.text}</p>;
+  if (block.kind === "p") {
+    if (!block.link) return <p>{block.text}</p>;
+    return (
+      <p>
+        {block.text}
+        <a href={block.link.href} className="font-medium text-accent underline underline-offset-4 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+          {block.link.label}
+        </a>
+        {block.link.after}
+      </p>
+    );
+  }
   if (block.kind === "measured") return <Measured />;
   const items = block.items.map((item) => <li key={item}>{item}</li>);
   return block.kind === "steps" ? (

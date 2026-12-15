@@ -1,11 +1,13 @@
 // npm run check:launch: fails (exit 1) while the site isn't ready to go public:
 // a legal page is still a placeholder, the privacy text still has a "[" placeholder,
-// or README.md is still a draft.
+// the privacy or how-it-works copy still has a sentence marked "DRAFT:" (Step 94), or README.md
+// is still a draft.
 // Not part of npm test. Do not deploy publicly until this passes.
 //   node scripts/check-launch.mjs        (default: the two legal pages, the privacy text in
 //                                         lib/site-copy.ts and README.md)
 //   node scripts/check-launch.mjs [--readme file] [--privacy-copy module] [page ...]
-//                                        (only the files given; the module exports privacyText())
+//                                        (only the files given; the module exports privacyText() and
+//                                         may export draftLines(): the lines that hold a "DRAFT:" mark)
 // npm run check:launch hides Node's one-line notice about loading a .ts file directly.
 
 import { readFileSync } from "node:fs";
@@ -15,6 +17,7 @@ import { parseArgs } from "node:util";
 
 const PAGE_MARKER = "LEGAL_PLACEHOLDER";
 const README_MARKER = "DRAFT:";
+const COPY_MARKER = "DRAFT:";
 const DEFAULT_PAGES = ["app/impressum/page.tsx", "app/privacy/page.tsx"];
 const DEFAULT_README = "README.md";
 const DEFAULT_PRIVACY_COPY = "lib/site-copy.ts";
@@ -29,12 +32,17 @@ const pages = anyArgs ? positionals : DEFAULT_PAGES;
 const readme = anyArgs ? values.readme : DEFAULT_README;
 const privacyCopy = anyArgs ? values["privacy-copy"] : DEFAULT_PRIVACY_COPY;
 
-/** Every "[...]" placeholder in the privacy text (a "[" with no "]" counts too). */
-async function privacyPlaceholders(module) {
-  const { privacyText } = await import(pathToFileURL(resolve(module)).href);
-  return privacyText().match(/\[[^\]\n]*\]?/g) ?? [];
+/** Every "[...]" placeholder in the privacy text (a "[" with no "]" counts too), and every line that still holds a DRAFT mark. */
+async function readCopy(module) {
+  const { privacyText, draftLines } = await import(pathToFileURL(resolve(module)).href);
+  return {
+    placeholders: privacyText().match(/\[[^\]\n]*\]?/g) ?? [],
+    drafts: typeof draftLines === "function" ? draftLines() : [],
+  };
 }
-const placeholders = privacyCopy ? await privacyPlaceholders(privacyCopy) : [];
+const copy = privacyCopy ? await readCopy(privacyCopy) : { placeholders: [], drafts: [] };
+const placeholders = copy.placeholders;
+const marks = copy.drafts.reduce((n, line) => n + line.split(COPY_MARKER).length - 1, 0);
 
 const problems = [
   ...pages
@@ -44,6 +52,16 @@ const problems = [
     ? [
         `${PRIVACY_PAGE} (privacy text in ${privacyCopy} still has ${placeholders.length} placeholder${placeholders.length === 1 ? "" : "s"}):`,
         ...placeholders.map((p) => `    ${p}`),
+      ]
+    : []),
+  ...(marks > 0
+    ? [
+        `${privacyCopy} (privacy and how-it-works text: ${marks} sentence${marks === 1 ? "" : "s"} still marked ${COPY_MARKER.slice(0, -1)}, wording not yet approved):`,
+        // Each line is shown from its first mark on, so the sentence to look at is the first thing read.
+        ...copy.drafts.map((line) => {
+          const from = line.slice(line.indexOf(COPY_MARKER));
+          return `    ${from.length > 110 ? `${from.slice(0, 110)}...` : from}`;
+        }),
       ]
     : []),
   ...(readme && readFileSync(readme, "utf8").includes(README_MARKER)
@@ -56,4 +74,4 @@ if (problems.length > 0) {
   for (const problem of problems) console.error(`  ${problem}`);
   process.exit(1);
 }
-console.log("Launch check passed: no placeholder legal page, no placeholder in the privacy text and no draft README.");
+console.log("Launch check passed: no placeholder legal page, no placeholder or DRAFT mark in the privacy text and how-it-works copy, and no draft README.");

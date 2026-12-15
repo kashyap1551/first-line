@@ -105,6 +105,16 @@ describe("npm run scan", () => {
     expect(out).not.toContain(FAKE_KEY);
   });
 
+  it("scan: a planted Anthropic key-shaped string is found (file name only, never the text)", () => {
+    // Built from pieces, like the one above.
+    const fake = ["sk", "ant", "api03", "Ab3_-".repeat(6)].join("-");
+    commit({ "lib/claude.ts": `export const k = "${fake}";\n` });
+    const r = scan();
+    expect(r.code).toBe(1);
+    expect(r.out).toContain("key-shaped text: 1 found in: lib/claude.ts");
+    expect(r.out).not.toContain(fake);
+  });
+
   it("scan: a planted .env file is found", () => {
     commit({ ".env": "SOMETHING=1\n" });
     const { code, out } = scan();

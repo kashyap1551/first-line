@@ -3,8 +3,9 @@
 // .env.local (node_modules/next/dist/docs/01-app/02-guides/environment-variables.md,
 // "Environment Variable Load Order": process.env first), so a real key or code in
 // .env.local is never used by the E2E suite.
-// With the fake key, any AI call that slips through is refused by Groq (401):
-// the site shows "busy" and no tokens are used.
+// With the fake keys, any AI call that slips through is refused (401): the site
+// shows "busy" and no tokens are used. The provider is pinned too, so a setting
+// in .env.local never reaches these tests (Step 93).
 
 export const PORT = 3917;
 /**
@@ -21,5 +22,7 @@ export const E2E_ACCESS_CODE = "e2e-invented-gate-code-not-real-7319";
 export const E2E_SERVER_ENV = {
   DEMO_ACCESS_CODE: E2E_ACCESS_CODE,
   GROQ_API_KEY: "fake-e2e-key-not-real",
+  AI_PROVIDER: "groq",
+  ANTHROPIC_API_KEY: "fake-e2e-key-not-real",
   AI_ENABLED: "true",
 } as const;

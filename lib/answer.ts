@@ -10,7 +10,13 @@ import { search } from "./search";
 import { smallTalk } from "./smalltalk";
 import { urgency } from "./urgent";
 
-export type AiRequest = { system: string; user: string; signal: AbortSignal };
+export type AiRequest = {
+  system: string;
+  user: string;
+  signal: AbortSignal;
+  /** true on the second try of a question (Step 94), so a spend guard counts the question once. */
+  retry?: true;
+};
 /** Sends one request to the AI and returns its raw reply text. */
 export type CallAi = (request: AiRequest) => Promise<string>;
 
@@ -158,6 +164,7 @@ async function callWithTimeout(
   callAi: CallAi,
   system: string,
   user: string,
+  retry: boolean,
 ): Promise<string | typeof TIMED_OUT> {
   const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -169,7 +176,7 @@ async function callWithTimeout(
   });
   try {
     return await Promise.race([
-      callAi({ system, user, signal: controller.signal }),
+      callAi({ system, user, signal: controller.signal, ...(retry ? { retry: true as const } : {}) }),
       timeout,
     ]);
   } finally {
@@ -246,11 +253,11 @@ export async function answerQuestion(
   const user = buildUserMessage(question, given, history);
 
   /** One AI call and every check on its reply. */
-  async function attempt(system: string): Promise<{ result: AnswerResult; failure?: CheckFailure; refused?: true }> {
+  async function attempt(system: string, retry = false): Promise<{ result: AnswerResult; failure?: CheckFailure; refused?: true }> {
     // e) The call.
     let text: string | typeof TIMED_OUT;
     try {
-      text = await callWithTimeout(deps.callAi, system, user);
+      text = await callWithTimeout(deps.callAi, system, user, retry);
     } catch (error) {
       const facts = failureFacts(error);
       logFailure(facts);
@@ -342,7 +349,7 @@ export async function answerQuestion(
     } catch {
       // Eval only: its pause must never change the answer step.
     }
-    last = await attempt(retry === "quote" ? `${PROMPT}\n\n${QUOTE_RETRY_LINE}` : PROMPT);
+    last = await attempt(retry === "quote" ? `${PROMPT}\n\n${QUOTE_RETRY_LINE}` : PROMPT, true);
   }
   if (last.failure) tellHook(deps.onCheckFailed, last.failure);
   return last.result;

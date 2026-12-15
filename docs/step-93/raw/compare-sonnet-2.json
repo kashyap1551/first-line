@@ -1,0 +1,41 @@
+{
+  "batchId": "msgbatch_017FzHrGS7QhQUY78Cc35DWh",
+  "outcomes": [
+    {
+      "id": "ans-C09",
+      "message": {
+        "model": "claude-sonnet-5-5",
+        "id": "msg_011Ci2ePSkkzCGB9KxTVPTrE",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"status\":\"answered\",\"language\":\"en\",\"answer\":\"No, only drafts can be deleted, so a sent invoice can't be deleted. You can cancel a sent invoice by clicking \\\"Void\\\", and it stays in your records marked VOID.\",\"cited_ids\":[\"A09\"],\"quotes\":[{\"article_id\":\"A09\",\"quote\":\"To cancel a sent invoice, click \\\"Void\\\". It stays in your records, marked VOID.\"}],\"handover_summary\":\"\",\"topic\":\"none\",\"unanswered\":\"\"}"
+          }
+        ],
+        "container": null,
+        "stop_reason": "end_turn",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 2693,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 166,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "batch",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      }
+    }
+  ]
+}

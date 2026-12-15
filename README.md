@@ -18,6 +18,21 @@ Tallyfox and every question are invented.
 - The customer decides: only a click on Yes counts as resolved, and only that is billed.
 - The team inbox lists every handover with its reason, and the billing page shows the same month billed two ways: confirmed only, and with silent chats counted too.
 
+## What is new in this version
+
+*Draft words, waiting for Chinmay's approval.*
+
+- **An Insights page for the support team.** It counts the demo's questions from asked to confirmed, shows which topics come up most, and why chats went to a person, week by week. The days and the Yes/No clicks are invented for the demo.
+- **Gaps in the help articles.** Code groups the questions the AI could not answer. An AI model drafts an article for five of them, with the source sentence beside every fact. Each draft is marked "needs approval", and nothing is published by itself.
+- **AI reads, code counts.** A small model (Claude Haiku 5.5) picks one topic per question and copies the words that made it pick; plain code checks and counts them.
+- **Claude as a second AI provider,** switched off by default.
+
+![The home page: a recorded answer with its quote from a help article, confirmed with Yes](docs/pictures/showcase/desktop-hero.png)
+
+![The new Insights page: the path from asked to confirmed, and the top topics](docs/pictures/showcase/desktop-new.png)
+
+<img src="docs/pictures/showcase/phone.png" width="300" alt="On a phone: a customer asks how to bill a client every month and gets an answer with its quote, and Yes and No buttons">
+
 ## What I'm proud of
 
 - **The AI has to show its proof.** Code checks every quote against its article, word for word. In the two counted runs of version 3 (9 and 10 Dec 2026) 11 quotes failed the check and got one more try; 7 of those questions were then answered with a good quote, and 4 went to a person instead of showing the customer a bad quote.
@@ -97,6 +112,8 @@ Latest measured run: counted run 2, version 3 (10 Dec 2026). Counted run 1, vers
 | Version 3: Outside review's questions | wrong answers: 0; dropped: 0; expected handovers handed over: 8 of 8; as expected: 18 of 19 | wrong answers: 0; dropped: 0; expected handovers handed over: 8 of 8; as expected: 19 of 19 | 0 wrong answers; 0 dropped; every expected handover handed over; at least 16 of 19 as expected. | PASS |
 
 Counted run 1, version 3: 125 test questions, 98 AI calls, status COMPLETE. Counted run 2, version 3: 125 test questions, 98 AI calls, status COMPLETE.
+
+This table measures the earlier AI model (Groq's openai/gpt-oss-120b) in version 3's two counted runs; answers now come from Claude Sonnet 5.5, tested separately on the same 125 questions (results: [docs/runs/step-93-phase-b.md](docs/runs/step-93-phase-b.md)).
 
 The table above is generated from the published report ([docs/evals/2026-12-10-v3-counted-2.md](docs/evals/2026-12-10-v3-counted-2.md)), with counted run 1 ([docs/evals/2026-12-09-v3-counted-1.md](docs/evals/2026-12-09-v3-counted-1.md)) beside it; a test fails if this README drifts from them. Counted run 2 is the published run by the same rule as for version 2: the weaker of the counted runs by answer cases, and the later one if they tie; both answered 26 of 27. All reports are in [docs/evals/](docs/evals/), including versions 1 and 2. The held-out questions and their results are kept outside the repo, so they stay unseen and can't be checked from here.
 

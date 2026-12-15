@@ -18,8 +18,15 @@ export const FOOTER = {
   ],
 } as const;
 
+/** The report of the counted Claude Sonnet 5.5 test (Step 93, Phase B), as a file in the repo and on GitHub. */
+export const PHASE_B_REPORT_PATH = "docs/runs/step-93-phase-b.md";
+export const PHASE_B_REPORT_URL = "https://github.com/kashyap1551/first-line/blob/main/docs/runs/step-93-phase-b.md";
+
+/** A paragraph may end in one link: `text`, then the link's label, then `after`. */
+export type CopyLink = { label: string; href: string; after: string };
+
 export type CopyBlock =
-  | { kind: "p"; text: string }
+  | { kind: "p"; text: string; link?: CopyLink }
   | { kind: "steps"; items: string[] }
   | { kind: "bullets"; items: string[] }
   /** Where the generated "How it's measured" block goes. */
@@ -74,6 +81,11 @@ export const HOW_IT_WORKS: { title: string; sections: CopySection[]; credit: str
         { kind: "measured" },
         {
           kind: "p",
+          text: "This table measures the earlier AI model (Groq's openai/gpt-oss-120b) in version 3's two counted runs; answers now come from Claude Sonnet 5.5, tested separately on the same 125 questions (results: ",
+          link: { label: PHASE_B_REPORT_PATH, href: PHASE_B_REPORT_URL, after: ")." },
+        },
+        {
+          kind: "p",
           text: "The steps above are version 3's, and the table shows its two counted runs, made on 9 and 10 Dec 2026 with the same code, settings and fingerprint of the AI's instructions. Counted run 2 is the published one, by the same rule as before: the weaker run counts, and when two tie, the later one. Both answered 26 of 27 answer cases, and both passed all 7 bars from versions 1 and 2.",
         },
         {
@@ -121,7 +133,7 @@ export const HOW_IT_WORKS: { title: string; sections: CopySection[]; credit: str
           kind: "bullets",
           items: [
             "Don't type personal information. This is a demo.",
-            "Your question, together with the last 2 turns of the same chat (each cut to 300 characters), is sent to Groq (the AI provider) to write the answer. Zero Data Retention is switched on for this project. Groq may process requests outside the EU, and any data it keeps is stored in the US.",
+            "Your question, together with the last 2 turns of the same chat (each cut to 300 characters), is sent to Anthropic (the AI provider, with its model Claude Sonnet 5.5) to write the answer. Anthropic says it deletes this data within 30 days and doesn't use it to train its models by default; it may process requests outside the EU and stores data in the US. If Anthropic can't answer, the same request goes to Groq instead. Zero Data Retention is switched on for our Groq requests.",
             'Nothing is stored on our server. Your chat, the team inbox and the bill live only in your browser, until you click "Clear demo data".',
             "If an AI call fails, the server logs only the error type and status code, never your question.",
             "The site is hosted on Vercel, which may keep standard access logs.",
@@ -139,7 +151,7 @@ export function howItWorksText(measured: string[]): string {
   const sections = HOW_IT_WORKS.sections.map((section) => {
     const lines = [section.heading];
     for (const block of section.blocks) {
-      if (block.kind === "p") lines.push(block.text);
+      if (block.kind === "p") lines.push(block.link ? `${block.text}${block.link.label}${block.link.after}` : block.text);
       if (block.kind === "steps") block.items.forEach((item, i) => lines.push(`${i + 1}. ${item}`));
       if (block.kind === "bullets") block.items.forEach((item) => lines.push(`- ${item}`));
       if (block.kind === "measured") lines.push(...measured);
@@ -198,6 +210,11 @@ export const IMPRESSUM = {
  * The /privacy page (approved by Chinmay as a draft on 30 Nov, Step 38; the 5 placeholders filled
  * with his wording on 1 Dec, Step 40). Replaces docs/legal/privacy-draft.md. `npm run check:launch`
  * fails if any "[" comes back. No contact details (owner decision d).
+ *
+ * Step 94 (Claude Sonnet 5.5 answers, Groq is the backup): the sentences naming Anthropic were marked
+ * "DRAFT:" until Chinmay approved them as written on 15 Dec 2026, and the marks were removed. The mark
+ * mechanism stays: `npm run check:launch` fails while any "DRAFT:" is left in this text. Each fact
+ * rests on docs/legal/anthropic-facts-2026-12-15.md.
  */
 export const PRIVACY: { title: string; intro: string; sections: CopySection[] } = {
   title: "Privacy",
@@ -229,8 +246,9 @@ export const PRIVACY: { title: string; intro: string; sections: CopySection[] } 
           kind: "bullets",
           items: [
             "Our server on Vercel. Your question and the last 2 turns of the chat go to our server so the question can be answered. The server uses them for that one request only and doesn't keep them afterwards: they aren't saved in a database or a file.",
-            "Groq, for the AI answer. To write the answer, our server sends your question and the last 2 turns of the chat to Groq, together with up to 5 of the demo's help articles and fixed instructions. If the first reply is refused or its quote fails our check, the same request is sent once more. We don't send your IP address, your browser details or any ID. Zero Data Retention is switched on for our AI requests, so Groq doesn't keep your question or the answer. Groq still keeps usage records (how much the service was used), which never contain your question or the answer. Groq may process requests outside the EU, and any data it keeps is stored in the US.",
-            "Some questions skip the AI and go straight to the (invented) support team: for example, ones that mention a refund, hacking, GDPR or a lawyer, or that ask for a human. The same question in other words still goes to the AI. Greetings, thanks and messages of one or two words are also answered by our code, without the AI. A question that is empty or longer than 500 characters is turned away without the AI, and no question goes to Groq while the demo is paused.",
+            "Anthropic, for the AI answer. To write the answer, our server sends your question and the last 2 turns of the chat to Anthropic (its model Claude Sonnet 5.5), together with up to 5 of the demo's help articles and fixed instructions. If the first reply is refused or its quote fails our check, the same request is sent once more. We don't send your IP address, your browser details or any ID. Anthropic says it deletes this data from its systems within 30 days, and that content its safety systems flag as breaking its usage policy may be kept for up to 2 years. Anthropic says it doesn't use data sent through its API to train its models by default. We have not agreed Zero Data Retention with Anthropic. Anthropic may process requests in several regions (it names the US, Europe, Asia and Australia), and it stores data in the US.",
+            "Groq, only as a backup. If Anthropic can't answer in time, or our daily limit of questions for Anthropic is used up, our server sends the same request to Groq instead. Zero Data Retention is switched on for our Groq requests, so Groq doesn't keep your question or the answer. Groq still keeps usage records (how much the service was used), which never contain your question or the answer. Groq may process requests outside the EU, and any data it keeps is stored in the US.",
+            "Some questions skip the AI and go straight to the (invented) support team: for example, ones that mention a refund, hacking, GDPR or a lawyer, or that ask for a human. The same question in other words still goes to the AI. Greetings, thanks and messages of one or two words are also answered by our code, without the AI. A question that is empty or longer than 500 characters is turned away without the AI. While the demo is paused, no question goes to Anthropic or Groq.",
           ],
         },
       ],
@@ -279,7 +297,7 @@ export const PRIVACY: { title: string; intro: string; sections: CopySection[] } 
       blocks: [
         {
           kind: "p",
-          text: "Vercel, our host, logs each request: the time, the page address, the result, and browser details (which browser and operating system). On our plan, these logs are kept for 1 hour. Your question and the answer are not in them. Like any web host, Vercel uses your IP address to send you the pages. When the AI can't be reached, our server adds one line to the same logs with only the type of error and its status code, never your question or the answer.",
+          text: "Vercel, our host, logs each request: the time, the page address, the result, and browser details (which browser and operating system). On our plan, these logs are kept for 1 hour. Your question and the answer are not in them. Like any web host, Vercel uses your IP address to send you the pages. For each call to Anthropic, our server adds one line to the same logs with only numbers and names (the model, the number of tokens, the cost and the time), and when a call fails or the backup is used, the type of error and its status code; never your question or the answer.",
         },
       ],
     },
@@ -297,7 +315,7 @@ export const PRIVACY: { title: string; intro: string; sections: CopySection[] } 
       blocks: [
         {
           kind: "p",
-          text: "The server code that answers your question runs in Frankfurt, Germany. Vercel is a US company and may still handle data in the US; for this it relies on the EU-US Data Privacy Framework and the EU's standard contractual clauses. Groq may handle your question and the earlier turns of the chat outside the EU, including in the US; for this it relies on the EU's standard contractual clauses.",
+          text: "The server code that answers your question runs in Frankfurt, Germany. Vercel is a US company and may still handle data in the US; for this it relies on the EU-US Data Privacy Framework and the EU's standard contractual clauses. Anthropic may handle your question and the earlier turns of the chat outside the EU, including in the US and other regions; for this it relies on the EU's standard contractual clauses, which are part of its data processing terms. Groq may handle your question and the earlier turns of the chat outside the EU, including in the US; for this it relies on the EU's standard contractual clauses.",
         },
       ],
     },
@@ -324,4 +342,15 @@ export function privacyText(): string {
     }
   }
   return lines.join("\n");
+}
+
+/** The mark that keeps new wording from going live until Chinmay has approved it (Step 94). */
+export const DRAFT_MARK = "DRAFT:";
+
+/** Every line of the privacy text and of the how-it-works copy that still holds the DRAFT mark (used by `npm run check:launch`). */
+export function draftLines(): string[] {
+  const howItWorks = HOW_IT_WORKS.sections.flatMap((section) =>
+    section.blocks.flatMap((block) => (block.kind === "p" ? [block.link ? `${block.text}${block.link.label}${block.link.after}` : block.text] : block.kind === "bullets" || block.kind === "steps" ? block.items : [])),
+  );
+  return [...privacyText().split("\n"), ...howItWorks].filter((line) => line.includes(DRAFT_MARK));
 }

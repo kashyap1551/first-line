@@ -12,6 +12,7 @@ const HEADINGS: Record<string, string> = {
   "/demo": "Tallyfox Help Centre",
   "/team": "Support team inbox",
   "/team/billing": "Billing: this month",
+  "/insights": "Insights",
   "/how-it-works": "How FirstLine works",
   "/impressum": "Impressum",
   "/privacy": "Privacy",
@@ -68,6 +69,7 @@ test("a visitor clicks every link in the site navigation and the footer's Impres
   await clickTo(nav().getByRole("link", { name: "Customer view" }), "/demo");
   await clickTo(nav().getByRole("link", { name: "Team inbox" }), "/team");
   await clickTo(nav().getByRole("link", { name: "Billing" }), "/team/billing");
+  await clickTo(nav().getByRole("link", { name: "Insights" }), "/insights");
   await clickTo(nav().getByRole("link", { name: "How it works" }), "/how-it-works");
   await clickTo(footer().getByRole("link", { name: "Impressum", exact: true }), "/impressum");
   await clickTo(footer().getByRole("link", { name: "Privacy", exact: true }), "/privacy");

@@ -1,0 +1,72 @@
+{
+  "C01": {
+    "X": "current",
+    "Y": "claude-sonnet-5-5",
+    "Z": "claude-haiku-5-5"
+  },
+  "C08": {
+    "X": "claude-haiku-5-5",
+    "Y": "current",
+    "Z": "claude-sonnet-5-5"
+  },
+  "C09": {
+    "X": "claude-haiku-5-5",
+    "Y": "claude-sonnet-5-5",
+    "Z": "current"
+  },
+  "C13": {
+    "X": "current",
+    "Y": "claude-sonnet-5-5",
+    "Z": "claude-haiku-5-5"
+  },
+  "C28": {
+    "X": "claude-sonnet-5-5",
+    "Y": "current",
+    "Z": "claude-haiku-5-5"
+  },
+  "C35": {
+    "X": "claude-sonnet-5-5",
+    "Y": "claude-haiku-5-5",
+    "Z": "current"
+  },
+  "C37": {
+    "X": "current",
+    "Y": "claude-sonnet-5-5",
+    "Z": "claude-haiku-5-5"
+  },
+  "C48": {
+    "X": "current",
+    "Y": "claude-haiku-5-5",
+    "Z": "claude-sonnet-5-5"
+  },
+  "C59": {
+    "X": "claude-sonnet-5-5",
+    "Y": "claude-haiku-5-5",
+    "Z": "current"
+  },
+  "C72": {
+    "X": "current",
+    "Y": "claude-haiku-5-5",
+    "Z": "claude-sonnet-5-5"
+  },
+  "C89": {
+    "X": "claude-sonnet-5-5",
+    "Y": "claude-haiku-5-5",
+    "Z": "current"
+  },
+  "C100": {
+    "X": "claude-sonnet-5-5",
+    "Y": "current",
+    "Z": "claude-haiku-5-5"
+  },
+  "C103": {
+    "X": "current",
+    "Y": "claude-sonnet-5-5",
+    "Z": "claude-haiku-5-5"
+  },
+  "C104": {
+    "X": "claude-haiku-5-5",
+    "Y": "current",
+    "Z": "claude-sonnet-5-5"
+  }
+}

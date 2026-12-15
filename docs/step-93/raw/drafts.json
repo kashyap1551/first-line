@@ -1,0 +1,185 @@
+{
+  "batchId": "msgbatch_01MPgS6fM7QSGtWZmLH1KADD",
+  "outcomes": [
+    {
+      "id": "draft-gap-C85",
+      "message": {
+        "model": "claude-sonnet-5-5",
+        "id": "msg_011Ci2dUfz1g8s768za5U3jY",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"title\":\"Branding invoices with your company logo\",\"questions\":[\"How do I put my company's branding on invoices?\"],\"facts\":[{\"sentence\":\"You can upload a logo (PNG or JPG, up to 2 MB), which appears on every invoice.\",\"article_id\":\"A01\",\"quote\":\"You can upload a logo (PNG or JPG, up to 2 MB), which appears on every invoice.\"},{\"sentence\":\"Your business name, address and, if you have one, your tax ID are added in Settings → Business details.\",\"article_id\":\"A01\",\"quote\":\"Then open Settings → Business details and add your business name, address and, if you have one, your tax ID.\"}],\"to_fill_in\":[\"Where exactly in the app do you upload the logo (for example, is it in Settings → Business details)?\",\"Can invoice colours, fonts or layout be customised beyond the logo and business details?\"]}"
+          }
+        ],
+        "container": null,
+        "stop_reason": "end_turn",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 26,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 3952,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 283,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "batch",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      }
+    },
+    {
+      "id": "draft-gap-C38",
+      "message": {
+        "model": "claude-sonnet-5-5",
+        "id": "msg_011Ci2dUfzknkZgFHumg4XuL",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"title\":\"Identity verification for Tallyfox Pay\",\"questions\":[\"Why was my identity verification for payments rejected?\"],\"facts\":[{\"sentence\":\"To set up Tallyfox Pay, go to Settings → Payments; you will need to verify your identity before your first payout.\",\"article_id\":\"A12\",\"quote\":\"To set it up, go to Settings → Payments; you will need to verify your identity before your first payout.\"}],\"to_fill_in\":[\"Why can an identity verification for Tallyfox Pay be rejected?\",\"What should a customer do after their identity verification is rejected, for example which documents are accepted and how to retry?\"]}"
+          }
+        ],
+        "container": null,
+        "stop_reason": "end_turn",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 27,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 3952,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 207,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "batch",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      }
+    },
+    {
+      "id": "draft-gap-C125",
+      "message": {
+        "model": "claude-sonnet-5-5",
+        "id": "msg_011Ci2dF8vccLX6E1V3L52vB",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"title\":\"Non-profit discounts\",\"questions\":[\"Do you have a discount for non-profits?\"],\"facts\":[],\"to_fill_in\":[\"Does Tallyfox offer a discount for non-profit organisations?\"]}"
+          }
+        ],
+        "container": null,
+        "stop_reason": "end_turn",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 25,
+          "cache_creation_input_tokens": 3952,
+          "cache_read_input_tokens": 0,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 3952,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 75,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "batch",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      }
+    },
+    {
+      "id": "draft-gap-C87",
+      "message": {
+        "model": "claude-sonnet-5-5",
+        "id": "msg_011Ci2dUfz1wes7ET2mHZDxM",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"title\":\"Downloading subscription receipts\",\"questions\":[\"How do I get a copy of my subscription invoice?\"],\"facts\":[{\"sentence\":\"To download a receipt for a payment, go to Settings → Billing → Billing history and click \\\"Download PDF\\\" next to the payment.\",\"article_id\":\"A05\",\"quote\":\"Go to Settings → Billing → Billing history and click \\\"Download PDF\\\" next to any payment.\"}],\"to_fill_in\":[]}"
+          }
+        ],
+        "container": null,
+        "stop_reason": "end_turn",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 28,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 3952,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 152,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "batch",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      }
+    },
+    {
+      "id": "draft-gap-C49",
+      "message": {
+        "model": "claude-sonnet-5-5",
+        "id": "msg_011Ci2dUg1FZdun5YXFguJ1y",
+        "type": "message",
+        "role": "assistant",
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"title\":\"Billing clients twice a month\",\"questions\":[\"Can I charge twice a month?\"],\"facts\":[{\"sentence\":\"Recurring invoice schedules can bill weekly, monthly, quarterly or yearly.\",\"article_id\":\"A10\",\"quote\":\"Choose the client, the line items and how often to bill: weekly, monthly, quarterly or yearly.\"},{\"sentence\":\"Recurring invoices are available on Solo and Team.\",\"article_id\":\"A10\",\"quote\":\"Available on Solo and Team.\"},{\"sentence\":\"A schedule can be paused or ended at any time.\",\"article_id\":\"A10\",\"quote\":\"You can pause or end a schedule at any time.\"}],\"to_fill_in\":[\"Can a recurring schedule bill twice a month (for example on the 1st and the 15th), or is there a recommended way to do this?\"]}"
+          }
+        ],
+        "container": null,
+        "stop_reason": "end_turn",
+        "stop_sequence": null,
+        "stop_details": null,
+        "usage": {
+          "input_tokens": 22,
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 3952,
+          "cache_creation": {
+            "ephemeral_5m_input_tokens": 0,
+            "ephemeral_1h_input_tokens": 0
+          },
+          "output_tokens": 274,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "service_tier": "batch",
+          "inference_geo": "global",
+          "speed": "standard"
+        },
+        "diagnostics": null
+      }
+    }
+  ]
+}

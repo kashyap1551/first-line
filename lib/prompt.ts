@@ -38,7 +38,7 @@ export const QUOTE_RETRY_LINE =
 
 // Angle brackets in the data are swapped for look-alike codes, so no text can
 // close its own block or pretend to be another one.
-const asData = (text: string) =>
+export const asData = (text: string) =>
   text.replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 
 /** Any earlier turns, the question and the articles, each in its own clearly marked block. */

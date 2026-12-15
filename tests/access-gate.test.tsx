@@ -119,6 +119,9 @@ let consoleSpies: ReturnType<typeof vi.spyOn>[];
 beforeEach(() => {
   vi.stubEnv("AI_ENABLED", "true");
   vi.stubEnv("DEMO_ACCESS_CODE", CODE);
+  // These tests are about the answer step and its logging, with Groq replaced (Step 94: the
+  // provider is pinned, so Claude's missing-key path and its log lines are not part of them).
+  vi.stubEnv("AI_PROVIDER", "groq");
   vi.stubEnv("NODE_ENV", "test");
   fakeGroq.mockResolvedValue(FAKE_REPLY);
   consoleSpies = (["log", "info", "warn", "error", "debug"] as const).map((m) =>
