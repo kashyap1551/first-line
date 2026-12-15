@@ -1,0 +1,50 @@
+{
+  "viewport": "390 x 844",
+  "rows": [
+    {
+      "control": "Yes (Did this solve it?)",
+      "width": 49,
+      "height": 30
+    },
+    {
+      "control": "No (Did this solve it?)",
+      "width": 44,
+      "height": 30
+    },
+    {
+      "control": "Pass to the team",
+      "width": 132,
+      "height": 30
+    },
+    {
+      "control": "Did you mean: a title",
+      "width": 146,
+      "height": 30
+    },
+    {
+      "control": "Minimise",
+      "width": 66,
+      "height": 24
+    },
+    {
+      "control": "Clear demo data",
+      "width": 91,
+      "height": 16
+    },
+    {
+      "control": "Send",
+      "width": 66,
+      "height": 32
+    },
+    {
+      "control": "Menu link: Team inbox",
+      "width": 90,
+      "height": 26
+    },
+    {
+      "control": "Help article title",
+      "width": 356,
+      "height": 48
+    }
+  ]
+}
