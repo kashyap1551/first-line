@@ -89,7 +89,7 @@ test.describe("after entering the code", () => {
     await expect(card).toContainText("How do I bill a client every month automatically?");
     await expect(card.getByText("Yes", { exact: true })).toHaveAttribute("aria-current", "true");
     await expect(card).toContainText("Billed: 1 confirmed answer · Not billed: 0 unverified");
-    await expect(page.getByText("A real reply from a test run, 8 Dec 2026")).toBeVisible();
+    await expect(page.getByText("A real reply from a test run, 15 Dec 2026")).toBeVisible();
     await context.close();
   });
 

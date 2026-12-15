@@ -45,7 +45,7 @@ export function HeroCard() {
           </span>
         </p>
       </section>
-      <p className="mt-3 text-xs text-ink-2">A real reply from a test run, 8 Dec 2026</p>
+      <p className="mt-3 text-xs text-ink-2">A real reply from a test run, 15 Dec 2026</p>
     </div>
   );
 }
