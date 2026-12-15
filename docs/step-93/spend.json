@@ -1,6 +1,6 @@
 {
-  "spentUsd": 0.01568745,
-  "calls": 119,
+  "spentUsd": 0.08870285,
+  "calls": 142,
   "entries": [
     {
       "at": "2026-12-15T01:14:07.128Z",
@@ -28,6 +28,213 @@
       "inputTokens": 2541,
       "outputTokens": 190,
       "usd": 0.00017455000000000001
+    },
+    {
+      "at": "2026-12-15T01:22:11.354Z",
+      "stage": "speed",
+      "model": "claude-haiku-5-5",
+      "calls": 1,
+      "inputTokens": 2635,
+      "outputTokens": 252,
+      "usd": 0.0003895
+    },
+    {
+      "at": "2026-12-15T01:22:11.354Z",
+      "stage": "speed",
+      "model": "claude-haiku-5-5",
+      "calls": 1,
+      "inputTokens": 2689,
+      "outputTokens": 188,
+      "usd": 0.00036290000000000004
+    },
+    {
+      "at": "2026-12-15T01:22:12.810Z",
+      "stage": "speed",
+      "model": "claude-haiku-5-5",
+      "calls": 1,
+      "inputTokens": 2706,
+      "outputTokens": 154,
+      "usd": 0.00034760000000000005
+    },
+    {
+      "at": "2026-12-15T01:22:14.663Z",
+      "stage": "speed",
+      "model": "claude-haiku-5-5",
+      "calls": 1,
+      "inputTokens": 2702,
+      "outputTokens": 149,
+      "usd": 0.0003447
+    },
+    {
+      "at": "2026-12-15T01:22:16.123Z",
+      "stage": "speed",
+      "model": "claude-haiku-5-5",
+      "calls": 1,
+      "inputTokens": 2131,
+      "outputTokens": 111,
+      "usd": 0.0002686
+    },
+    {
+      "at": "2026-12-15T01:22:17.907Z",
+      "stage": "speed",
+      "model": "claude-haiku-5-5",
+      "calls": 1,
+      "inputTokens": 2708,
+      "outputTokens": 150,
+      "usd": 0.0003458
+    },
+    {
+      "at": "2026-12-15T01:22:19.831Z",
+      "stage": "speed",
+      "model": "claude-haiku-5-5",
+      "calls": 1,
+      "inputTokens": 2640,
+      "outputTokens": 178,
+      "usd": 0.000353
+    },
+    {
+      "at": "2026-12-15T01:22:21.547Z",
+      "stage": "speed",
+      "model": "claude-haiku-5-5",
+      "calls": 1,
+      "inputTokens": 2643,
+      "outputTokens": 167,
+      "usd": 0.0003478
+    },
+    {
+      "at": "2026-12-15T01:22:24.002Z",
+      "stage": "speed",
+      "model": "claude-haiku-5-5",
+      "calls": 1,
+      "inputTokens": 2643,
+      "outputTokens": 241,
+      "usd": 0.00038480000000000003
+    },
+    {
+      "at": "2026-12-15T01:22:27.570Z",
+      "stage": "speed",
+      "model": "claude-haiku-5-5",
+      "calls": 1,
+      "inputTokens": 2639,
+      "outputTokens": 188,
+      "usd": 0.0003579
+    },
+    {
+      "at": "2026-12-15T01:22:27.570Z",
+      "stage": "speed",
+      "model": "claude-haiku-5-5",
+      "calls": 1,
+      "inputTokens": 2693,
+      "outputTokens": 171,
+      "usd": 0.0003548
+    },
+    {
+      "at": "2026-12-15T01:22:31.259Z",
+      "stage": "speed",
+      "model": "claude-haiku-5-5",
+      "calls": 1,
+      "inputTokens": 2638,
+      "outputTokens": 259,
+      "usd": 0.0003933
+    },
+    {
+      "at": "2026-12-15T01:22:31.259Z",
+      "stage": "speed",
+      "model": "claude-haiku-5-5",
+      "calls": 1,
+      "inputTokens": 2692,
+      "outputTokens": 191,
+      "usd": 0.0003647
+    },
+    {
+      "at": "2026-12-15T01:22:34.971Z",
+      "stage": "speed",
+      "model": "claude-sonnet-5-5",
+      "calls": 1,
+      "inputTokens": 2635,
+      "outputTokens": 188,
+      "usd": 0.00715
+    },
+    {
+      "at": "2026-12-15T01:22:37.585Z",
+      "stage": "speed",
+      "model": "claude-sonnet-5-5",
+      "calls": 1,
+      "inputTokens": 2706,
+      "outputTokens": 161,
+      "usd": 0.007022
+    },
+    {
+      "at": "2026-12-15T01:22:39.422Z",
+      "stage": "speed",
+      "model": "claude-sonnet-5-5",
+      "calls": 1,
+      "inputTokens": 2702,
+      "outputTokens": 198,
+      "usd": 0.007384
+    },
+    {
+      "at": "2026-12-15T01:22:40.762Z",
+      "stage": "speed",
+      "model": "claude-sonnet-5-5",
+      "calls": 1,
+      "inputTokens": 2131,
+      "outputTokens": 111,
+      "usd": 0.005372
+    },
+    {
+      "at": "2026-12-15T01:22:42.477Z",
+      "stage": "speed",
+      "model": "claude-sonnet-5-5",
+      "calls": 1,
+      "inputTokens": 2708,
+      "outputTokens": 145,
+      "usd": 0.006866
+    },
+    {
+      "at": "2026-12-15T01:22:44.176Z",
+      "stage": "speed",
+      "model": "claude-sonnet-5-5",
+      "calls": 1,
+      "inputTokens": 2640,
+      "outputTokens": 171,
+      "usd": 0.00699
+    },
+    {
+      "at": "2026-12-15T01:22:46.041Z",
+      "stage": "speed",
+      "model": "claude-sonnet-5-5",
+      "calls": 1,
+      "inputTokens": 2643,
+      "outputTokens": 159,
+      "usd": 0.006876
+    },
+    {
+      "at": "2026-12-15T01:22:48.024Z",
+      "stage": "speed",
+      "model": "claude-sonnet-5-5",
+      "calls": 1,
+      "inputTokens": 2643,
+      "outputTokens": 142,
+      "usd": 0.006706
+    },
+    {
+      "at": "2026-12-15T01:22:49.913Z",
+      "stage": "speed",
+      "model": "claude-sonnet-5-5",
+      "calls": 1,
+      "inputTokens": 2639,
+      "outputTokens": 166,
+      "usd": 0.006938
+    },
+    {
+      "at": "2026-12-15T01:22:52.362Z",
+      "stage": "speed",
+      "model": "claude-sonnet-5-5",
+      "calls": 1,
+      "inputTokens": 2638,
+      "outputTokens": 182,
+      "usd": 0.007096
     }
   ],
   "pending": {}
