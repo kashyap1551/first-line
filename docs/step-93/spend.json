@@ -1,6 +1,6 @@
 {
-  "spentUsd": 0.08870285,
-  "calls": 142,
+  "spentUsd": 0.41450020000000004,
+  "calls": 346,
   "entries": [
     {
       "at": "2026-12-15T01:14:07.128Z",
@@ -235,6 +235,42 @@
       "inputTokens": 2638,
       "outputTokens": 182,
       "usd": 0.007096
+    },
+    {
+      "at": "2026-12-15T01:26:44.419Z",
+      "stage": "compare-haiku-1",
+      "model": "claude-haiku-5-5",
+      "calls": 92,
+      "inputTokens": 236451,
+      "outputTokens": 14781,
+      "usd": 0.015517800000000005
+    },
+    {
+      "at": "2026-12-15T01:28:17.883Z",
+      "stage": "compare-haiku-2",
+      "model": "claude-haiku-5-5",
+      "calls": 19,
+      "inputTokens": 50341,
+      "outputTokens": 6414,
+      "usd": 0.00412055
+    },
+    {
+      "at": "2026-12-15T01:29:23.308Z",
+      "stage": "compare-sonnet-1",
+      "model": "claude-sonnet-5-5",
+      "calls": 92,
+      "inputTokens": 236451,
+      "outputTokens": 13237,
+      "usd": 0.302636
+    },
+    {
+      "at": "2026-12-15T01:30:26.077Z",
+      "stage": "compare-sonnet-2",
+      "model": "claude-sonnet-5-5",
+      "calls": 1,
+      "inputTokens": 2693,
+      "outputTokens": 166,
+      "usd": 0.003523
     }
   ],
   "pending": {}
