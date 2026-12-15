@@ -44,8 +44,8 @@ const SPEED_CASES = 10;
 
 export type BatchItem = { id: string; step: AiStep; params: ReturnType<typeof buildRequest> };
 export type ReplyMessage = { stop_reason: string | null; content: { type: string; text?: string }[]; usage: TokenUsage };
-/** message is null when the request errored, expired or was cancelled (not billed). */
-export type BatchOutcome = { id: string; message: ReplyMessage | null };
+/** message is null when the request errored, expired or was cancelled (not billed); error says which. */
+export type BatchOutcome = { id: string; message: ReplyMessage | null; error?: string };
 
 export type BatchApi = {
   create(items: BatchItem[]): Promise<string>;
@@ -106,11 +106,12 @@ function checkMoney(ledger: Ledger, worstUsd: number, calls: number) {
 function count(deps: RunnerDeps, stage: string, items: BatchItem[], outcomes: BatchOutcome[]) {
   const ledger = loadLedger(deps);
   const byModel = new Map<AnthropicModel, Ledger["entries"][number]>();
-  for (const { id, message } of outcomes) {
+  for (const { id, message, error } of outcomes) {
     const item = items.find((i) => i.id === id);
     if (!item) continue;
     const { model } = item.params;
-    logCall(item.step, model, message?.usage ?? null, { batch: true, ...(message ? {} : { failed: "no result" }) });
+    // The kind only: the reason in full stays in the saved replies.
+    logCall(item.step, model, message?.usage ?? null, { batch: true, ...(message ? {} : { failed: error?.split(":")[0] ?? "no_result" }) });
     if (!message) continue;
     const usage = message.usage;
     const entry = byModel.get(model) ?? { at: deps.now().toISOString(), stage, model, calls: 0, inputTokens: 0, outputTokens: 0, usd: 0 };
@@ -574,8 +575,12 @@ export function anthropicBatchApi(apiKey: string): BatchApi {
     ended: async (id) => (await withRetries(() => batches.retrieve(id))).processing_status === "ended",
     results: async (id) => {
       const outcomes: BatchOutcome[] = [];
-      for await (const entry of await withRetries(() => batches.results(id))) {
-        outcomes.push({ id: entry.custom_id, message: entry.result.type === "succeeded" ? entry.result.message : null });
+      for await (const { custom_id, result } of await withRetries(() => batches.results(id))) {
+        if (result.type === "succeeded") outcomes.push({ id: custom_id, message: result.message });
+        else {
+          const why = result.type === "errored" ? `${result.error.error.type}: ${result.error.error.message.slice(0, 300)}` : result.type;
+          outcomes.push({ id: custom_id, message: null, error: why });
+        }
       }
       return outcomes;
     },

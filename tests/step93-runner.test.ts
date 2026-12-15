@@ -370,5 +370,7 @@ describe("the real batch service calls (against a fake)", () => {
     expect(await service.ended("msgbatch_1")).toBe(true);
     const results = await service.results("msgbatch_1");
     expect(results.map((r) => [r.id, r.message === null])).toEqual([["a", false], ["b", true]]);
+    // Why a request has no result is kept, so a failed run can be understood.
+    expect(results.map((r) => r.error)).toEqual([undefined, "api_error: x"]);
   });
 });
