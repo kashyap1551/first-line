@@ -15,7 +15,13 @@ function Measured() {
   return (
     <>
       <p>{block.latest}</p>
-      <div className="overflow-x-auto">
+      {/* Focusable and named, so a keyboard can scroll the table on a narrow screen. */}
+      <div
+        className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        tabIndex={0}
+        role="group"
+        aria-label="Table of test results"
+      >
         <table className="w-full min-w-[40rem] border-collapse text-left align-top text-sm">
           <thead>
             <tr className="border-b border-line">
