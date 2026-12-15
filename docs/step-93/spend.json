@@ -1,6 +1,6 @@
 {
-  "spentUsd": 0.0046995,
-  "calls": 115,
+  "spentUsd": 0.01568745,
+  "calls": 119,
   "entries": [
     {
       "at": "2026-12-15T01:14:07.128Z",
@@ -10,12 +10,25 @@
       "inputTokens": 79280,
       "outputTokens": 2942,
       "usd": 0.0046995
+    },
+    {
+      "at": "2026-12-15T01:18:59.851Z",
+      "stage": "drafts",
+      "model": "claude-sonnet-5-5",
+      "calls": 5,
+      "inputTokens": 19888,
+      "outputTokens": 991,
+      "usd": 0.010813399999999999
+    },
+    {
+      "at": "2026-12-15T01:20:32.587Z",
+      "stage": "grades",
+      "model": "claude-haiku-5-5",
+      "calls": 4,
+      "inputTokens": 2541,
+      "outputTokens": 190,
+      "usd": 0.00017455000000000001
     }
   ],
-  "pending": {
-    "drafts": {
-      "batchId": "msgbatch_01MPgS6fM7QSGtWZmLH1KADD",
-      "worstUsd": 0.1764375
-    }
-  }
+  "pending": {}
 }

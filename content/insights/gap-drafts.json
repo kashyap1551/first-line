@@ -1,1 +1,147 @@
-{ "model": null, "promptVersion": null, "madeAt": null, "drafts": [] }
+{
+  "model": "claude-sonnet-5-5",
+  "promptVersion": "gap-v1",
+  "madeAt": "2026-12-15T01:20:32.590Z",
+  "drafts": [
+    {
+      "gapId": "gap-C125",
+      "title": "Non-profit discounts",
+      "questions": [
+        "Do you have a discount for non-profits?"
+      ],
+      "facts": [],
+      "to_fill_in": [
+        "Does Tallyfox offer a discount for non-profit organisations?"
+      ],
+      "removed": {
+        "facts": 0,
+        "questions": 0,
+        "open": 0
+      },
+      "grade": {
+        "flagged": [],
+        "unchecked": []
+      }
+    },
+    {
+      "gapId": "gap-C49",
+      "title": "Billing clients twice a month",
+      "questions": [
+        "Can I charge twice a month?"
+      ],
+      "facts": [
+        {
+          "sentence": "Recurring invoice schedules can bill weekly, monthly, quarterly or yearly.",
+          "article_id": "A10",
+          "quote": "Choose the client, the line items and how often to bill: weekly, monthly, quarterly or yearly."
+        },
+        {
+          "sentence": "Recurring invoices are available on Solo and Team.",
+          "article_id": "A10",
+          "quote": "Available on Solo and Team."
+        },
+        {
+          "sentence": "A schedule can be paused or ended at any time.",
+          "article_id": "A10",
+          "quote": "You can pause or end a schedule at any time."
+        }
+      ],
+      "to_fill_in": [
+        "Can a recurring schedule bill twice a month (for example on the 1st and the 15th), or is there a recommended way to do this?"
+      ],
+      "removed": {
+        "facts": 0,
+        "questions": 0,
+        "open": 0
+      },
+      "grade": {
+        "flagged": [],
+        "unchecked": []
+      }
+    },
+    {
+      "gapId": "gap-C38",
+      "title": "Identity verification for Tallyfox Pay",
+      "questions": [
+        "Why was my identity verification for payments rejected?"
+      ],
+      "facts": [
+        {
+          "sentence": "To set up Tallyfox Pay, go to Settings → Payments; you will need to verify your identity before your first payout.",
+          "article_id": "A12",
+          "quote": "To set it up, go to Settings → Payments; you will need to verify your identity before your first payout."
+        }
+      ],
+      "to_fill_in": [
+        "Why can an identity verification for Tallyfox Pay be rejected?",
+        "What should a customer do after their identity verification is rejected, for example which documents are accepted and how to retry?"
+      ],
+      "removed": {
+        "facts": 0,
+        "questions": 0,
+        "open": 0
+      },
+      "grade": {
+        "flagged": [],
+        "unchecked": []
+      }
+    },
+    {
+      "gapId": "gap-C85",
+      "title": "Branding invoices with your company logo",
+      "questions": [
+        "How do I put my company's branding on invoices?"
+      ],
+      "facts": [
+        {
+          "sentence": "You can upload a logo (PNG or JPG, up to 2 MB), which appears on every invoice.",
+          "article_id": "A01",
+          "quote": "You can upload a logo (PNG or JPG, up to 2 MB), which appears on every invoice."
+        },
+        {
+          "sentence": "Your business name, address and, if you have one, your tax ID are added in Settings → Business details.",
+          "article_id": "A01",
+          "quote": "Then open Settings → Business details and add your business name, address and, if you have one, your tax ID."
+        }
+      ],
+      "to_fill_in": [
+        "Where exactly in the app do you upload the logo (for example, is it in Settings → Business details)?",
+        "Can invoice colours, fonts or layout be customised beyond the logo and business details?"
+      ],
+      "removed": {
+        "facts": 0,
+        "questions": 0,
+        "open": 0
+      },
+      "grade": {
+        "flagged": [],
+        "unchecked": []
+      }
+    },
+    {
+      "gapId": "gap-C87",
+      "title": "Downloading subscription receipts",
+      "questions": [
+        "How do I get a copy of my subscription invoice?"
+      ],
+      "facts": [
+        {
+          "sentence": "To download a receipt for a payment, go to Settings → Billing → Billing history and click \"Download PDF\" next to the payment.",
+          "article_id": "A05",
+          "quote": "Go to Settings → Billing → Billing history and click \"Download PDF\" next to any payment."
+        }
+      ],
+      "to_fill_in": [],
+      "removed": {
+        "facts": 0,
+        "questions": 0,
+        "open": 0
+      },
+      "grade": {
+        "flagged": [],
+        "unchecked": []
+      }
+    }
+  ],
+  "noDraft": []
+}
