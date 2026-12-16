@@ -34,17 +34,12 @@
 // visitor types); only error codes.
 
 import { execFileSync, spawn } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { request as httpRequest } from "node:http";
 import { createServer } from "node:https";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-
-const [publicPort, internalPort] = process.argv.slice(2).map(Number);
-if (!Number.isInteger(publicPort) || !Number.isInteger(internalPort)) {
-  console.error("usage: node e2e/https-server.mjs <https port> <internal http port>");
-  process.exit(1);
-}
+import { fileURLToPath } from "node:url";
 
 /** A self-signed certificate for localhost, valid 1 day, kept only in memory. */
 function throwawayCertificate() {
@@ -68,46 +63,81 @@ function throwawayCertificate() {
   }
 }
 
-// The next command itself (not through npx), so stopping it stops the server.
-const nextBin = join(process.cwd(), "node_modules", "next", "dist", "bin", "next");
-const next = spawn(process.execPath, [nextBin, "start", "-p", String(internalPort), "-H", "localhost"], {
-  stdio: ["ignore", "ignore", "inherit"],
-});
-next.on("exit", (code) => {
-  console.error(`E2E: next start stopped (code ${code})`);
-  process.exit(code ?? 1);
-});
-
-const server = createServer(throwawayCertificate(), (req, res) => {
-  const upstream = httpRequest(
-    {
-      host: "localhost",
-      port: internalPort,
-      method: req.method,
-      path: req.url,
-      headers: req.headers,
-    },
-    (upstreamRes) => {
-      // rawHeaders keeps every header as sent, repeated ones (set-cookie) included.
-      res.writeHead(upstreamRes.statusCode ?? 502, upstreamRes.statusMessage, upstreamRes.rawHeaders);
-      upstreamRes.pipe(res);
-    },
-  );
-  upstream.on("error", (error) => {
-    // The site isn't up yet (Playwright polls until it is) or the connection broke.
-    if (!res.headersSent) res.writeHead(502).end();
-    else res.destroy();
-    if (error.code !== "ECONNREFUSED") console.error(`E2E proxy error: ${error.code ?? "unknown"}`);
+/**
+ * The front door: a server that passes every request through to the site on internalPort.
+ * The unit test (e2e/front-door.test.ts) builds it over plain http.
+ *
+ * @param {(options: any, handler: import("node:http").RequestListener) => import("node:http").Server} makeServer
+ * @param {object} options the server's options: the certificate, for https
+ * @param {number} internalPort where the site listens
+ * @returns {import("node:http").Server}
+ */
+export function frontDoor(makeServer, options, internalPort) {
+  const server = makeServer(options, (req, res) => {
+    const upstream = httpRequest(
+      {
+        host: "localhost",
+        port: internalPort,
+        method: req.method,
+        path: req.url,
+        headers: req.headers,
+        // A new connection to the site for every request (Step 104). Node's shared agent
+        // reuses connections, next start closes them after 5 idle seconds, and a request
+        // that reused one at that moment was lost (ECONNRESET). On this computer a new
+        // connection costs nothing.
+        agent: false,
+      },
+      (upstreamRes) => {
+        // rawHeaders keeps every header as sent, repeated ones (set-cookie) included.
+        res.writeHead(upstreamRes.statusCode ?? 502, upstreamRes.statusMessage, upstreamRes.rawHeaders);
+        upstreamRes.pipe(res);
+      },
+    );
+    upstream.on("error", (error) => {
+      // The site isn't up yet (Playwright polls until it is) or the connection broke.
+      if (!res.headersSent) res.writeHead(502).end();
+      else res.destroy();
+      const code = /** @type {NodeJS.ErrnoException} */ (error).code;
+      if (code !== "ECONNREFUSED") console.error(`E2E proxy error: ${code ?? "unknown"}`);
+    });
+    req.pipe(upstream);
   });
-  req.pipe(upstream);
-});
-server.on("clientError", (_error, socket) => socket.destroy());
-server.listen(publicPort);
+  // Keep a browser's idle connection open for longer than any test runs (Step 104). Node's
+  // default closed it after 6 seconds, and a request sent at that moment failed in WebKit
+  // with "The network connection was lost".
+  server.keepAliveTimeout = 10 * 60_000;
+  server.on("clientError", (_error, socket) => socket.destroy());
+  return server;
+}
 
-const stop = () => {
-  server.close();
-  next.kill("SIGTERM");
-  process.exit(0);
-};
-process.on("SIGTERM", stop);
-process.on("SIGINT", stop);
+function main() {
+  const [publicPort, internalPort] = process.argv.slice(2).map(Number);
+  if (!Number.isInteger(publicPort) || !Number.isInteger(internalPort)) {
+    console.error("usage: node e2e/https-server.mjs <https port> <internal http port>");
+    process.exit(1);
+  }
+
+  // The next command itself (not through npx), so stopping it stops the server.
+  const nextBin = join(process.cwd(), "node_modules", "next", "dist", "bin", "next");
+  const next = spawn(process.execPath, [nextBin, "start", "-p", String(internalPort), "-H", "localhost"], {
+    stdio: ["ignore", "ignore", "inherit"],
+  });
+  next.on("exit", (code) => {
+    console.error(`E2E: next start stopped (code ${code})`);
+    process.exit(code ?? 1);
+  });
+
+  const server = frontDoor(createServer, throwawayCertificate(), internalPort);
+  server.listen(publicPort);
+
+  const stop = () => {
+    server.close();
+    next.kill("SIGTERM");
+    process.exit(0);
+  };
+  process.on("SIGTERM", stop);
+  process.on("SIGINT", stop);
+}
+
+// Only when run as a program. The unit test imports this file and starts nothing.
+if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) main();

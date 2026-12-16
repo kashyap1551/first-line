@@ -2,15 +2,14 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { A04_REPLY, A06_REPLY, askAndWait, chatLog, enterCode, interceptAnswer, settled, SITE_PAGES } from "./helpers";
+import { OPEN_PAGES, SIZES } from "./pages";
 
 // Every page and the screens filled with data, in light and dark, on a computer and on a
 // phone. Fails on any "moderate", "serious" or "critical" axe finding and lists each one as
 // where · rule · element. Answers from the AI are intercepted; no AI is called.
+// One test a page, each with its own 30 seconds: with all the pages in one test, that test
+// ran out of time whenever the computer was busy (Step 104).
 
-const SIZES = [
-  { device: "computer", viewport: { width: 1280, height: 800 } },
-  { device: "phone", viewport: { width: 390, height: 844 } },
-];
 const SCHEMES = ["light", "dark"] as const;
 const FAILS = ["moderate", "serious", "critical"];
 
@@ -34,33 +33,36 @@ for (const { device, viewport } of SIZES) {
       // Reduced motion, so a scan never catches something half faded in.
       test.use({ viewport, colorScheme, contextOptions: { reducedMotion: "reduce" } });
 
-      test("the pages a visitor without the code can reach", async ({ page }) => {
-        const found: string[] = [];
+      test("the gate, without the code", async ({ page }) => {
         await page.goto("/");
         await expect(page.getByRole("heading", { name: "FirstLine: private demo" })).toBeVisible();
-        found.push(...(await findings(page, "gate")));
+        expect(await findings(page, "gate")).toEqual([]);
+      });
+
+      test("the gate, after a wrong code", async ({ page }) => {
+        await page.goto("/");
         await page.getByLabel("Access code").fill("invented-wrong-code-000000000");
         await page.getByRole("button", { name: "Enter" }).click();
         await expect(page.locator("main").getByRole("alert")).toBeVisible();
-        found.push(...(await findings(page, "gate, wrong code")));
-        for (const path of ["/access", "/impressum", "/privacy"]) {
-          await page.goto(path);
-          await settled(page);
-          found.push(...(await findings(page, `${path} without the code`)));
-        }
-        expect(found).toEqual([]);
+        expect(await findings(page, "gate, wrong code")).toEqual([]);
       });
 
-      test("every page behind the code, empty", async ({ page }) => {
-        const found: string[] = [];
-        await enterCode(page);
-        for (const path of SITE_PAGES) {
+      for (const path of OPEN_PAGES) {
+        test(`${path}, without the code`, async ({ page }) => {
           await page.goto(path);
           await settled(page);
-          found.push(...(await findings(page, path)));
-        }
-        expect(found).toEqual([]);
-      });
+          expect(await findings(page, `${path} without the code`)).toEqual([]);
+        });
+      }
+
+      for (const path of SITE_PAGES) {
+        test(`${path}, behind the code, empty`, async ({ page }) => {
+          await enterCode(page);
+          await page.goto(path);
+          await settled(page);
+          expect(await findings(page, path)).toEqual([]);
+        });
+      }
 
       test("the page for an address that does not exist", async ({ browser, baseURL }) => {
         // Its own browser context: the browser logs the 404 itself as a console error, which

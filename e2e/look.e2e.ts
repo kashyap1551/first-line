@@ -139,19 +139,18 @@ test.describe("after entering the code", () => {
       await context.close();
     });
 
-    test(`axe finds nothing on any page in a ${colorScheme} browser`, async ({ browser }) => {
-      const context = await browser.newContext({ colorScheme, ignoreHTTPSErrors: true });
-      const page = await context.newPage();
-      await enterCode(page, "/");
-      const findings: string[] = [];
-      for (const path of SITE_PAGES) {
+    // One test a page, each with its own 30 seconds (Step 104).
+    for (const path of SITE_PAGES) {
+      test(`axe finds nothing on ${path} in a ${colorScheme} browser`, async ({ browser }) => {
+        const context = await browser.newContext({ colorScheme, ignoreHTTPSErrors: true });
+        const page = await context.newPage();
+        await enterCode(page, "/");
         await page.goto(path);
         await settled(page);
-        findings.push(...(await axeFindings(page, `${path} (${colorScheme})`)));
-      }
-      expect(findings).toEqual([]);
-      await context.close();
-    });
+        expect(await axeFindings(page, `${path} (${colorScheme})`)).toEqual([]);
+        await context.close();
+      });
+    }
   }
 });
 
