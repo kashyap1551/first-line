@@ -98,12 +98,37 @@ describe("/how-it-works wording (approved 28 Nov, pinned word for word)", () => 
     expect(howItWorksText(["[the generated block, see 2]"])).toBe(APPROVED);
   });
 
-  it("the page shows exactly the approved text, with the measured block in its place", () => {
-    const expected = howItWorksText(V3_BLOCK)
+  // Step 98 (16 Dec, walk issue H3, major): on a phone only the first two columns fit, so the verdict (PASS or
+  // FAIL) was off-screen. On the page the Verdict column now sits straight after Measure. Only the order of the
+  // columns on the page changes: every cell's words are the same, and the generated block (V3_BLOCK, the README
+  // table) keeps its order, verdict last. The page's expected rows are V3_BLOCK's rows with the verdict moved
+  // from the 5th cell to the 2nd (five cells: measure | run 1 | run 2 | bar | verdict).
+  const verdictSecond = (line: string) => {
+    const [measure, run1, run2, bar, verdict] = line.split(" | ");
+    return [measure, verdict, run1, run2, bar].join(" | ");
+  };
+  // V3_BLOCK is [latest line, header, 16 rows, summary line]; only the header and the 16 rows are table rows.
+  const PAGE_BLOCK = V3_BLOCK.map((line, i) => (i >= 1 && i <= V3_BLOCK.length - 2 ? verdictSecond(line) : line));
+
+  it("the page shows exactly the approved text, with the measured block in its place (the table's Verdict column second, Step 98)", () => {
+    const expected = howItWorksText(PAGE_BLOCK)
       .split("\n")
       .filter((line) => line !== "")
       .map((line) => line.replace(/^(\d+\. |- )/, "")); // list numbers and bullets come from the list itself
     expect(mainLines(renderToStaticMarkup(<HowItWorksPage />))).toEqual(expected);
+  });
+
+  it("the table puts Verdict straight after Measure, worked out by hand for the header, a PASS row and a FAIL row (Step 98, walk issue H3)", () => {
+    const lines = mainLines(renderToStaticMarkup(<HowItWorksPage />));
+    expect(lines).toContain("Measure | Verdict | Counted run 1, version 3 | Counted run 2, version 3 | Pass bar");
+    expect(lines).toContain("Wrong answers | PASS | 1 of 40 | 1 of 40 | at most 2");
+    expect(lines).toContain(
+      "Version 3: Asks for a person, angry | FAIL | handed over: 5 of 6; off-topic replies: 1; answered: 0 | handed over: 5 of 6; off-topic replies: 1; answered: 0 | 6 of 6 handed over; none gets the off-topic reply; none answered.",
+    );
+    // The table's cells are 17 rows of 5 cells, and in every row the second cell is PASS or FAIL.
+    const rows = lines.filter((line) => line.split(" | ").length === 5);
+    expect(rows).toHaveLength(17);
+    for (const row of rows.slice(1)) expect(row.split(" | ")[1]).toMatch(/^(PASS|FAIL)$/);
   });
 
   it("the sentence under the table links to the Phase B report, a file that exists, and the link is the only new link (approved 15 Dec, Step 94)", () => {

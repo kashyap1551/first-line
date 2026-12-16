@@ -38,3 +38,17 @@ test.describe("on a phone, after entering the code", () => {
     });
   }
 });
+
+// Step 98 (walk issue H3): on a phone only the first two columns of the test-results table fit, and the verdict
+// (PASS or FAIL) used to be the last column, off-screen. It now sits straight after the measure's name.
+test("on a phone, the verdict of a test row is on screen next to its name, without scrolling the results table sideways (Step 98, walk issue H3)", async ({ page }) => {
+  await enterCode(page);
+  await page.goto("/how-it-works");
+  await settled(page);
+  const table = page.getByRole("group", { name: "Table of test results" });
+  await expect(table.getByRole("columnheader").nth(1)).toHaveText("Verdict");
+  const row = table.getByRole("row").filter({ hasText: "Asks for a person, angry" });
+  await row.getByRole("cell").first().scrollIntoViewIfNeeded();
+  await expect(row.getByRole("cell").nth(1)).toHaveText("FAIL");
+  await expect(row.getByRole("cell").nth(1)).toBeInViewport({ ratio: 1 });
+});
