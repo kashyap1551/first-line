@@ -295,7 +295,11 @@
 67. **Step 106 "Words" (16 Dec, branch `step-106-words` from `step-98-walk` with `main` at `38eeb94` merged in; pushed, not merged).** The round and report: `docs/rounds/STEP-106.md`. No AI call, nothing spent.
     - Every approval in it: **approved by the reviewer (an AI), at the owner's request, 16 Dec 2026.** Not the owner's own.
     - Done: the /how-it-works summary (DRAFT mark gone), Step 102's six points (point 6 is in `private/`, on the Mac only), and "Claude drafted 75 of the 125 test questions" in the README. Pinned by `tests/approvals-16-dec.test.ts` and the existing page and README tests.
-    - **Open, not in the approval:** 93-B was not a counted run but the approved README line calls it one; the README still says "hand-written questions"; /how-it-works still says "Latest measured run" (10 Dec). Suggested fixes are in the round file.
+    - **Open then, not in the approval:** 93-B was not a counted run but the approved README line called it one; the README said "hand-written questions"; /how-it-works said "Latest measured run" (10 Dec). All three settled in Step 107 (item 68).
+68. **Step 107 "Three more lines made true" (16 Dec, branch `step-107-words` from `main` at `3e7e5bc`, which has Steps 98, 105 and 106; pushed, not merged).** The round and report: `docs/rounds/STEP-107.md`. No AI call, nothing spent.
+    - Approved by the reviewer (an AI), at the owner's request, 16 Dec 2026. Not the owner's own.
+    - /how-it-works and the README now have the same line above the results table ("Latest test run: Claude Sonnet 5.5, 15 Dec 2026 …"), typed once as `PUBLISHED_LINE` in `lib/published-report.ts`. It appears only above version 3's two counted runs: if another report is published, the generated "Latest measured run" line comes back, and the next line needs writing and approving. The table and summary are still generated.
+    - **Open, not in the approval:** three lines still say the expected results were written by hand (README twice, /how-it-works once). Listed with possible wording in the round file.
 
 ## Live deploy (1 Dec 2026; launched with PR #7 the same day)
 Done by Chinmay in the Vercel dashboard, not in code. Variable names only here, never values.
@@ -319,6 +323,7 @@ Done by Chinmay in the Vercel dashboard, not in code. Variable names only here, 
 - **Closed (Step 54):** the question whether to pin `fra1` in the repo. Chinmay's decision: yes; `vercel.json` holds `"regions": ["fra1"]`.
 
 ## Where we stopped
+- **Date:** 2026-12-16, Step 107 "Three more lines made true" (item 68): branch `step-107-words` from `main` at `3e7e5bc` (PRs #21 and #22 merged), pushed, **not merged**. No AI call. **Next:** the reviewer merges; three "written by hand" lines wait for a decision (`docs/rounds/STEP-107.md`).
 - **Date:** 2026-12-16, Step 106 "Words" (item 67): branch `step-106-words`, pushed, **not merged**. It contains `step-98-walk` (also pushed, with `main` merged in and its DRAFT sentence approved), so merging it brings Step 98 too. `npm run check:launch` passes. No AI call. **Next:** the reviewer merges; three wording questions are in `docs/rounds/STEP-106.md`.
 - **Date:** 2026-12-16, Step 105 (the held-out folder stays closed): branch `step-105-heldout-guard` from `main` at `38eeb94` (PR #20), pushed, **not merged**. Report: `docs/rounds/STEP-105.md`. `npm run check` passes (2,220 tests). No AI call. **Next:** Chinmay merges it; until it is in `step-98-walk` and `step-96-case-study`, a push from those branches runs the old scan, which opens the folder.
 - **Date:** 2026-12-16, overnight queue, Steps 100 to 104 (with Step 99 underneath): branch `overnight-1216`, pushed, **not merged**. New commands `npm run heldout` and `npm run cost-model`; every README and PRD number traced; user test kit in `private/user-test/` (local only, never commit `private/`); three flaky browser tests fixed. `npm run check` (2,217 tests) and `npm run e2e` (350) pass. No AI call, no change to the site. Plans and reports: `docs/overnight/`. **Next:** Chinmay's list in `docs/MORNING.md`. Step 98 (`step-98-walk`) is a separate branch with one DRAFT sentence waiting for approval.

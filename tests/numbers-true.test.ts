@@ -164,7 +164,7 @@ describe("numbers about version 2, checked against its saved runs", () => {
 
   it("60 questions; run 1 passed all seven bars, run 2 missed one (answer cases 23 of 27, bar 24)", () => {
     expect(README).toContain(
-      "two counted runs of the same 60 hand-written questions; counted run 1 passed all seven bars and counted run 2 missed one (answer cases 23 of 27, bar at least 24)",
+      "two counted runs of the same 60 questions; counted run 1 passed all seven bars and counted run 2 missed one (answer cases 23 of 27, bar at least 24)",
     );
     expect([v2run1.meta.caseCount, v2run2.meta.caseCount]).toEqual([60, 60]);
     expect([...v2run1.core.bars, ...v2run1.v2!.bars].map((b) => b.pass)).toEqual(Array(7).fill(true));

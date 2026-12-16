@@ -1,5 +1,6 @@
-// The "How it's measured" block on /how-it-works. It is read at build time from
-// ONE committed eval report, named here; no number is typed by hand.
+// The "How it's measured" block on /how-it-works and in the README. The table and its summary
+// are read at build time from the committed eval reports named here; no result is typed by hand.
+// The one typed line is PUBLISHED_LINE, above the table.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -119,6 +120,25 @@ export function measuredBlock(report: ReportFacts): MeasuredBlock {
     }),
     summary: `${capital(earlierName)}: ${summaryOf(earlier)} ${capital(runName(report.meta.label))}: ${summaryOf(report)}`,
   };
+}
+
+/**
+ * The line above the published table, the same words on /how-it-works and in the README (Step 107; approved by the
+ * reviewer (an AI), at the owner's request, 16 Dec 2026). Typed, not generated: the newest test run, Claude Sonnet 5.5
+ * on 15 Dec, was a comparison run and is not in the table. A test checks its three dates against the three runs' own
+ * files.
+ */
+export const PUBLISHED_LINE =
+  "Latest test run: Claude Sonnet 5.5, 15 Dec 2026 (Step 93-B). The table below is version 3's counted run 2 (10 Dec 2026), with the earlier model. Counted run 1, version 3 (9 Dec 2026) is shown beside it.";
+
+/**
+ * The block as /how-it-works and the README show it. PUBLISHED_LINE names both runs in the table, so it goes above
+ * version 3's two counted runs and nothing else: if another report is published, the generated line comes back.
+ */
+export function publishedBlock(report: ReportFacts): MeasuredBlock {
+  const block = measuredBlock(report);
+  const described = report.meta.label === "v3-counted-2" && report.earlier?.meta.label === "v3-counted-1";
+  return described ? { ...block, latest: PUBLISHED_LINE } : block;
 }
 
 const cells = (r: MeasuredRow) => [r.measure, ...(r.earlier === undefined ? [] : [r.earlier]), r.result, r.bar, r.verdict];

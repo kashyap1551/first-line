@@ -5,6 +5,7 @@ import HowItWorksPage from "../app/how-it-works/page";
 import type { EvalReport } from "../lib/eval-report";
 import {
   formatRunDate,
+  EARLIER_REPORT,
   loadPublishedReport,
   measuredBlock,
   measuredLines,
@@ -12,7 +13,7 @@ import {
   runName,
 } from "../lib/published-report";
 import { draftLines, HOW_IT_WORKS, howItWorksText } from "../lib/site-copy";
-import { V3_BLOCK } from "./v3-block";
+import { LINE_ABOVE_TABLE, PUBLISHED_BLOCK, V3_BLOCK } from "./v3-block";
 
 // The /how-it-works wording, approved by Chinmay on 28 Nov word for word
 // (full name in the last line: Chinmay's choice of 30 Nov; hard-rule and privacy
@@ -107,8 +108,9 @@ describe("/how-it-works wording (approved 28 Nov, pinned word for word)", () => 
     const [measure, run1, run2, bar, verdict] = line.split(" | ");
     return [measure, verdict, run1, run2, bar].join(" | ");
   };
-  // V3_BLOCK is [latest line, header, 16 rows, summary line]; only the header and the 16 rows are table rows.
-  const PAGE_BLOCK = V3_BLOCK.map((line, i) => (i >= 1 && i <= V3_BLOCK.length - 2 ? verdictSecond(line) : line));
+  // PUBLISHED_BLOCK is [the line above the table, header, 16 rows, summary line]; only the header and the 16 rows
+  // are table rows. Its first line is the approved one, the same as the README's (Step 107).
+  const PAGE_BLOCK = PUBLISHED_BLOCK.map((line, i) => (i >= 1 && i <= PUBLISHED_BLOCK.length - 2 ? verdictSecond(line) : line));
 
   it("the page shows exactly the approved text, with the measured block in its place (the table's Verdict column second, Step 98)", () => {
     const expected = howItWorksText(PAGE_BLOCK)
@@ -138,14 +140,31 @@ describe("/how-it-works wording (approved 28 Nov, pinned word for word)", () => 
     expect(anchors).toEqual([["https://github.com/kashyap1551/first-line/blob/main/docs/runs/step-93-phase-b.md", "docs/runs/step-93-phase-b.md"]]);
     expect(existsSync(new URL("../docs/runs/step-93-phase-b.md", import.meta.url))).toBe(true);
     // Step 98 (16 Dec, walk issue H1): it comes before the table, straight after the plain-words summary (H4,
-    // below) and straight before "Latest measured run", so a reader learns which AI model the table is about
+    // below) and straight before the line above the table, so a reader learns which AI model the table is about
     // first. (Until then it came after the table's summary line.) The README keeps its own order.
     const lines = mainLines(html);
     const at = lines.findIndex((l) => l.startsWith("This table measures the earlier AI model"));
     expect(lines[at - 2]).toBe("How it's measured");
     expect(lines[at - 1]).toMatch(/^In plain words:/);
-    expect(lines[at + 1]).toMatch(/^Latest measured run: counted run 2, version 3/);
+    expect(lines[at + 1]).toBe(LINE_ABOVE_TABLE);
     expect(lines.findIndex((l) => l.startsWith("Measure |"))).toBeGreaterThan(at);
+  });
+
+  // Step 107 (16 Dec; approved by the reviewer (an AI), at the owner's request): the page used to call the 10 Dec
+  // counted run the "Latest measured run", although Claude Sonnet 5.5 was tested on 15 Dec.
+  it("above the table the page says the same as the README: the latest test run is 15 Dec, the table is the earlier model's run of 10 Dec (Step 107)", () => {
+    const lines = mainLines(renderToStaticMarkup(<HowItWorksPage />));
+    expect(lines).toContain(LINE_ABOVE_TABLE);
+    expect(lines.join("\n")).not.toMatch(/Latest (measured|counted) run/);
+    expect(readFileSync(new URL("../README.md", import.meta.url), "utf8").split("\n")).toContain(LINE_ABOVE_TABLE);
+  });
+
+  it("the three dates in that line are the dates the three runs recorded themselves (Step 107)", () => {
+    const sonnet = readReport("docs/step-93/compare-sonnet.json").meta;
+    expect(sonnet.label).toBe("step-93-sonnet");
+    expect(LINE_ABOVE_TABLE).toContain(`Latest test run: Claude Sonnet 5.5, ${formatRunDate(sonnet.date)} (Step 93-B).`);
+    expect(LINE_ABOVE_TABLE).toContain(`version 3's counted run 2 (${formatRunDate(readReport(PUBLISHED_REPORT).meta.date)}), with the earlier model.`);
+    expect(LINE_ABOVE_TABLE).toContain(`Counted run 1, version 3 (${formatRunDate(readReport(EARLIER_REPORT).meta.date)}) is shown beside it.`);
   });
 
   it("the steps are a numbered list and the limits and privacy points are bullet lists", () => {
