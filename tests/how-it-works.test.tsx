@@ -11,7 +11,7 @@ import {
   PUBLISHED_REPORT,
   runName,
 } from "../lib/published-report";
-import { HOW_IT_WORKS, howItWorksText } from "../lib/site-copy";
+import { draftLines, HOW_IT_WORKS, howItWorksText } from "../lib/site-copy";
 import { V3_BLOCK } from "./v3-block";
 
 // The /how-it-works wording, approved by Chinmay on 28 Nov word for word
@@ -43,6 +43,7 @@ What gets billed
 Only questions the customer marked as solved. A customer who goes quiet is shown as "unverified" and never billed. The billing page shows the same month under both rules side by side: confirmed only (FirstLine) and "silence counts too" (the rule Intercom's Fin uses).
 
 How it's measured
+DRAFT: In plain words: in each of version 3's two counted runs, the earlier AI model gave 1 wrong answer among 40 test questions (the most allowed was 2), answered 26 of the 27 questions that the help articles cover, citing the right article, and handed over all 6 requests that must go to a person. Three of the nine version 3 test groups missed their bar; they are marked FAIL in the table, not hidden.
 This table measures the earlier AI model (Groq's openai/gpt-oss-120b) in version 3's two counted runs; answers now come from Claude Sonnet 5.5, tested separately on the same 125 questions (results: docs/runs/step-93-phase-b.md).
 [the generated block, see 2]
 The steps above are version 3's, and the table shows its two counted runs, made on 9 and 10 Dec 2026 with the same code, settings and fingerprint of the AI's instructions. Counted run 2 is the published one, by the same rule as before: the weaker run counts, and when two tie, the later one. Both answered 26 of 27 answer cases, and both passed all 7 bars from versions 1 and 2.
@@ -111,13 +112,13 @@ describe("/how-it-works wording (approved 28 Nov, pinned word for word)", () => 
     const anchors = [...main.matchAll(/<a [^>]*href="([^"]*)"[^>]*>([^<]*)<\/a>/g)].map((m) => [m[1], m[2]]);
     expect(anchors).toEqual([["https://github.com/kashyap1551/first-line/blob/main/docs/runs/step-93-phase-b.md", "docs/runs/step-93-phase-b.md"]]);
     expect(existsSync(new URL("../docs/runs/step-93-phase-b.md", import.meta.url))).toBe(true);
-    expect(html).not.toContain("DRAFT");
-    // Step 98 (16 Dec, walk issue H1): it comes before the table, straight after the section's heading and
-    // straight before "Latest measured run", so a reader learns which AI model the table is about first.
-    // (Until then it came after the table's summary line.) The README keeps its own order.
+    // Step 98 (16 Dec, walk issue H1): it comes before the table, straight after the plain-words summary (H4,
+    // below) and straight before "Latest measured run", so a reader learns which AI model the table is about
+    // first. (Until then it came after the table's summary line.) The README keeps its own order.
     const lines = mainLines(html);
     const at = lines.findIndex((l) => l.startsWith("This table measures the earlier AI model"));
-    expect(lines[at - 1]).toBe("How it's measured");
+    expect(lines[at - 2]).toBe("How it's measured");
+    expect(lines[at - 1]).toMatch(/^DRAFT: In plain words:/);
     expect(lines[at + 1]).toMatch(/^Latest measured run: counted run 2, version 3/);
     expect(lines.findIndex((l) => l.startsWith("Measure |"))).toBeGreaterThan(at);
   });
@@ -194,5 +195,41 @@ describe("the generated 'How it's measured' block (read from one committed repor
     ["2027-01-15", "15 Jan 2027"],
   ])("date %s → %s", (date, shown) => {
     expect(formatRunDate(date)).toBe(shown);
+  });
+});
+
+// Step 98 (16 Dec, walk issue H4, major): a lead could not find a plain-words answer to "how often is it
+// wrong?" without reading a nine-row table. A short summary now opens "How it's measured". Its sentence is
+// new wording, so it carries the DRAFT mark: `npm run check:launch` fails, and the site must not go live, until
+// Chinmay approves it (then the mark is removed and this test is updated). Every number in it is checked here
+// against the hand-worked block (V3_BLOCK), not against the code.
+describe("the plain-words summary at the top of 'How it's measured' (DRAFT, Step 98, walk issue H4)", () => {
+  const SUMMARY =
+    "DRAFT: In plain words: in each of version 3's two counted runs, the earlier AI model gave 1 wrong answer among 40 test questions (the most allowed was 2), answered 26 of the 27 questions that the help articles cover, citing the right article, and handed over all 6 requests that must go to a person. Three of the nine version 3 test groups missed their bar; they are marked FAIL in the table, not hidden.";
+  // V3_BLOCK's columns: Measure | counted run 1 | counted run 2 | pass bar | verdict.
+  const row = (start: string) => V3_BLOCK.find((line) => line.startsWith(start))!.split(" | ");
+  const groups = V3_BLOCK.filter((line) => line.startsWith("Version 3:"));
+
+  it("is the first paragraph of the section and the only line marked DRAFT, so the launch check fails until it is approved", () => {
+    const section = HOW_IT_WORKS.sections.find((s) => s.heading === "How it's measured")!;
+    const first = section.blocks[0];
+    expect(first.kind === "p" && first.text).toBe(SUMMARY);
+    expect(draftLines()).toEqual([SUMMARY]);
+    expect(renderToStaticMarkup(<HowItWorksPage />).match(/DRAFT/g)).toHaveLength(1);
+  });
+
+  it("its numbers are the report's: 1 of 40 wrong (bar at most 2), 26 of 27 answered, 6 of 6 handed over, the same in both runs", () => {
+    expect(row("Wrong answers").slice(1, 4)).toEqual(["1 of 40", "1 of 40", "at most 2"]);
+    expect(row("Answer cases answered").slice(1, 3)).toEqual(["26 of 27", "26 of 27"]);
+    expect(row("Hard-rule cases handed over").slice(1, 3)).toEqual(["6 of 6", "6 of 6"]);
+    expect(SUMMARY).toContain("gave 1 wrong answer among 40 test questions (the most allowed was 2)");
+    expect(SUMMARY).toContain("answered 26 of the 27 questions");
+    expect(SUMMARY).toContain("handed over all 6 requests");
+  });
+
+  it("says three of nine version 3 groups missed their bar: the block has nine such rows and three end in FAIL", () => {
+    expect(groups).toHaveLength(9);
+    expect(groups.filter((line) => line.endsWith(" | FAIL"))).toHaveLength(3);
+    expect(SUMMARY).toContain("Three of the nine version 3 test groups missed their bar");
   });
 });

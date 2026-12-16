@@ -338,10 +338,18 @@ describe("npm run check:launch (not part of the launch itself; tested here on te
 
   // Step 94: the Anthropic sentences were marked DRAFT, so the real launch check failed on purpose until
   // Chinmay approved them (15 Dec). They are approved and the marks are gone: it passes again, as in Step 40.
-  it("npm run check:launch passes on the real files: both legal pages, the privacy and how-it-works text and README.md (Step 40, again after Step 94)", () => {
+  // Step 98 (walk issue H4): the plain-words summary at the top of "How it's measured" is new wording marked
+  // DRAFT, so the real launch check fails on purpose again, until Chinmay approves the sentence. It must fail for
+  // that one reason only: the legal pages, the privacy text and README.md are not named. When the sentence is
+  // approved and its mark removed, this test goes back to "passes" (the form it had after Step 94).
+  it("npm run check:launch fails on the real files for one reason only: the one DRAFT sentence on /how-it-works (Step 98)", () => {
     const result = run([]);
-    expect(result.out).toContain("Launch check passed");
-    expect(result.code).toBe(0);
+    expect(result.code).toBe(1);
+    expect(result.out).toContain("lib/site-copy.ts (privacy and how-it-works text: 1 sentence still marked DRAFT, wording not yet approved)");
+    expect(result.out).toContain("DRAFT: In plain words: in each of version 3's two counted runs");
+    expect(result.out).not.toContain("README.md");
+    expect(result.out).not.toContain("page.tsx");
+    expect(result.out).not.toContain("placeholder");
   });
 
   it("both legal pages and README.md still pass the launch check (Step 40)", () => {

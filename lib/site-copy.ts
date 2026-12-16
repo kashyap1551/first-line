@@ -78,6 +78,12 @@ export const HOW_IT_WORKS: { title: string; sections: CopySection[]; credit: str
     {
       heading: "How it's measured",
       blocks: [
+        // Step 98 (16 Dec, walk issue H4): new wording, marked DRAFT until Chinmay approves it (`npm run check:launch`
+        // fails while the mark is here). Every number is checked in tests/how-it-works.test.tsx against the hand-worked block.
+        {
+          kind: "p",
+          text: "DRAFT: In plain words: in each of version 3's two counted runs, the earlier AI model gave 1 wrong answer among 40 test questions (the most allowed was 2), answered 26 of the 27 questions that the help articles cover, citing the right article, and handed over all 6 requests that must go to a person. Three of the nine version 3 test groups missed their bar; they are marked FAIL in the table, not hidden.",
+        },
         // Step 98 (16 Dec, walk issue H1): this sentence now comes before the table, not after it.
         {
           kind: "p",
