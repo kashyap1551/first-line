@@ -17,18 +17,18 @@ async function axeFindings(page: Page, label: string): Promise<string[]> {
 }
 
 test.describe("a visitor without the code", () => {
-  test("sees the preview on the access page, with all three pictures loaded", async ({ page }) => {
+  test("sees the examples and, under the code box, all three pictures loaded", async ({ page }) => {
     await page.goto("/access#preview");
     await expect(page.getByRole("heading", { name: "No code? Here is what it does" })).toBeVisible();
-    const pictures = page.locator("#preview img");
+    const pictures = page.locator("#screens img");
     await expect(pictures).toHaveCount(3);
     for (const picture of await pictures.all()) {
       await picture.scrollIntoViewIfNeeded();
       await expect.poll(() => picture.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth)).toBe(1280);
     }
     await expect(page.getByText("The demo: a question answered, with its quote and the customer's Yes.")).toBeVisible();
-    await expect(page.getByText("Ask for the code:")).toBeVisible();
-    await expect(page.getByRole("link", { name: "chinmay@chinmaykashyap.com" })).toHaveAttribute("href", "mailto:chinmay@chinmaykashyap.com");
+    await expect(page.getByText("The access code is on Chinmay's CV, or ask at contact@chinmaykashyap.com.")).toBeVisible();
+    await expect(page.getByRole("link", { name: "contact@chinmaykashyap.com" })).toHaveAttribute("href", "mailto:contact@chinmaykashyap.com");
   });
 
   test("sees the same page at the front address, where the gate stands in for the home page", async ({ page }) => {
@@ -46,7 +46,7 @@ test.describe("a visitor without the code", () => {
 
   test("a picture opens full size", async ({ page }) => {
     await page.goto("/access");
-    const [popup] = await Promise.all([page.waitForEvent("popup"), page.locator('#preview a[href="/preview/preview-demo.jpg"]').click()]);
+    const [popup] = await Promise.all([page.waitForEvent("popup"), page.locator('#screens a[href="/preview/preview-demo.jpg"]').click()]);
     await expect(popup).toHaveURL(/\/preview\/preview-demo\.jpg$/);
     await popup.close();
   });
@@ -60,7 +60,7 @@ test.describe("a visitor without the code", () => {
       if (url.origin !== site || url.pathname.startsWith("/api/")) outside.push(url.pathname);
     });
     await page.goto("/access");
-    await expect(page.locator("#preview img").first()).toBeVisible();
+    await expect(page.locator("#screens img").first()).toBeVisible();
     await page.waitForLoadState("networkidle");
     expect(answers()).toBe(0);
     expect(outside).toEqual([]);
@@ -71,7 +71,7 @@ test.describe("a visitor without the code", () => {
       const context = await browser.newContext({ colorScheme, ignoreHTTPSErrors: true });
       const page = await context.newPage();
       await page.goto("/access");
-      await expect(page.locator("#preview img").first()).toBeVisible();
+      await expect(page.locator("#screens img").first()).toBeVisible();
       expect(await page.locator(".theme-dark").first().evaluate((el) => getComputedStyle(el).backgroundColor), colorScheme).toBe(DARK_BG);
       expect(await axeFindings(page, `access (${colorScheme})`)).toEqual([]);
       await context.close();

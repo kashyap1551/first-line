@@ -5,9 +5,10 @@ import { StatusDot } from "./status";
 // style. Plain markup, no script, no call to anything: nothing here can reach the AI.
 // The question, answer and quote are a real reply from a test run (lib/hero-example.ts).
 // The one motion (the Yes press and the receipt line appearing once) is in globals.css,
-// and does not happen when the visitor prefers reduced motion.
+// and does not happen when the visitor prefers reduced motion. `still` leaves it out: on the
+// front door the card is one of three examples further down the page (Step 110).
 
-export function HeroCard() {
+export function HeroCard({ still = false }: { still?: boolean }) {
   return (
     <div>
       <section aria-label="Example conversation" className="glass flex flex-col gap-4 p-5">
@@ -26,14 +27,14 @@ export function HeroCard() {
             <span className="font-medium">Did this solve it?</span>
             <span
               aria-current="true"
-              className="hero-yes rounded-full border border-accent bg-accent px-3 py-0.5 text-xs font-semibold text-on-accent"
+              className={`${still ? "" : "hero-yes "}rounded-full border border-accent bg-accent px-3 py-0.5 text-xs font-semibold text-on-accent`}
             >
               Yes
             </span>
             <span className="rounded-full border border-line px-3 py-0.5 text-xs text-ink-2">No</span>
           </div>
         </div>
-        <p className="hero-receipt flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-line pt-3 text-xs text-ink-2">
+        <p className={`${still ? "" : "hero-receipt "}flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-line pt-3 text-xs text-ink-2`}>
           <StatusDot kind="confirmed" />{" "}
           <span>
             Billed: <span className="font-mono text-ink">1</span> confirmed answer

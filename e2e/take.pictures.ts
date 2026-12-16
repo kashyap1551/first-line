@@ -147,10 +147,12 @@ test("take the pictures", async ({ browser }) => {
   const gate = await visitor.newPage();
   await gate.goto("/access");
   await expect(gate.getByRole("heading", { name: "FirstLine: private demo" })).toBeVisible();
-  for (const image of await gate.locator("#preview img").all()) {
+  for (const image of await gate.locator("#screens img").all()) {
+    await image.scrollIntoViewIfNeeded(); // they load lazily, and sit under the front door (Step 110)
     await expect(image, "a preview picture is loaded").toHaveJSProperty("complete", true);
     expect(await image.evaluate((el: HTMLImageElement) => el.naturalWidth), "a preview picture is loaded").toBeGreaterThan(0);
   }
+  await gate.evaluate(() => window.scrollTo(0, 0));
   await save(gate, OUT, "access-1280x800", { fullPage: true });
   await gate.setViewportSize(PHONE);
   await save(gate, OUT, "access-390x844", { fullPage: true });

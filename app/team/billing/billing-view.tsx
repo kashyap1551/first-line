@@ -5,7 +5,9 @@ import {
   BILLING,
   DEFAULT_PRICE_CENTS,
   billingSummary,
+  confirmedFormula,
   formatEuro,
+  marketFormula,
   formatPercent,
   parseEuroToCents,
   unverifiedLine,
@@ -50,14 +52,14 @@ export function BillingView() {
       rule: "confirmed" as const,
       label: BILLING.confirmedOnly,
       cents: s.firstLineBillCents,
-      formula: `${s.resolved} resolved × ${price}`,
+      formula: confirmedFormula(s, priceCents),
     },
     {
       rule: "market" as const,
       label: BILLING.silenceCounts,
       hint: BILLING.silenceCountsHint,
       cents: s.marketBillCents,
-      formula: `(${s.resolved} resolved + ${s.unconfirmed} unverified) × ${price}`,
+      formula: marketFormula(s, priceCents),
     },
   ];
 

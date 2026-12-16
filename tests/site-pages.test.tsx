@@ -29,7 +29,7 @@ const PAGES: [string, () => ReactElement][] = [
 // The footer, word for word (wording approved by Chinmay on 30 Nov; the
 // "Not affiliated" line is the owner decision of 28 Nov, PRD Q8).
 const FOOTER_TEXT =
-  "FirstLine is a portfolio project by Chinmay Ramesh Kashyap. Tallyfox is an invented company. Nothing on this site is for sale. Not affiliated with FIRST LINE (firstline.cc). Impressum · Privacy";
+  "FirstLine is a portfolio project by Chinmay Ramesh Kashyap. Tallyfox is an invented company. Nothing on this site is for sale. Not affiliated with FIRST LINE (firstline.cc). Impressum · Privacy Built by Chinmay Kashyap · Read the case study";
 
 const text = (html: string) =>
   html
@@ -304,7 +304,7 @@ describe("npm run check:launch (not part of the launch itself; tested here on te
       const failing = run(["--privacy-copy", draft, page]);
       expect(failing.code).toBe(1);
       // 3 marks in 2 lines: "DRAFT:" appears twice in the first line and once in the second.
-      expect(failing.out).toContain(`${draft} (privacy and how-it-works text: 3 sentences still marked DRAFT, wording not yet approved)`);
+      expect(failing.out).toContain(`${draft} (privacy, how-it-works and front-door text: 3 sentences still marked DRAFT, wording not yet approved)`);
       expect(failing.out).toContain("DRAFT: Anthropic says it deletes this data within 30 days.");
       // Each marked line is listed from its first mark on.
       expect(failing.out).toContain("    DRAFT: third");
@@ -336,14 +336,25 @@ describe("npm run check:launch (not part of the launch itself; tested here on te
     expect(readFileSync(script, "utf8")).toContain("draftLines");
   });
 
+  // Step 110: the front door has five new sentences marked DRAFT, so the real launch check fails on purpose
+  // until the reviewer approves them. When the marks come off, this test goes back to "passes".
   // Step 94: the Anthropic sentences were marked DRAFT, so the real launch check failed on purpose until
   // Chinmay approved them (15 Dec). They are approved and the marks are gone: it passes again, as in Step 40.
   // Step 98 (walk issue H4) added one DRAFT sentence, so it failed on purpose again. That sentence was approved
   // in Step 106 (by the reviewer (an AI), at the owner's request, 16 Dec 2026) and its mark is gone: it passes.
-  it("npm run check:launch passes on the real files: both legal pages, the privacy and how-it-works text and README.md (Step 40, again after Steps 94 and 106)", () => {
+  it("npm run check:launch fails on the real files for one reason only: the front door's five DRAFT sentences (Step 110)", () => {
     const result = run([]);
-    expect(result.out).toContain("Launch check passed");
-    expect(result.code).toBe(0);
+    expect(result.code).toBe(1);
+    expect(result.out).toContain("lib/site-copy.ts (privacy, how-it-works and front-door text: 5 sentences still marked DRAFT, wording not yet approved):");
+    const listed = result.out.split("\n").map((line) => line.trim()).filter((line) => line.startsWith("DRAFT:"));
+    expect(listed).toEqual([
+      "DRAFT: AI support that bills only when the customer says it helped",
+      "DRAFT: FirstLine answers from help articles, hands hard cases to a person, and is billed only when the custome...",
+      "DRAFT: The Yes is invented for the demo.",
+      "DRAFT: A real result from the same test run, 15 Dec 2026",
+      "DRAFT: Screens from the live demo",
+    ]);
+    expect(result.out).not.toMatch(/placeholder|README/);
   });
 
   it("both legal pages and README.md still pass the launch check (Step 40)", () => {

@@ -6,9 +6,10 @@ import { AccessGate } from "../app/access/gate-view";
 import nextConfig from "../next.config";
 import { config as proxyConfig } from "../proxy";
 
-// Step 87: "No code? Here is what it does". A section on the access page that anyone
-// can see: three pictures with one-line captions, then how to ask for the code.
-// All the words here are new, "Chinmay via reviewer, 9 Dec". The pictures are taken by
+// Step 87: three pictures of the demo with one-line captions, on the access page, where anyone
+// can see them. Since Step 110 they sit under the code box, after the public front door
+// (tests/landing.test.tsx, which also holds the contact line).
+// The pictures' words are "Chinmay via reviewer, 9 Dec". The pictures are taken by
 // `npm run pictures` from the real pages with replies recorded in a committed eval
 // report (no AI call). No network, no AI here.
 
@@ -34,12 +35,12 @@ const PICTURES = [
 process.env.DEMO_ACCESS_CODE = "invented-gate-code-for-tests-01";
 const html = renderToStaticMarkup(await AccessGate({ searchParams: Promise.resolve({}) }));
 const decode = (s: string) => s.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
-const section = /<section[^>]*id="preview"[\s\S]*?<\/section>/.exec(html)?.[0] ?? "";
+const section = /<section[^>]*id="screens"[\s\S]*?<\/section>/.exec(html)?.[0] ?? "";
 
-describe("the preview section on the access page", () => {
-  it("is there without the code, with its heading", () => {
+describe("the preview pictures on the access page", () => {
+  it("are there without the code, and the approved heading is over the examples", () => {
     expect(section).not.toBe("");
-    expect(section).toMatch(/<h2[^>]*>No code\? Here is what it does<\/h2>/);
+    expect(html).toMatch(/<h2[^>]*>No code\? Here is what it does<\/h2>/);
   });
 
   it.each(PICTURES)("$file: shown with its alt text and caption, opening full size", ({ file, alt, caption }) => {
@@ -61,14 +62,10 @@ describe("the preview section on the access page", () => {
     expect(order).toEqual(PICTURES.map((p) => p.file));
   });
 
-  it("then: Ask for the code, with a mailto link", () => {
-    const line = /<p[^>]*>Ask for the code: <a[^>]*href="mailto:chinmay@chinmaykashyap\.com"[^>]*>chinmay@chinmaykashyap\.com<\/a><\/p>/.exec(section);
-    expect(line).not.toBeNull();
-  });
-
-  it("the code box is still on the page, above the preview, and the footer is the shared one", () => {
-    expect(html.indexOf('id="access-code"')).toBeGreaterThan(-1);
-    expect(html.indexOf('id="access-code"')).toBeLessThan(html.indexOf('id="preview"'));
+  it("the code box is between the examples and the pictures, and the footer is the shared one", () => {
+    const at = ['id="preview"', 'id="access-code"', 'id="screens"'].map((mark) => html.indexOf(mark));
+    expect(at.every((i) => i > -1)).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
     expect(html.match(/<footer/g)).toHaveLength(1);
   });
 
@@ -88,7 +85,7 @@ describe("the preview section on the access page", () => {
     try {
       const closed = renderToStaticMarkup(await AccessGate({ searchParams: Promise.resolve({}) }));
       expect(closed).toContain("The demo is closed right now.");
-      expect(closed).toContain('id="preview"');
+      expect(closed).toContain('id="screens"');
     } finally {
       process.env.DEMO_ACCESS_CODE = saved;
     }
