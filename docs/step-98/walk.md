@@ -51,7 +51,7 @@ Screen names: **Demo** = customer view, **Bill** = Billing, **Ins** = Insights, 
 | D1 | Demo | 4 | 1 | The help-centre columns are narrower than the header above them and don't line up with the menu; the other three pages do line up. | [demo](screens/demo-empty-desktop-light.jpg), [dark](screens/demo-full-desktop-dark.jpg) | No (one class) |
 | D3 | Demo | 8 | 1 | The same three-line "Demo note" sits under every answer. | [chat](screens/demo-chat-desktop-light.jpg) | No |
 | D4 | Demo | 2 | 1 | After a customer clicks No, the answer stays on screen under the label "Handed to the team". Accurate, but it reads as a contradiction. | [chat](screens/demo-chat-desktop-light.jpg) | No |
-| B2 | Bill | 8 | 1 | The rule of Intercom's Fin is explained twice (under the switch and inside the second bill) and both say "24 hours". Step 97's check found the intercom.com help page does not say 24 hours (the fin.ai page does). Needs your decision. | [Billing](screens/billing-desktop-light.jpg) | No (your decision) |
+| B2 | Bill | 8 | 1 | The rule of Intercom's Fin is explained twice (under the switch and inside the second bill) and both say "24 hours". Step 97's check found the intercom.com help page does not say 24 hours (the fin.ai page does). Update, 16 Dec: Step 99 settled this: the fin.ai page does say 24 hours, so the wording is right; only the double explanation remains. | [Billing](screens/billing-desktop-light.jpg) | No |
 | B4 | Bill | 2 | 1 | The tile "Not counted: 0, Invalid input" is builder language and is always there. | [Billing](screens/billing-desktop-light.jpg) | No |
 | B6 | Bill | 8 | 1 | Tiles are different heights, with big empty areas. | [phone top](screens/closeups/billing-phone-light-top.jpg) | No |
 | B7 | Bill | 4 | 1 | The time is American ("Dec 16, 2026, 12:48 AM") while the site speaks European (CET, 9:00 to 17:00). | [Billing](screens/billing-desktop-light.jpg) | No |
@@ -74,10 +74,12 @@ By severity: **four major (3)**, nine minor (2), eleven cosmetic (1). Light and 
 
 Ranked by severity first; ties by how directly the problem sits in the decision "can I trust this?".
 
-1. **H1**: move the "this table measures the earlier model" sentence above the table.
-2. **H3**: put the Verdict next to the Measure, so a phone shows PASS/FAIL.
-3. **H4**: a short plain-words summary at the top of "How it's measured" (new sentences, marked DRAFT).
-4. **B1**: one name for "the customer didn't confirm" on Billing.
-5. **H2**: make FAIL look different from PASS (colour and symbol as well as the word).
+1. **H1** (major): the "this table measures the earlier model" sentence now comes before the table. **Fixed**, `d44ee18`. [after](after-fix/hiw-top-of-measured-desktop-light.jpg)
+2. **H3** (major): the Verdict column now sits straight after the Measure, so a phone shows PASS/FAIL. **Fixed**, `fcdb48e`. [phone](after-fix/hiw-table-phone-light-top.jpg)
+3. **H4** (major): a short plain-words summary opens "How it's measured". **Fixed**, `d98e459`, as a **DRAFT** sentence: it blocks the launch check until you approve it. [after](after-fix/hiw-top-of-measured-desktop-light.jpg)
+4. **B1** (major): Billing uses one name for "the customer didn't confirm": the tile "Unconfirmed (silent)" is now "Unverified (no click)", the words Insights uses, and the second bill's formula says "unverified". **Fixed**, `d33e486`. [after](after-fix/billing-desktop-light-top.jpg)
+5. **H2** (minor): a FAIL is red with a cross, a PASS has a tick, and the words stay. **Fixed**, `2e05650`. [light](after-fix/hiw-table-phone-light-fail-rows.jpg), [dark](after-fix/hiw-table-phone-dark-fail-rows.jpg), [computer](after-fix/hiw-fail-row-desktop-light.jpg)
 
-**Not fixed, and why:** I2, I1, D2, B3, B5, H5 are the next ones (minor, no new feature); D5, H6, I5 need a new feature (an undo, a jump list); B2 needs your decision on the "24 hours" words (Step 97 found the two Intercom pages differ); the cosmetic ones are listed for later.
+The "after" pictures were taken with the same script on the finished branch (no AI call). The pictures in `screens/` are the "before".
+
+**Not fixed, and why:** I2, I1, D2, B3, B5, H5 are the next ones (minor, no new feature); D5, H6, I5 need a new feature (an undo, a jump list); B2: the "24 hours" question is settled by Step 99 (branch `step-99-fin-24h`: Fin's own pricing page does say 24 hours, so the Billing page is right and README/PRD say it again); what is left of B2 is only that the rule is explained twice on that page; the cosmetic ones are listed for later.

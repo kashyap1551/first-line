@@ -14,7 +14,10 @@ import { ask, chatLog, enterCode, settled } from "./helpers";
 // else is stopped. The optional WALK_SLICES folder gets each tall page cut into screen-high
 // pieces, for reading closely; they are not committed.
 
-const OUT = "docs/step-98/screens";
+// WALK_OUT: another folder for the pictures (used to take the "after the fixes" pictures outside the repo; the
+// tap-target sizes in docs/step-98/tap-targets.json are then left alone).
+const DEFAULT_OUT = "docs/step-98/screens";
+const OUT = process.env.WALK_OUT ?? DEFAULT_OUT;
 const REPORT = "docs/step-93/compare-sonnet.json";
 
 type Row = {
@@ -99,6 +102,7 @@ async function measureTargets(page: Page) {
     if (!box) throw new Error(`${control}: not on the page`);
     rows.push({ control, width: Math.round(box.width), height: Math.round(box.height) });
   }
+  if (OUT !== DEFAULT_OUT) return;
   mkdirSync("docs/step-98", { recursive: true });
   writeFileSync("docs/step-98/tap-targets.json", JSON.stringify({ viewport: "390 x 844", rows }, null, 2) + "\n");
 }
