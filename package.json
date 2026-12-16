@@ -17,6 +17,7 @@
     "pictures": "playwright test -c playwright.pictures.config.ts",
     "handscore": "node -e \"import('vite').then(v => v.runnerImport('./scripts/handscore.ts', { configFile: false, logLevel: 'error' })).catch(e => { console.error(e.message); process.exit(1) })\" --",
     "eval": "node --env-file=.env.local -e \"import('vite').then(v => v.runnerImport('./scripts/eval.ts', { configFile: false, logLevel: 'error' })).catch(e => { console.error(e.message); process.exit(1) })\" --",
+    "heldout": "node --env-file-if-exists=.env.local -e \"import('vite').then(v => v.runnerImport('./scripts/heldout.ts', { configFile: false, logLevel: 'error' })).catch(e => { console.error('The held-out runner could not start.'); process.exit(1) })\" --",
     "ai:round": "node --env-file-if-exists=.env.local -e \"import('vite').then(v => v.runnerImport('./scripts/step93.ts', { configFile: false, logLevel: 'error' })).catch(e => { console.error(e.message); process.exit(1) })\" --"
   },
   "dependencies": {
