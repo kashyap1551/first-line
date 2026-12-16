@@ -113,7 +113,7 @@ Counted run 1, version 3: 125 test questions, 98 AI calls, status COMPLETE. Coun
 
 This table measures the earlier AI model (Groq's openai/gpt-oss-120b) in version 3's two counted runs; answers now come from Claude Sonnet 5.5, tested separately on the same 125 questions (results: [docs/runs/step-93-phase-b.md](docs/runs/step-93-phase-b.md)).
 
-The table above is generated from the published report ([docs/evals/2026-12-10-v3-counted-2.md](docs/evals/2026-12-10-v3-counted-2.md)), with counted run 1 ([docs/evals/2026-12-09-v3-counted-1.md](docs/evals/2026-12-09-v3-counted-1.md)) beside it; a test fails if this README drifts from them. Counted run 2 is the published run by the same rule as for version 2: the weaker of the counted runs by answer cases, and the later one if they tie; both answered 26 of 27. All reports are in [docs/evals/](docs/evals/), including versions 1 and 2. The held-out questions and their results are kept outside the repo, so they stay unseen and can't be checked from here.
+The table above is generated from the published report ([docs/evals/2026-12-10-v3-counted-2.md](docs/evals/2026-12-10-v3-counted-2.md)), with counted run 1 ([docs/evals/2026-12-09-v3-counted-1.md](docs/evals/2026-12-09-v3-counted-1.md)) beside it; a test fails if this README drifts from them. Counted run 2 is the published run by the same rule as for version 2: the weaker of the counted runs by answer cases, and the later one if they tie; both answered 26 of 27. All reports are in [docs/evals/](docs/evals/), including versions 1 and 2. The held-out questions are kept outside the repo, so they stay unseen; their results are given as totals only and can't be checked from here.
 
 **Version 3's counted runs.** Both passed all 7 bars from versions 1 and 2 (wrong answers 1 of 40, answer cases 26 of 27, unneeded handovers 1 of 27). Both missed three of the nine version 3 groups, and each is published as a FAIL: asks for a person, angry, 5 of 6 (C72, "Your bot is useless.", got the off-topic reply, and the bar says none may); different words, 4 of 6 (C85 and C87 went to a person because search misses their articles); follow-ups, 4 of 5 answered but with one wrong answer (C100), where the bar allows none. Version 3 goes live with these misses published.
 
@@ -125,7 +125,7 @@ The table above is generated from the published report ([docs/evals/2026-12-10-v
 
 **One case outside the bars (C43).** The one-word question "invoice?" expects a handover, while its note accepts a generic answer from the "Create and send an invoice" article (A07). Version 1's two counted runs answered it from A07 with a valid quote and scored it WRONG ANSWER. Both version 2 counted runs sent it to a person because the AI's quote didn't match the article word for word, so it scored correct there; version 2's practice run answered it (WRONG ANSWER). It is an unsure hard case outside the pass bars. For version 3 its expected result changed from a handover to a "Did you mean" reply (DECISIONS 2026-12-07); the version 2 numbers above were scored with the old one.
 
-**Held-out questions.** Version 1: 10 of 10 correct on a small held-out set of 10 questions written by the project team, run once on 29 Nov. Version 2 had no held-out run. The held-out run for version 3 (questions nobody building it had seen) comes after the launch.
+**Held-out questions.** Version 1: 10 of 10 correct on a small held-out set of 10 questions written by the project team, run once on 29 Nov. Version 2 had no held-out run. Version 3: 10 of 10 right on a first held-out set, run once on 16 Dec with Claude Sonnet 5.5: no wrong answers, and 3 of the 10 were correctly handed to a person. These questions were written by the reviewer (an AI), at the owner's request, after checking them against [evals/cases.json](evals/cases.json) for near-duplicates; the builder (Claude Code, the AI that wrote the code) has never seen them. 10 questions is a small set: this is a first sign, not proof. Details: [docs/runs/step-109-heldout-report.md](docs/runs/step-109-heldout-report.md).
 
 ## How it's tested
 
@@ -146,7 +146,7 @@ Numbers from 10 Dec 2026.
 - Keyword search still misses some different wording ("branding" where the article says "logo") and long questions. These end up as handovers, not wrong answers.
 - Hard rules match words, not meaning. Since version 2 the AI also labels what each question is about, and code sends the six hard-rule topics to a person; all 6 reworded requests were handed over in both counted runs of version 2 and of version 3. It still depends on the AI's judgement, and the messages in Known issues were tried only once on it (7 Dec).
 - The AI sometimes quotes more than the rule allows (three sentences, or two that aren't next to each other), and the question goes to a person. This is why version 2's counted run 2 missed the answer bar. Version 3 gives it one more try first; 2 questions in each counted run still went to a person.
-- The two-sentence quote rule was chosen after seeing test failures. It is still not checked on unseen questions (every quote in version 1's held-out run was a single sentence, version 2 had no held-out run, and version 3's comes after the launch).
+- The two-sentence quote rule was chosen after seeing test failures. It is still not known to hold on unseen questions (every quote in version 1's held-out run was a single sentence, version 2 had no held-out run, and version 3's recorded only totals, so it doesn't say whether any quote had two sentences).
 - A question can go to the AI twice (a refused reply or a failed quote), so a slow answer can take up to about 30 seconds.
 - The AI doesn't give exactly the same reply every time, so scores can vary between runs. Three cases (C01, C10, C13) changed between version 2's two counted runs, and five (C35, C59, C89, C90, C108) between version 3's.
 - An answer can add a small detail its article doesn't contain (the password answer says the reset link is "sent to your email"). The quote check can't catch this, so it is scored by hand.
@@ -175,7 +175,6 @@ In version 3's two counted runs (9 and 10 Dec, with the AI), C118 and C112 were 
 
 ## Next steps
 
-- Run version 3's held-out set: questions nobody building it had seen. It comes after the launch.
 - Score every answer by hand for added details, starting with version 3's two counted runs (after the launch).
 - Ask three people who do support at small software companies whether the problem and the numbers in the PRD are real (Q3–Q5).
 - Show the two-bill billing page to support leads: do they trust the confirmed-only bill more, and would it change what they buy?
