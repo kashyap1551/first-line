@@ -258,3 +258,46 @@ describe("the plain-words summary at the top of 'How it's measured' (DRAFT, Step
     expect(SUMMARY).toContain("Three of the nine version 3 test groups missed their bar");
   });
 });
+
+// Step 98 (16 Dec, walk issue H2): PASS and FAIL used to look the same (same bold black text), so the three
+// FAIL rows, published on purpose, did not stand out. Now a FAIL cell is red with a cross in front, and a PASS cell
+// keeps the normal text colour with a tick in front: the word is still there, so colour is never the only sign.
+// The symbols are drawn by the style sheet (CSS "before" content), so the page's words stay exactly the approved
+// ones and the README table is untouched. Counted by hand from V3_BLOCK: 7 bars of versions 1 and 2, all PASS,
+// then 9 version 3 groups, 3 of them FAIL: 16 rows, 13 PASS and 3 FAIL.
+describe("PASS and FAIL look different on /how-it-works (Step 98, walk issue H2)", () => {
+  const html = renderToStaticMarkup(<HowItWorksPage />);
+  /** [class, text] of every table cell whose whole text is PASS or FAIL. */
+  const verdictCells = [...html.matchAll(/<td class="([^"]*)">(PASS|FAIL)<\/td>/g)].map((m) => ({ cls: m[1].replace(/&#x27;/g, "'"), word: m[2] })); // the page's HTML writes ' as &#x27;
+
+  it("there are 16 verdict cells: 13 PASS and 3 FAIL, as counted by hand", () => {
+    expect(V3_BLOCK.filter((line) => line.endsWith(" | PASS"))).toHaveLength(13);
+    expect(V3_BLOCK.filter((line) => line.endsWith(" | FAIL"))).toHaveLength(3);
+    expect(verdictCells.filter((c) => c.word === "PASS")).toHaveLength(13);
+    expect(verdictCells.filter((c) => c.word === "FAIL")).toHaveLength(3);
+  });
+
+  it("every FAIL cell is red (the danger colour) with a cross; no PASS cell is red or has a cross", () => {
+    for (const cell of verdictCells.filter((c) => c.word === "FAIL")) {
+      expect(cell.cls).toContain("text-danger");
+      expect(cell.cls).toContain("before:content-['✕']");
+      expect(cell.cls).not.toContain("✓");
+    }
+    for (const cell of verdictCells.filter((c) => c.word === "PASS")) {
+      expect(cell.cls).not.toContain("text-danger");
+      expect(cell.cls).not.toContain("✕");
+    }
+  });
+
+  it("every PASS cell has a tick: the two verdicts differ by a symbol as well as by colour", () => {
+    for (const cell of verdictCells.filter((c) => c.word === "PASS")) expect(cell.cls).toContain("before:content-['✓']");
+  });
+
+  it("the words on the page are unchanged: the cells still say PASS and FAIL and nothing else (no symbol in the text)", () => {
+    const lines = mainLines(html).filter((line) => line.split(" | ").length === 5).slice(1);
+    expect(lines.map((line) => line.split(" | ")[1])).toEqual(
+      V3_BLOCK.filter((line) => /\| (PASS|FAIL)$/.test(line)).map((line) => line.split(" | ")[4]),
+    );
+    expect(html).not.toMatch(/>[^<]*[✓✕][^<]*</);
+  });
+});
