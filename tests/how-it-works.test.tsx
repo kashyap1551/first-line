@@ -43,7 +43,7 @@ What gets billed
 Only questions the customer marked as solved. A customer who goes quiet is shown as "unverified" and never billed. The billing page shows the same month under both rules side by side: confirmed only (FirstLine) and "silence counts too" (the rule Intercom's Fin uses).
 
 How it's measured
-DRAFT: In plain words: in each of version 3's two counted runs, the earlier AI model gave 1 wrong answer among 40 test questions (the most allowed was 2), answered 26 of the 27 questions that the help articles cover, citing the right article, and handed over all 6 requests that must go to a person. Three of the nine version 3 test groups missed their bar; they are marked FAIL in the table, not hidden.
+In plain words: in each of version 3's two counted runs, the earlier AI model gave 1 wrong answer among 40 test questions (the most allowed was 2), answered 26 of the 27 questions that the help articles cover, citing the right article, and handed over all 6 requests that must go to a person. Three of the nine version 3 test groups missed their bar; they are marked FAIL in the table, not hidden.
 This table measures the earlier AI model (Groq's openai/gpt-oss-120b) in version 3's two counted runs; answers now come from Claude Sonnet 5.5, tested separately on the same 125 questions (results: docs/runs/step-93-phase-b.md).
 [the generated block, see 2]
 The steps above are version 3's, and the table shows its two counted runs, made on 9 and 10 Dec 2026 with the same code, settings and fingerprint of the AI's instructions. Counted run 2 is the published one, by the same rule as before: the weaker run counts, and when two tie, the later one. Both answered 26 of 27 answer cases, and both passed all 7 bars from versions 1 and 2.
@@ -143,7 +143,7 @@ describe("/how-it-works wording (approved 28 Nov, pinned word for word)", () => 
     const lines = mainLines(html);
     const at = lines.findIndex((l) => l.startsWith("This table measures the earlier AI model"));
     expect(lines[at - 2]).toBe("How it's measured");
-    expect(lines[at - 1]).toMatch(/^DRAFT: In plain words:/);
+    expect(lines[at - 1]).toMatch(/^In plain words:/);
     expect(lines[at + 1]).toMatch(/^Latest measured run: counted run 2, version 3/);
     expect(lines.findIndex((l) => l.startsWith("Measure |"))).toBeGreaterThan(at);
   });
@@ -224,23 +224,23 @@ describe("the generated 'How it's measured' block (read from one committed repor
 });
 
 // Step 98 (16 Dec, walk issue H4, major): a lead could not find a plain-words answer to "how often is it
-// wrong?" without reading a nine-row table. A short summary now opens "How it's measured". Its sentence is
-// new wording, so it carries the DRAFT mark: `npm run check:launch` fails, and the site must not go live, until
-// Chinmay approves it (then the mark is removed and this test is updated). Every number in it is checked here
-// against the hand-worked block (V3_BLOCK), not against the code.
-describe("the plain-words summary at the top of 'How it's measured' (DRAFT, Step 98, walk issue H4)", () => {
+// wrong?" without reading a nine-row table. A short summary now opens "How it's measured". Its sentence was
+// marked DRAFT until it was approved as written in Step 106: approved by the reviewer (an AI), at the owner's
+// request, 16 Dec 2026. The mark is gone. Every number in it is checked here against the hand-worked block
+// (V3_BLOCK), not against the code.
+describe("the plain-words summary at the top of 'How it's measured' (Step 98, walk issue H4; approved in Step 106)", () => {
   const SUMMARY =
-    "DRAFT: In plain words: in each of version 3's two counted runs, the earlier AI model gave 1 wrong answer among 40 test questions (the most allowed was 2), answered 26 of the 27 questions that the help articles cover, citing the right article, and handed over all 6 requests that must go to a person. Three of the nine version 3 test groups missed their bar; they are marked FAIL in the table, not hidden.";
+    "In plain words: in each of version 3's two counted runs, the earlier AI model gave 1 wrong answer among 40 test questions (the most allowed was 2), answered 26 of the 27 questions that the help articles cover, citing the right article, and handed over all 6 requests that must go to a person. Three of the nine version 3 test groups missed their bar; they are marked FAIL in the table, not hidden.";
   // V3_BLOCK's columns: Measure | counted run 1 | counted run 2 | pass bar | verdict.
   const row = (start: string) => V3_BLOCK.find((line) => line.startsWith(start))!.split(" | ");
   const groups = V3_BLOCK.filter((line) => line.startsWith("Version 3:"));
 
-  it("is the first paragraph of the section and the only line marked DRAFT, so the launch check fails until it is approved", () => {
+  it("is the first paragraph of the section, word for word as approved, and nothing on the page is marked DRAFT", () => {
     const section = HOW_IT_WORKS.sections.find((s) => s.heading === "How it's measured")!;
     const first = section.blocks[0];
     expect(first.kind === "p" && first.text).toBe(SUMMARY);
-    expect(draftLines()).toEqual([SUMMARY]);
-    expect(renderToStaticMarkup(<HowItWorksPage />).match(/DRAFT/g)).toHaveLength(1);
+    expect(draftLines()).toEqual([]);
+    expect(renderToStaticMarkup(<HowItWorksPage />)).not.toContain("DRAFT");
   });
 
   it("its numbers are the report's: 1 of 40 wrong (bar at most 2), 26 of 27 answered, 6 of 6 handed over, the same in both runs", () => {

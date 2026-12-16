@@ -102,9 +102,7 @@ describe("the facts record", () => {
 
 describe("approved by Chinmay on 15 Dec (Step 94): no DRAFT mark is left", () => {
   it("the privacy text and the how-it-works Privacy list hold no DRAFT mark, so the launch check has nothing to flag", () => {
-    // Step 98: the one DRAFT sentence allowed is the plain-words summary in "How it's measured" (walk issue H4),
-    // not part of the privacy text or its list; tests/how-it-works.test.tsx pins it.
-    expect(draftLines().filter((line) => !line.startsWith("DRAFT: In plain words:"))).toEqual([]);
+    expect(draftLines()).toEqual([]);
     expect(privacyText()).not.toContain("DRAFT");
     expect(howItWorksPrivacy.join("\n")).not.toContain("DRAFT");
   });
