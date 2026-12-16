@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { V3_BLOCK } from "./v3-block";
+import { LINE_ABOVE_TABLE, V3_BLOCK } from "./v3-block";
 import type { EvalReport } from "../lib/eval-report";
 import {
   EARLIER_REPORT,
@@ -8,6 +8,7 @@ import {
   measuredLines,
   measuredMarkdown,
   PUBLISHED_REPORT,
+  publishedBlock,
 } from "../lib/published-report";
 
 // Step 92 (Chinmay, 10 Dec): version 3 ships on its two counted runs. The published
@@ -38,6 +39,21 @@ describe("which reports the site publishes (Step 92)", () => {
 describe("the real published block: version 3's two counted runs (Step 92)", () => {
   it("7 bars of versions 1 and 2, then the 9 version 3 groups, both runs side by side, as worked out by hand", () => {
     expect(measuredLines(measuredBlock(loadPublishedReport()))).toEqual(V3_BLOCK);
+  });
+
+  it("what is published is that block with one change: the approved line above the table (Step 107)", () => {
+    expect(publishedBlock(loadPublishedReport())).toEqual({ ...measuredBlock(loadPublishedReport()), latest: LINE_ABOVE_TABLE });
+  });
+
+  // The line names both runs in the table, so it must not sit above any other table (Step 107).
+  it("that line appears only above those two runs: any other published report keeps the generated line", () => {
+    const published = loadPublishedReport();
+    const alone = { ...published, earlier: undefined };
+    expect(publishedBlock(alone).latest).toBe("Latest measured run: counted run 2, version 3 (10 Dec 2026).");
+    const otherWayRound = { ...published.earlier!, earlier: published };
+    expect(publishedBlock(otherWayRound).latest).toBe(
+      "Latest measured run: counted run 1, version 3 (9 Dec 2026). Counted run 2, version 3 (10 Dec 2026) is shown beside it.",
+    );
   });
 
   it("the three groups that missed stay FAIL; nothing in the block is INCOMPLETE", () => {

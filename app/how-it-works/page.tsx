@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { loadPublishedReport, measuredBlock } from "@/lib/published-report";
+import { loadPublishedReport, publishedBlock } from "@/lib/published-report";
 import { HOW_IT_WORKS, type CopyBlock } from "@/lib/site-copy";
 import { SiteFooter } from "../components/site-footer";
 import { SiteNav } from "../components/site-nav";
@@ -35,7 +35,7 @@ function verdictStyle(verdict: string): string {
 
 /** The generated "How it's measured" block, from the published eval report (and the run shown beside it). */
 function Measured() {
-  const block = measuredBlock(loadPublishedReport());
+  const block = publishedBlock(loadPublishedReport());
   return (
     <>
       <p>{block.latest}</p>

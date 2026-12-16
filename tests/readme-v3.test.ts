@@ -136,8 +136,10 @@ describe("README: 'How it's measured' with version 3's results (Step 92; Step 88
     expect(lines).not.toContain("Numbers from 9 Dec 2026.");
     expect(README).not.toContain("956 automated tests");
     expect(README).not.toContain("are expected to fail");
+    // Step 107: Claude drafted 75 of the 125, so the questions are not called hand-written.
+    expect(README).not.toContain("hand-written questions");
     expect(lines).toContain(
-      "- **The AI's answers** are measured separately, by the eval above. Version 2: two counted runs of the same 60 hand-written questions; counted run 1 passed all seven bars and counted run 2 missed one (answer cases 23 of 27, bar at least 24). Version 3: two counted runs of the 125 hand-written questions; both passed all seven bars from versions 1 and 2, and both missed three of the nine version 3 groups (table above).",
+      "- **The AI's answers** are measured separately, by the eval above. Version 2: two counted runs of the same 60 questions; counted run 1 passed all seven bars and counted run 2 missed one (answer cases 23 of 27, bar at least 24). Version 3: two counted runs of the 125 questions; both passed all seven bars from versions 1 and 2, and both missed three of the nine version 3 groups (table above).",
     );
   });
 });

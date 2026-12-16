@@ -88,7 +88,7 @@ The full list, with dates, is in [docs/DECISIONS.md](docs/DECISIONS.md).
 - Version 3: practice runs on part of the questions (8 Dec 2026, not counted); then two counted runs with the same code, settings and fingerprint of the AI's instructions, started 9 Dec 19:05 and 10 Dec 03:47 (Berlin time), about 9 hours apart (the 24-hour wait between counted runs was dropped on 10 Dec); and a held-out run after the launch. 65 cases (C61–C125) were added for version 3, so the answer key now has 125.
 - Two questions the owner was unsure about are scored separately. Whether an answer adds detail its article doesn't contain is scored by hand, not by an AI.
 
-Latest counted run: Claude Sonnet 5.5, 15 Dec 2026 (Step 93-B). The table below is version 3's counted run 2 (10 Dec 2026), with the earlier model. Counted run 1, version 3 (9 Dec 2026) is shown beside it.
+Latest test run: Claude Sonnet 5.5, 15 Dec 2026 (Step 93-B). The table below is version 3's counted run 2 (10 Dec 2026), with the earlier model. Counted run 1, version 3 (9 Dec 2026) is shown beside it.
 
 | Measure | Counted run 1, version 3 | Counted run 2, version 3 | Pass bar | Verdict |
 |---|---|---|---|---|
@@ -135,7 +135,7 @@ Numbers from 10 Dec 2026.
 - **91 browser tests, run in both Chrome's engine and Safari's engine (WebKit), 182 runs in all,** use the built site the way a visitor would: the access code, asking questions, the team inbox and billing pages, and clicking every link. They make no real AI calls: answers are faked in the browser, and the server runs with a fake key.
 - **Accessibility:** an automated scan (axe) of 16 screens, including the gate, every page and screens filled with data, found no issues of any level. The access page and every page are scanned again in a light and a dark browser, with the same result. It's an automated scan only, not a test with a screen reader.
 - **Security:** every page sends a strict Content Security Policy (browser rules that block any script the site didn't send itself) and other security headers, all checked by tests. A security review found nothing high-risk, one medium risk (someone with the access code could use up the day's AI allowance; accepted for now) and five low ones ([docs/security-review.md](docs/security-review.md)).
-- **The AI's answers** are measured separately, by the eval above. Version 2: two counted runs of the same 60 hand-written questions; counted run 1 passed all seven bars and counted run 2 missed one (answer cases 23 of 27, bar at least 24). Version 3: two counted runs of the 125 hand-written questions; both passed all seven bars from versions 1 and 2, and both missed three of the nine version 3 groups (table above).
+- **The AI's answers** are measured separately, by the eval above. Version 2: two counted runs of the same 60 questions; counted run 1 passed all seven bars and counted run 2 missed one (answer cases 23 of 27, bar at least 24). Version 3: two counted runs of the 125 questions; both passed all seven bars from versions 1 and 2, and both missed three of the nine version 3 groups (table above).
 - **Real Safari and iPhone** aren't covered by the automated tests; they're checked by hand on the live site before it's shared.
 
 ## Known limits

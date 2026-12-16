@@ -28,3 +28,13 @@ export const V3_BLOCK = [
   `Version 3: Outside review's questions | ${REVIEW} 18 of 19 | ${REVIEW} 19 of 19 | 0 wrong answers; 0 dropped; every expected handover handed over; at least 16 of 19 as expected. | PASS`,
   "Counted run 1, version 3: 125 test questions, 98 AI calls, status COMPLETE. Counted run 2, version 3: 125 test questions, 98 AI calls, status COMPLETE.",
 ];
+
+// Step 107: the line above the published table, the same words on /how-it-works and in the README. Typed here by
+// hand from the approval (the reviewer, an AI, at the owner's request, 16 Dec 2026; docs/rounds/STEP-107.md). It is
+// the one line of the published block that is not generated: it also names the newer Claude Sonnet 5.5 test run,
+// which is not in the table.
+export const LINE_ABOVE_TABLE =
+  "Latest test run: Claude Sonnet 5.5, 15 Dec 2026 (Step 93-B). The table below is version 3's counted run 2 (10 Dec 2026), with the earlier model. Counted run 1, version 3 (9 Dec 2026) is shown beside it.";
+
+/** What /how-it-works and the README show: that line, then the generated header, rows and summary. */
+export const PUBLISHED_BLOCK = [LINE_ABOVE_TABLE, ...V3_BLOCK.slice(1)];
