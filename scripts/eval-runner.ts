@@ -1,4 +1,5 @@
 import { mkdirSync, realpathSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { parseArgs } from "node:util";
 import { failureFacts } from "../lib/ai-errors";
@@ -20,6 +21,7 @@ import {
 import { evalHistory, type EvalCase } from "../lib/eval-score";
 import { checksText } from "../lib/eval-v3";
 import { needsAi } from "../lib/smalltalk";
+import { HELDOUT_REFUSED, isHeldoutPath } from "./heldout-runner";
 
 // The parts of the eval runner that tests can drive with a fake AI.
 // scripts/eval.ts wires them to the real Groq call.
@@ -352,9 +354,10 @@ function isInside(path: string, projectDir: string): boolean {
  * Reads the eval's options. A relative --cases is read from projectDir (the folder
  * npm runs in). "heldout" is refused when its cases file is inside projectDir
  * (owner decision 2026-11-29), and when its report folder is (owner decision
- * 2026-11-30). The cases check comes first.
+ * 2026-11-30). The cases check comes first. Before any of that, and for every label:
+ * a --cases or --out in the owner's held-out folder is refused (Step 105).
  */
-export function parseEvalArgs(argv: string[], projectDir: string = process.cwd()): EvalArgs | { error: string } {
+export function parseEvalArgs(argv: string[], projectDir: string = process.cwd(), home: string = homedir()): EvalArgs | { error: string } {
   try {
     const { values } = parseArgs({
       args: argv,
@@ -370,6 +373,10 @@ export function parseEvalArgs(argv: string[], projectDir: string = process.cwd()
     const label = values.label;
     if (!label || !(LABELS as readonly string[]).includes(label)) {
       return { error: `--label must be one of: ${LABELS.join(", ")}` };
+    }
+    // Ahead of the checks below: they look at the paths on disk, and this one must not.
+    if ([values.cases, values.out].some((path) => isHeldoutPath(resolve(projectDir, path), home))) {
+      return { error: HELDOUT_REFUSED };
     }
     // heldout, v2-heldout (3 Dec, Step 66) and v3-heldout (8 Dec, Step 86b) get the same checks.
     const heldOut = HELDOUT_LABELS.includes(label);

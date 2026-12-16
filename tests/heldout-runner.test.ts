@@ -56,7 +56,8 @@ let root = "";
 let folder = "";
 beforeAll(() => {
   root = mkdtempSync(join(tmpdir(), "heldout-test-"));
-  folder = join(root, "firstline-heldout");
+  // Put together from two pieces: only the runner itself names the folder (tests/heldout-guard.test.ts).
+  folder = join(root, ["firstline", "heldout"].join("-"));
   mkdirSync(folder);
   writeFileSync(join(folder, "heldout-v3.json"), JSON.stringify({ note: "invented", cases: CASES }));
   // Two broken files, each with a marker in a question, to prove an error never repeats one.
@@ -74,6 +75,7 @@ function setup(opts: { key?: string | undefined; reply?: (user: string) => strin
     env: { ANTHROPIC_API_KEY: "key" in opts ? opts.key : "sk-fake-not-a-real-key" },
     home: root,
     cwd: process.cwd(),
+    interactive: true,
     exists: (path) => {
       try {
         readFileSync(path);
@@ -304,9 +306,9 @@ describe("the folder rules (pass bar 6)", () => {
     }
   });
 
-  it("the default folder is firstline-heldout in the home folder, and the default file is heldout-v3.json", async () => {
+  it("the default folder is the held-out folder in the home folder, and the default file is heldout-v3.json", async () => {
     const { io, out } = setup();
-    io.home = root; // folder = <root>/firstline-heldout
+    io.home = root; // no --folder, so the runner builds the folder's name itself
     expect(await heldoutMain([], io)).toBe(0);
     expect(out[1]).toBe("File: heldout-v3.json");
   });

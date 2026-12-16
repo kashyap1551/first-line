@@ -1,3 +1,4 @@
+import { homedir } from "node:os";
 import { join, resolve, sep } from "node:path";
 import { AI_STEPS, ANTHROPIC_PRICES, costUsd, type AnthropicModel, type TokenUsage } from "../lib/ai-config";
 import { ANSWER_SCHEMA } from "../lib/ai-schemas";
@@ -20,6 +21,22 @@ import { articles } from "../lib/help-centre";
 // code as the published runs (verdict() in lib/eval-score.ts, the real answer step and quote check);
 // the AI only writes the replies. All of the outside world comes in through HeldoutIo, so the
 // tests (tests/heldout-runner.test.ts) use a fake folder and a fake AI.
+//
+// Step 105: this is the only file that names the folder, and the command reads it only when someone
+// is at a terminal. tests/heldout-guard.test.ts holds both rules.
+
+const FOLDER_NAME = "firstline-heldout";
+const NO_TERMINAL = "This reads your held-out questions, so it only runs when you type it yourself in a terminal. Nothing was read.";
+/** What the other scripts say when they are pointed at the folder. */
+export const HELDOUT_REFUSED = "Refusing to start: that path is in your held-out folder. Only npm run heldout may read it.";
+
+/**
+ * True when `path` is the held-out folder or anything in it. Decided from the text of the path alone,
+ * so asking never opens, lists or looks at the folder. Capitals are ignored, as a Mac's disk ignores them.
+ */
+export function isHeldoutPath(path: string, home: string = homedir()): boolean {
+  return isInside(resolve(path).toLowerCase(), resolve(home, FOLDER_NAME).toLowerCase());
+}
 
 const DEFAULT_FILE = "heldout-v3.json";
 const DEFAULT_CAP_USD = 1;
@@ -37,6 +54,8 @@ export type HeldoutIo = {
   env: Record<string, string | undefined>;
   home: string;
   cwd: string;
+  /** True only when a person can type into this process. */
+  interactive: boolean;
   exists: (path: string) => boolean;
   read: (path: string) => string;
   /** One request to Claude. Throws on any failure. */
@@ -125,13 +144,17 @@ async function oneCall(io: HeldoutIo, key: string, params: ReturnType<typeof bui
 /** Runs the command. Returns the exit code: 0 done, 1 a problem with the command or the file, 2 stopped at the cap. */
 export async function heldoutMain(argv: string[], io: HeldoutIo): Promise<number> {
   const say = io.out;
+  if (!io.interactive) {
+    say(NO_TERMINAL);
+    return 1;
+  }
   const args = parseArgs(argv);
   if ("error" in args) {
     say(args.error);
     return 1;
   }
 
-  const folder = resolve(args.folder ?? join(io.home, "firstline-heldout"));
+  const folder = resolve(args.folder ?? join(io.home, FOLDER_NAME));
   if (isInside(folder, resolve(io.cwd))) {
     say("That folder is inside the project. A held-out file must stay outside it: choose another folder with --folder <path>.");
     return 1;
