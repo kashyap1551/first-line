@@ -2,6 +2,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import type { Article } from "../lib/content";
+import { HELDOUT_REFUSED, isHeldoutPath } from "./heldout-runner";
 
 // Hand scoring of "Adds unsupported detail?" (owner decisions 2026-11-28, Step 19).
 // Plain code only, no AI. The worksheet and summary are written next to the
@@ -25,6 +26,8 @@ export type HandscoreOptions = {
   /** Where Chinmay's scores live: <scoresDir>/<report base name>.json. */
   scoresDir: string;
   articles: Article[];
+  /** Only for tests: the home folder that holds the held-out folder. */
+  home?: string;
 };
 
 const fail = (message: string): never => {
@@ -33,10 +36,12 @@ const fail = (message: string): never => {
 
 const baseName = (reportPath: string) => basename(reportPath).replace(/\.json$/, "");
 
-function loadReport(reportPath: string): { report: Report; questions: Map<string, string> } {
+function loadReport(reportPath: string, home: string | undefined): { report: Report; questions: Map<string, string> } {
+  if (isHeldoutPath(reportPath, home)) fail(HELDOUT_REFUSED);
   if (!existsSync(reportPath)) fail(`Report not found: ${reportPath}`);
   const report = JSON.parse(readFileSync(reportPath, "utf8")) as Report;
   const casesPath = isAbsolute(report.meta.casesFile) ? report.meta.casesFile : resolve(report.meta.casesFile);
+  if (isHeldoutPath(casesPath, home)) fail(HELDOUT_REFUSED);
   if (!existsSync(casesPath)) fail(`The report's cases file was not found: ${report.meta.casesFile}`);
   const cases = JSON.parse(readFileSync(casesPath, "utf8")).cases as { id: string; question: string }[];
   return { report, questions: new Map(cases.map((c) => [c.id, c.question])) };
@@ -119,7 +124,7 @@ function summaryText(name: string, report: Report, scoresPath: string, scores: M
 /** Writes the worksheet (or, with summary, the summary) next to the report. Throws a plain message on bad input. */
 export function runHandscore(options: HandscoreOptions): { written: string; text: string } {
   const name = baseName(options.reportPath);
-  const { report, questions } = loadReport(options.reportPath);
+  const { report, questions } = loadReport(options.reportPath, options.home);
   const folder = dirname(options.reportPath);
   if (options.summary) {
     const scoresPath = join(options.scoresDir, `${name}.json`);

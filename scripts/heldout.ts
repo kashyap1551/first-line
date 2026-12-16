@@ -17,6 +17,7 @@ try {
     env: process.env,
     home: homedir(),
     cwd: process.cwd(),
+    interactive: process.stdin.isTTY === true,
     exists: existsSync,
     read: (path) => readFileSync(path, "utf8"),
     ask: (apiKey, params) => anthropicClient(apiKey).messages.create(params, { timeout: AI_TIMEOUT_MS }),

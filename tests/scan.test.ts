@@ -12,12 +12,6 @@ const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), "..", "scripts", "s
 // A key-shaped string, built from pieces so no file ever contains the literal text
 // (the scan itself, and the pre-push hook, would otherwise find this file).
 const FAKE_KEY = ["gsk", "_"].join("") + "Ab3".repeat(8);
-// An invented held-out question, never one from the real held-out file.
-const INVENTED_QUESTION = "Can my pet llama sign Tallyfox invoices on my behalf?";
-// An invented question for the version 2 held-out file (Step 71), never a real one.
-const INVENTED_QUESTION_V2 = "Will Tallyfox print my invoices on recycled moon paper?";
-// An invented question for the version 3 held-out file (Step 86b), never a real one.
-const INVENTED_QUESTION_V3 = "Can Tallyfox deliver my invoices by homing pigeon on Sundays?";
 // An invented access code, never a real one (Step 37).
 const INVENTED_CODE = "invented-scan-access-code-0001";
 
@@ -29,9 +23,6 @@ function writeEnvLocal(content: string) {
 
 let root: string;
 let repo: string;
-let heldout: string;
-let heldoutV2: string;
-let heldoutV3: string;
 
 // Plain git, ignoring the user's own hooks and signing settings.
 const git = (cwd: string, ...args: string[]) =>
@@ -50,21 +41,13 @@ function commit(files: Record<string, string>, message = "change") {
   git(repo, "commit", "-q", "-m", message);
 }
 
-// All three held-out paths always point at invented files here, so a test never
-// reads the real held-out files in the home folder.
-function scan(heldoutFile = heldout, heldoutV2File = heldoutV2, extraEnv: Record<string, string | undefined> = {}) {
-  const env: Record<string, string | undefined> = {
-    ...process.env,
-    FIRSTLINE_HELDOUT_FILE: heldoutFile,
-    FIRSTLINE_HELDOUT_V2_FILE: heldoutV2File,
-    FIRSTLINE_HELDOUT_V3_FILE: heldoutV3,
-    ...extraEnv,
-  };
-  for (const [k, v] of Object.entries(env)) if (v === undefined) delete env[k];
+// The scan never looks at held-out files (Step 105, tests/heldout-guard.test.ts). The made-up home
+// folder is a second lock: nothing in the real one is within reach of these tests.
+function scan(extraEnv: Record<string, string> = {}) {
   const result = spawnSync(process.execPath, [SCRIPT], {
     cwd: repo,
     encoding: "utf8",
-    env: env as NodeJS.ProcessEnv,
+    env: { ...process.env, HOME: root, ...extraEnv },
   });
   return { code: result.status, out: `${result.stdout}${result.stderr}` };
 }
@@ -74,12 +57,6 @@ beforeEach(() => {
   repo = join(root, "repo");
   mkdirSync(repo);
   git(repo, "init", "-q", "-b", "main");
-  heldout = join(root, "heldout.json");
-  writeFileSync(heldout, JSON.stringify({ cases: [{ id: "H99", question: INVENTED_QUESTION }] }));
-  heldoutV2 = join(root, "heldout-v2.json");
-  writeFileSync(heldoutV2, JSON.stringify({ cases: [{ id: "H98", question: INVENTED_QUESTION_V2 }] }));
-  heldoutV3 = join(root, "heldout-v3.json");
-  writeFileSync(heldoutV3, JSON.stringify({ cases: [{ id: "H96", question: INVENTED_QUESTION_V3 }] }));
   commit({ "README.md": "# Test repo\n", "lib/a.ts": "export const a = 1;\n" }, "start");
 });
 afterEach(() => {
@@ -92,7 +69,6 @@ describe("npm run scan", () => {
     expect(code).toBe(0);
     expect(out).toContain("key-shaped text: none");
     expect(out).toContain(".env files: none");
-    expect(out).toContain("held-out text: none");
     expect(out).toContain("Scan passed.");
   });
 
@@ -124,21 +100,6 @@ describe("npm run scan", () => {
     expect(out).not.toContain("SOMETHING=1");
   });
 
-  it("scan: a planted held-out question is found (file name only, never the question)", () => {
-    commit({ "docs/notes.md": `Notes.\n${INVENTED_QUESTION}\n` });
-    const { code, out } = scan();
-    expect(code).toBe(1);
-    expect(out).toContain("held-out text: 1 found in: docs/notes.md");
-    expect(out).toContain("Scan FAILED.");
-    expect(out).not.toContain(INVENTED_QUESTION);
-  });
-
-  it("scan: no held-out file means the held-out check is skipped", () => {
-    const { code, out } = scan(join(root, "missing.json"));
-    expect(code).toBe(0);
-    expect(out).toContain("held-out file not found: skipped");
-  });
-
   it("scan: commits already on origin are not checked for keys", () => {
     // A key already pushed earlier (so outside the scan), then a clean new commit.
     const origin = join(root, "origin.git");
@@ -151,137 +112,6 @@ describe("npm run scan", () => {
     expect(out).toContain("1 commit not yet on origin/main");
     expect(out).toContain("key-shaped text: none");
     expect(code).toBe(0);
-  });
-});
-
-// Step 71 (3 Dec): the version 2 held-out file (~/firstline-heldout/heldout-v2.json,
-// or FIRSTLINE_HELDOUT_V2_FILE) is checked the same way as the first one.
-describe("npm run scan: the version 2 held-out file (Step 71)", () => {
-  it("scan: a clean repo checks both held-out files", () => {
-    const { code, out } = scan();
-    expect(code).toBe(0);
-    expect(out).toMatch(/\n  held-out text: none \(1 question checked in \d+ tracked files\)\n/);
-    expect(out).toMatch(/\n  held-out text \(version 2 file\): none \(1 question checked in \d+ tracked files\)\n/);
-    expect(out).toContain("Scan passed.");
-  });
-
-  it("scan: a planted question from the version 2 held-out file is found (file name only, never the question)", () => {
-    commit({ "docs/v2-notes.md": `Notes.\n${INVENTED_QUESTION_V2}\n` });
-    const { code, out } = scan();
-    expect(code).toBe(1);
-    expect(out).toContain("held-out text (version 2 file): 1 found in: docs/v2-notes.md");
-    expect(out).toContain("held-out text: none"); // the first file's question is not there
-    expect(out).toContain("Scan FAILED.");
-    expect(out).not.toContain(INVENTED_QUESTION_V2);
-  });
-
-  it("scan: a version 2 question in other letter case is found too", () => {
-    commit({ "lib/v2.ts": `// ${INVENTED_QUESTION_V2.toUpperCase()}\n` });
-    const { code, out } = scan();
-    expect(code).toBe(1);
-    expect(out).toContain("held-out text (version 2 file): 1 found in: lib/v2.ts");
-  });
-
-  it("scan: questions from both files in tracked files are both found, each on its own line", () => {
-    commit({ "docs/a.md": `${INVENTED_QUESTION}\n`, "docs/b.md": `${INVENTED_QUESTION_V2}\n` });
-    const { code, out } = scan();
-    expect(code).toBe(1);
-    expect(out).toContain("held-out text: 1 found in: docs/a.md");
-    expect(out).toContain("held-out text (version 2 file): 1 found in: docs/b.md");
-    expect(out).not.toContain(INVENTED_QUESTION);
-    expect(out).not.toContain(INVENTED_QUESTION_V2);
-  });
-
-  it("scan: no version 2 held-out file means its check is skipped, and the first file is still checked", () => {
-    commit({ "docs/notes.md": `${INVENTED_QUESTION}\n` });
-    const { code, out } = scan(heldout, join(root, "missing-v2.json"));
-    expect(out).toContain("version 2 held-out file not found: skipped");
-    expect(out).toContain("held-out text: 1 found in: docs/notes.md");
-    expect(code).toBe(1);
-  });
-
-  it("scan: a version 2 held-out file that is not valid JSON fails the scan, without printing it", () => {
-    writeFileSync(heldoutV2, `{ "cases": [ ${INVENTED_QUESTION_V2}`);
-    const { code, out } = scan();
-    expect(code).toBe(1);
-    expect(out).toContain("held-out text (version 2 file): the held-out file could not be read");
-    expect(out).toContain("Scan FAILED.");
-    expect(out).not.toContain(INVENTED_QUESTION_V2);
-  });
-
-  it("scan: without FIRSTLINE_HELDOUT_V2_FILE, it reads ~/firstline-heldout/heldout-v2.json", () => {
-    // A made-up home folder, so the real one is never read.
-    const home = join(root, "home");
-    mkdirSync(join(home, "firstline-heldout"), { recursive: true });
-    writeFileSync(
-      join(home, "firstline-heldout", "heldout-v2.json"),
-      JSON.stringify({ cases: [{ id: "H97", question: INVENTED_QUESTION_V2 }] }),
-    );
-    commit({ "docs/home.md": `${INVENTED_QUESTION_V2}\n` });
-    const { code, out } = scan(heldout, "", { FIRSTLINE_HELDOUT_V2_FILE: undefined, HOME: home });
-    expect(code).toBe(1);
-    expect(out).toContain("held-out text (version 2 file): 1 found in: docs/home.md");
-    expect(out).not.toContain(INVENTED_QUESTION_V2);
-  });
-
-  it("scan: the output never names or prints the held-out files' contents", () => {
-    commit({ "docs/notes.md": `${INVENTED_QUESTION}\n${INVENTED_QUESTION_V2}\n` });
-    const { out } = scan();
-    expect(out).not.toContain("llama");
-    expect(out).not.toContain("moon paper");
-    expect(out).not.toContain("H98");
-    expect(out).not.toContain("H99");
-  });
-});
-
-// Step 86b (8 Dec): the version 3 held-out file (~/firstline-heldout/heldout-v3.json,
-// or FIRSTLINE_HELDOUT_V3_FILE) is checked the same way as the version 2 one.
-describe("npm run scan: the version 3 held-out file (Step 86b)", () => {
-  it("scan: a clean repo checks the version 3 file too", () => {
-    const { code, out } = scan();
-    expect(code).toBe(0);
-    expect(out).toMatch(/\n  held-out text \(version 3 file\): none \(1 question checked in \d+ tracked files\)\n/);
-  });
-
-  it("scan: a planted question from the version 3 held-out file is found (file name only, never the question)", () => {
-    commit({ "docs/v3-notes.md": `Notes.\n${INVENTED_QUESTION_V3.toUpperCase()}\n` });
-    const { code, out } = scan();
-    expect(code).toBe(1);
-    expect(out).toContain("held-out text (version 3 file): 1 found in: docs/v3-notes.md");
-    expect(out).toContain("Scan FAILED.");
-    expect(out.toLowerCase()).not.toContain("pigeon");
-    expect(out).not.toContain("H96");
-  });
-
-  it("scan: no version 3 held-out file means its check is skipped, and the others are still checked", () => {
-    commit({ "docs/notes.md": `${INVENTED_QUESTION_V2}\n` });
-    const { code, out } = scan(heldout, heldoutV2, { FIRSTLINE_HELDOUT_V3_FILE: join(root, "missing-v3.json") });
-    expect(out).toContain("version 3 held-out file not found: skipped");
-    expect(out).toContain("held-out text (version 2 file): 1 found in: docs/notes.md");
-    expect(code).toBe(1);
-  });
-
-  it("scan: a version 3 held-out file that is not valid JSON fails the scan, without printing it", () => {
-    writeFileSync(heldoutV3, `{ "cases": [ ${INVENTED_QUESTION_V3}`);
-    const { code, out } = scan();
-    expect(code).toBe(1);
-    expect(out).toContain("held-out text (version 3 file): the held-out file could not be read");
-    expect(out).not.toContain(INVENTED_QUESTION_V3);
-  });
-
-  it("scan: without FIRSTLINE_HELDOUT_V3_FILE, it reads ~/firstline-heldout/heldout-v3.json", () => {
-    // A made-up home folder, so the real one is never read.
-    const home = join(root, "home");
-    mkdirSync(join(home, "firstline-heldout"), { recursive: true });
-    writeFileSync(
-      join(home, "firstline-heldout", "heldout-v3.json"),
-      JSON.stringify({ cases: [{ id: "H95", question: INVENTED_QUESTION_V3 }] }),
-    );
-    commit({ "docs/home.md": `${INVENTED_QUESTION_V3}\n` });
-    const { code, out } = scan(heldout, heldoutV2, { FIRSTLINE_HELDOUT_V3_FILE: undefined, HOME: home });
-    expect(code).toBe(1);
-    expect(out).toContain("held-out text (version 3 file): 1 found in: docs/home.md");
-    expect(out).not.toContain(INVENTED_QUESTION_V3);
   });
 });
 
@@ -352,5 +182,24 @@ describe("npm run scan: the access code (Step 37)", () => {
     const { code, out } = scan();
     expect(code).toBe(0);
     expect(out).toContain("access code: not in .env.local: skipped");
+  });
+});
+
+describe("npm run scan: nothing from .env.local is printed (Step 105)", () => {
+  it("scan: when a git command fails, what git had printed is not shown (a diff can hold the access code)", () => {
+    writeEnvLocal(`DEMO_ACCESS_CODE=${INVENTED_CODE}\n`);
+    // A stand-in for git that works normally, except that "git show" prints a diff and then fails.
+    const realGit = execFileSync("/bin/sh", ["-c", "command -v git"], { encoding: "utf8" }).trim();
+    const bin = join(root, "bin");
+    mkdirSync(bin);
+    writeFileSync(
+      join(bin, "git"),
+      `#!/bin/sh\nif [ "$1" = "show" ]; then echo '+const code = "${INVENTED_CODE}";'; exit 1; fi\nexec "${realGit}" "$@"\n`,
+      { mode: 0o755 },
+    );
+    const { code, out } = scan({ PATH: `${bin}:${process.env.PATH}` });
+    expect(out).not.toContain(INVENTED_CODE);
+    expect(out).toContain('Scan FAILED: "git show" did not work.');
+    expect(code).toBe(1);
   });
 });

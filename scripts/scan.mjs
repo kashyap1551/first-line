@@ -1,25 +1,19 @@
 // npm run scan: the checks before every push (CLAUDE.md), in one place.
 // Also run by .githooks/pre-push. Prints counts and file names only, never the
-// matched text or a held-out question. Exits with 1 if anything is found.
+// matched text. Exits with 1 if anything is found. It never looks at the owner's
+// held-out questions or their folder (Step 105, tests/heldout-guard.test.ts).
 //
 // 1. Key-shaped text (the Groq key prefix followed by 20 or more letters or
 //    digits, or the Anthropic key prefix followed by 20 or more of letters,
 //    digits, - and _, since Step 93) in the commits not yet on origin for this
 //    branch, and in the files those commits touch.
 // 2. Any .env file in those commits.
-// 3. Held-out text: any held-out question inside a tracked file, for each
-//    held-out file that exists: the first (default ~/firstline-heldout/heldout.json;
-//    FIRSTLINE_HELDOUT_FILE overrides it, for tests) and, since Step 71, the
-//    version 2 one (default ~/firstline-heldout/heldout-v2.json;
-//    FIRSTLINE_HELDOUT_V2_FILE overrides it) and, since Step 86b, the version 3
-//    one (default ~/firstline-heldout/heldout-v3.json; FIRSTLINE_HELDOUT_V3_FILE).
-// 4. The access code: if .env.local (in the repo's top folder) sets
+// 3. The access code: if .env.local (in the repo's top folder) sets
 //    DEMO_ACCESS_CODE, its value must be in no tracked file and in no commit not
 //    yet on origin (owner decision 30 Nov, Step 37). The value is never printed.
 
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, statSync } from "node:fs";
-import { homedir } from "node:os";
 import { basename, join } from "node:path";
 
 // Built from pieces so this file never contains a key-shaped example itself.
@@ -29,14 +23,22 @@ const KEY_SHAPED = new RegExp(
 );
 const ENV_FILE = /^\.env(\..+)?$/;
 
-const git = (...args) =>
-  execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 256 * 1024 * 1024 });
 const tryGit = (...args) => {
   try {
-    return git(...args);
+    return execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 256 * 1024 * 1024 });
   } catch {
     return null;
   }
+};
+const git = (...args) => {
+  const out = tryGit(...args);
+  if (out === null) {
+    // Never the error itself: Node prints what git had printed along with it, and that can be
+    // a diff holding a key or the access code from .env.local (Step 105).
+    console.error(`Scan FAILED: "git ${args[0]}" did not work.`);
+    process.exit(1);
+  }
+  return out;
 };
 const lines = (text) => text.split("\n").filter((line) => line !== "");
 const count = (text) => (text.match(KEY_SHAPED) ?? []).length;
@@ -103,64 +105,8 @@ if (envFiles.length === 0) {
   report.push(`  .env files: ${envFiles.length} found: ${envFiles.join(", ")}`);
 }
 
-// 3. Held-out questions in tracked files, from each held-out file that exists:
-//    the first one and the versions 2 and 3 ones. Printed: counts and the
-//    names of tracked files with a match, never a question.
+// 3. The access code from .env.local.
 const tracked = git("ls-files", "-z").split("\0").filter((f) => f !== "");
-function checkHeldout(path, label, missingLine) {
-  if (!existsSync(path)) {
-    report.push(missingLine);
-    return;
-  }
-  let questions = null;
-  try {
-    const cases = JSON.parse(readFileSync(path, "utf8")).cases;
-    questions = cases.map((c) => String(c.question ?? "").toLowerCase()).filter((q) => q !== "");
-  } catch {
-    questions = null;
-  }
-  if (questions === null) {
-    failed = true;
-    report.push(`  ${label}: the held-out file could not be read`);
-    return;
-  }
-  const hits = new Map(); // file -> questions found
-  for (const f of tracked) {
-    let text;
-    try {
-      if (!statSync(f).isFile()) continue;
-      text = readFileSync(f, "utf8").toLowerCase();
-    } catch {
-      continue;
-    }
-    const n = questions.filter((q) => text.includes(q)).length;
-    if (n > 0) hits.set(f, n);
-  }
-  if (hits.size === 0) {
-    report.push(`  ${label}: none (${plural(questions.length, "question")} checked in ${plural(tracked.length, "tracked file")})`);
-  } else {
-    failed = true;
-    const total = [...hits.values()].reduce((a, b) => a + b, 0);
-    report.push(`  ${label}: ${total} found in: ${[...hits.keys()].sort().join(", ")}`);
-  }
-}
-checkHeldout(
-  process.env.FIRSTLINE_HELDOUT_FILE || join(homedir(), "firstline-heldout", "heldout.json"),
-  "held-out text",
-  "  held-out file not found: skipped",
-);
-checkHeldout(
-  process.env.FIRSTLINE_HELDOUT_V2_FILE || join(homedir(), "firstline-heldout", "heldout-v2.json"),
-  "held-out text (version 2 file)",
-  "  version 2 held-out file not found: skipped",
-);
-checkHeldout(
-  process.env.FIRSTLINE_HELDOUT_V3_FILE || join(homedir(), "firstline-heldout", "heldout-v3.json"),
-  "held-out text (version 3 file)",
-  "  version 3 held-out file not found: skipped",
-);
-
-// 4. The access code from .env.local.
 const accessCode = (() => {
   const top = tryGit("rev-parse", "--show-toplevel")?.trim();
   const envPath = top ? join(top, ".env.local") : null;
