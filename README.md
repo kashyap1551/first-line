@@ -45,7 +45,7 @@ Next.js, React, TypeScript and Tailwind; Claude Sonnet 5.5, with `openai/gpt-oss
 
 FirstLine is a demo of an AI support agent. It answers customers' questions from a company's help articles, hands the question to a person when it isn't sure, and charges the company only for questions the customer confirms were solved. The company in the demo, Tallyfox (an invoicing app for freelancers), is invented, and so are its 25 help articles and every test question.
 
-**Live demo:** https://first-line-sand.vercel.app (invite-only; access code on request). The Impressum and Privacy pages open without the code. So does the access page, which shows three pictures of the demo: a question answered, the team inbox and the billing page.
+**Live demo:** https://first-line-sand.vercel.app (invite-only; access code on request). The Impressum and Privacy pages open without the code. So does the access page.
 
 ## What you can try
 

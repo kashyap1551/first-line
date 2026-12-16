@@ -132,6 +132,12 @@ export function parseEuroToCents(text: string): number | null {
   return Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
 }
 
+/** How each bill is worked out, as shown under it. */
+export const confirmedFormula = (s: BillingSummary, priceCents: number) =>
+  `${s.resolved} resolved × ${formatEuro(priceCents)}`;
+export const marketFormula = (s: BillingSummary, priceCents: number) =>
+  `(${s.resolved} resolved + ${s.unconfirmed} unverified) × ${formatEuro(priceCents)}`;
+
 /** The line under the market bill. */
 export const unverifiedLine = (s: BillingSummary) =>
   `${formatEuro(s.unverifiedCents)} of this bill (${formatPercent(s.unverifiedShare)}) is for chats nobody confirmed.`;

@@ -9,13 +9,18 @@
 // Pinned word for word in tests/how-it-works.test.tsx, tests/site-pages.test.tsx
 // and tests/access-gate.test.tsx.
 
-/** The footer on every page (wording approved by Chinmay on 30 Nov). */
+/**
+ * The footer on every page: the text and the legal links as approved by Chinmay on 30 Nov; the second
+ * line (who built it, the case study) approved by the reviewer (an AI), at the owner's request, 16 Dec 2026 (Step 110).
+ */
 export const FOOTER = {
   text: "FirstLine is a portfolio project by Chinmay Ramesh Kashyap. Tallyfox is an invented company. Nothing on this site is for sale. Not affiliated with FIRST LINE (firstline.cc).",
   links: [
     { href: "/impressum", label: "Impressum" },
     { href: "/privacy", label: "Privacy" },
   ],
+  builtBy: "Built by Chinmay Kashyap",
+  caseStudy: { href: "https://chinmaykashyap.com/work/firstline/case-study", label: "Read the case study" },
 } as const;
 
 /** The report of the counted Claude Sonnet 5.5 test (Step 93, Phase B), as a file in the repo and on GitHub. */
@@ -179,32 +184,34 @@ export const GATE = {
 } as const;
 
 /**
- * The access page's preview for people without the code (Step 87). All new words,
- * approved as "Chinmay via reviewer, 9 Dec"; pinned in tests/preview.test.tsx.
- * The pictures are taken by `npm run pictures` from the real pages, with replies
- * recorded in a committed eval report (no AI call).
+ * The access page's words for people without the code: the heading over the front door's examples (Step 87,
+ * approved as "Chinmay via reviewer, 9 Dec"), and `ask`, `email` and `askAfter`, which make the line under the
+ * code box (Step 110, approved by the reviewer (an AI), at the owner's request, 16 Dec 2026). The three
+ * screenshots that used to be here were removed in Step 110b.
  */
 export const PREVIEW = {
   heading: "No code? Here is what it does",
-  pictures: [
-    {
-      file: "preview-demo.jpg",
-      alt: "The demo: a customer asks how to bill a client every month, FirstLine answers with the exact quote from the help article, and the customer's Yes is recorded.",
-      caption: "The demo: a question answered, with its quote and the customer's Yes.",
-    },
-    {
-      file: "preview-team.jpg",
-      alt: "The team inbox: questions FirstLine handed to a person, each with the reason it was handed over and the customer's question.",
-      caption: "The team inbox: questions handed over, each with its reason.",
-    },
-    {
-      file: "preview-billing.jpg",
-      alt: "The billing page: the same month billed two ways side by side, confirmed answers only and with silent chats counted too.",
-      caption: "Billing: the same month billed two ways, side by side.",
-    },
-  ],
-  ask: "Ask for the code:",
-  email: "chinmay@chinmaykashyap.com",
+  ask: "The access code is on Chinmay's CV, or ask at ",
+  email: "contact@chinmaykashyap.com",
+  askAfter: ".",
+} as const;
+
+/**
+ * The public front door at the top of the access page (Step 110). The headline, the line under it and the two
+ * notes under the examples are approved by the reviewer (an AI), at the owner's request, 16 Dec 2026 (Step 110b);
+ * pinned in tests/landing.test.tsx. New words here get the "DRAFT:" mark until approved: `npm run check:launch`
+ * fails while one is left. The three example headings are words the site already uses, and the examples
+ * themselves are saved outputs (lib/front-door.ts).
+ */
+export const LANDING = {
+  headline: "AI support that bills only when the customer says it helped",
+  idea: {
+    text: "FirstLine answers from your help articles, hands hard cases to a person, and bills only when the customer clicks Yes. Intercom's Fin counts a customer who goes quiet for 24 hours as resolved (",
+    link: { label: "Fin's pricing help page", href: "https://fin.ai/help/en/articles/13975800", after: ")." },
+  },
+  examples: { answered: "Answered", handedOver: "Handed over", billing: "Billing" },
+  yesNote: "The Yes is invented for the demo.",
+  handoverNote: "A real result from the same test run, 15 Dec 2026",
 } as const;
 
 /** The /impressum page (final wording approved by Chinmay on 30 Nov, Step 38). No address, no email (owner decision d). */
@@ -364,4 +371,11 @@ export function draftLines(): string[] {
     section.blocks.flatMap((block) => (block.kind === "p" ? [block.link ? `${block.text}${block.link.label}${block.link.after}` : block.text] : block.kind === "bullets" || block.kind === "steps" ? block.items : [])),
   );
   return [...privacyText().split("\n"), ...howItWorks].filter((line) => line.includes(DRAFT_MARK));
+}
+
+/** Every sentence on the front door that still holds the DRAFT mark (Step 110, used by `npm run check:launch`). */
+export function frontDoorDraftLines(): string[] {
+  const { headline, idea, yesNote, handoverNote } = LANDING;
+  const lines = [headline, `${idea.text}${idea.link.label}${idea.link.after}`, yesNote, handoverNote];
+  return lines.filter((line) => line.includes(DRAFT_MARK));
 }

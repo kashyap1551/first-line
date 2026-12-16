@@ -14,7 +14,8 @@ import { recorded } from "./recorded-replies";
 // stops the run: no AI call can happen here.
 //
 //   PICTURES_OUT      the folder for the look pictures (default docs/pictures/look/after)
-//   PICTURES_PREVIEW  "1": also write the three preview pictures to public/preview/ and docs/pictures/
+//   PICTURES_PREVIEW  "1": also write the three preview pictures to docs/pictures/ (one is the README's top
+//                     picture). Nothing goes to public/: the site stopped showing them in Step 110b.
 //
 // Pictures are saved as JPEG (Playwright makes them directly; no other tool is needed).
 
@@ -38,10 +39,8 @@ const savePreview = async (page: Page, name: string) => {
     if (jpeg.length < MAX_PREVIEW_BYTES) break;
   }
   expect(jpeg.length, `${name} is under 150 KB`).toBeLessThan(MAX_PREVIEW_BYTES);
-  for (const dir of ["public/preview", "docs/pictures"]) {
-    mkdirSync(dir, { recursive: true });
-    writeFileSync(join(dir, `${name}.jpg`), jpeg);
-  }
+  mkdirSync("docs/pictures", { recursive: true });
+  writeFileSync(join("docs/pictures", `${name}.jpg`), jpeg);
 };
 
 test("take the pictures", async ({ browser }) => {
@@ -140,17 +139,11 @@ test("take the pictures", async ({ browser }) => {
   await page.goto("/how-it-works");
   await bothSchemes("how-it-works");
 
-  // The access page, as a visitor without the code sees it, whole page. It shows the three preview pictures,
-  // so they must already be in the built site: the first run after they are made takes these before they
-  // are served (run `npm run pictures` twice then; see docs/runs/step-87-report.md).
+  // The access page, as a visitor without the code sees it, whole page.
   const visitor = await browser.newContext({ viewport: SIZE, colorScheme: "light", reducedMotion: "reduce" });
   const gate = await visitor.newPage();
   await gate.goto("/access");
   await expect(gate.getByRole("heading", { name: "FirstLine: private demo" })).toBeVisible();
-  for (const image of await gate.locator("#preview img").all()) {
-    await expect(image, "a preview picture is loaded").toHaveJSProperty("complete", true);
-    expect(await image.evaluate((el: HTMLImageElement) => el.naturalWidth), "a preview picture is loaded").toBeGreaterThan(0);
-  }
   await save(gate, OUT, "access-1280x800", { fullPage: true });
   await gate.setViewportSize(PHONE);
   await save(gate, OUT, "access-390x844", { fullPage: true });

@@ -91,7 +91,7 @@ describe("the top of README.md", () => {
       "## Run it locally",
     ]);
     // The earlier opening paragraphs and the live-demo line are kept, under the line.
-    expect(lines.slice(rule)).toContain("**Live demo:** https://first-line-sand.vercel.app (invite-only; access code on request). The Impressum and Privacy pages open without the code. So does the access page, which shows three pictures of the demo: a question answered, the team inbox and the billing page.");
+    expect(lines.slice(rule)).toContain("**Live demo:** https://first-line-sand.vercel.app (invite-only; access code on request). The Impressum and Privacy pages open without the code. So does the access page.");
     expect(lines.slice(rule).some((line) => line.startsWith("FirstLine is a demo of an AI support agent."))).toBe(true);
   });
 

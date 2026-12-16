@@ -40,8 +40,10 @@ const LABEL = "Access code";
 const BUTTON = "Enter";
 const WRONG_MESSAGE = "That code didn't work. Check it and try again.";
 const CLOSED = "The demo is closed right now.";
+// Step 110: under the code box. Approved by the reviewer (an AI), at the owner's request, 16 Dec 2026.
+const CONTACT = "The access code is on Chinmay's CV, or ask at contact@chinmaykashyap.com.";
 const FOOTER_TEXT =
-  "FirstLine is a portfolio project by Chinmay Ramesh Kashyap. Tallyfox is an invented company. Nothing on this site is for sale. Not affiliated with FIRST LINE (firstline.cc). Impressum · Privacy";
+  "FirstLine is a portfolio project by Chinmay Ramesh Kashyap. Tallyfox is an invented company. Nothing on this site is for sale. Not affiliated with FIRST LINE (firstline.cc). Impressum · Privacy Built by Chinmay Kashyap · Read the case study";
 
 const GATED_PAGES = ["/", "/demo", "/team", "/team/billing", "/how-it-works"];
 const OPEN_PAGES = ["/impressum", "/privacy", "/access", "/access/enter"];
@@ -50,13 +52,13 @@ const decode = (s: string) =>
   s.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
 
 /**
- * The visible text of <main>, one line per heading, paragraph, label or button.
- * Step 87: the page now also has the preview section ("No code? Here is what it does")
- * under the code box; it is tested in tests/preview.test.tsx, so this stops where it starts.
+ * The visible text of the code box's section, one line per heading, paragraph, label or button.
+ * Step 110: the page now starts with the public front door (tests/landing.test.tsx);
+ * this reads only the code box.
  */
 function mainLines(html: string): string[] {
-  const main = (/<main[\s\S]*?<\/main>/.exec(html)?.[0] ?? "").split('<section id="preview"')[0];
-  return decode(main.replace(/<(h1|p|label|button)(?=[\s>])/g, "\n<$1").replace(/<[^>]+>/g, ""))
+  const main = /<section[^>]*id="code"[\s\S]*?<\/section>/.exec(html)?.[0] ?? "";
+  return decode(main.replace(/<!-- -->/g, "").replace(/<(h2|p|label|button)(?=[\s>])/g, "\n<$1").replace(/<[^>]+>/g, ""))
     .split("\n")
     .map((line) => line.replace(/\s+/g, " ").trim())
     .filter((line) => line !== "");
@@ -134,9 +136,9 @@ afterEach(() => {
   fakeGroq.mockReset();
 });
 
-const OPEN_GATE = [TITLE, TEXT, LABEL, BUTTON];
-const WRONG_GATE = [TITLE, TEXT, WRONG_MESSAGE, LABEL, BUTTON];
-const CLOSED_GATE = [TITLE, CLOSED];
+const OPEN_GATE = [TITLE, TEXT, LABEL, BUTTON, CONTACT];
+const WRONG_GATE = [TITLE, TEXT, WRONG_MESSAGE, LABEL, BUTTON, CONTACT];
+const CLOSED_GATE = [TITLE, CLOSED, CONTACT];
 
 describe("1. no DEMO_ACCESS_CODE: the site is closed to everyone", () => {
   beforeEach(() => vi.stubEnv("DEMO_ACCESS_CODE", undefined));
