@@ -13,6 +13,7 @@ import {
   enterCode,
   interceptAnswer,
   questionsLeft,
+  scrollAtRest,
   settled,
 } from "./helpers";
 import { expect, test } from "./fixtures";
@@ -212,6 +213,10 @@ test("a keyboard user reaches a long conversation and scrolls it with the keyboa
   // Home goes to the top, End back to the bottom.
   await page.keyboard.press("Home");
   await expect.poll(async () => (await size()).top).toBe(0);
+  // Chromium scrolls with a short animation, and reads as "at the top" just before the animation
+  // ends. A key pressed in that moment does nothing (Step 104: 50 of 100 presses), so wait until
+  // the conversation is still.
+  await scrollAtRest(conversation);
   await page.keyboard.press("End");
   await expect
     .poll(async () => {

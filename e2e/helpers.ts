@@ -1,5 +1,5 @@
 import { expect } from "./fixtures";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { E2E_ACCESS_CODE } from "./env";
 
 /** Enters the access code on the gate, the way a visitor does, and waits for the asked-for page. */
@@ -66,8 +66,7 @@ export async function ask(page: Page, question: string) {
   await page.getByRole("button", { name: "Send", exact: true }).click();
 }
 
-/** The pages behind the gate, and the two open legal pages. */
-export const SITE_PAGES = ["/", "/demo", "/team", "/team/billing", "/insights", "/how-it-works", "/impressum", "/privacy"] as const;
+export { SITE_PAGES } from "./pages";
 
 /** Waits until a page's browser-side data has loaded (no "Loading…" left). */
 export async function settled(page: Page) {
@@ -109,3 +108,21 @@ export const billingTile = (page: Page, label: string) =>
 
 /** The two bill cards on /team/billing: [Confirmed only, Silence counts too]. */
 export const billCards = (page: Page) => page.locator('section[aria-labelledby="bill-heading"] .grid > div');
+
+/** Waits until an element's scroll position has been the same for 10 frames in a row. */
+export function scrollAtRest(element: Locator) {
+  return element.evaluate(
+    (el) =>
+      new Promise<void>((resolve) => {
+        let last = -1;
+        let still = 0;
+        const frame = () => {
+          still = el.scrollTop === last ? still + 1 : 0;
+          last = el.scrollTop;
+          if (still >= 10) resolve();
+          else requestAnimationFrame(frame);
+        };
+        requestAnimationFrame(frame);
+      }),
+  );
+}

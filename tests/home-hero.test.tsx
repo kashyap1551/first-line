@@ -6,11 +6,13 @@ import { HERO } from "../lib/hero-example";
 
 // Step 87: the home page, dark, with a hero card: a recorded conversation in the chat
 // widget's own style. The question, answer and quote are a real reply from a committed
-// eval report (a practice run of version 3, 8 Dec 2026), word for word. The card's
+// eval report, word for word. Step 97 (16 Dec, Chinmay): the report is the Claude Sonnet 5.5
+// comparison run of 15 Dec 2026 (docs/step-93/compare-sonnet.json), the model that now
+// answers on the site; until then it was a Groq-era practice run of 8 Dec. The card's
 // own words ("Example conversation", the receipt line, the line under it) are new
 // words, "Chinmay via reviewer, 9 Dec". No AI is called: the card is plain markup.
 
-const report = JSON.parse(readFileSync(new URL("../docs/evals/2026-12-08-v3-practice-3/2026-12-08-v3-practice.json", import.meta.url), "utf8"));
+const report = JSON.parse(readFileSync(new URL("../docs/step-93/compare-sonnet.json", import.meta.url), "utf8"));
 const cases = JSON.parse(readFileSync(new URL("../evals/cases.json", import.meta.url), "utf8")).cases;
 const row = report.rows.find((r: { id: string }) => r.id === "C10");
 const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
@@ -23,8 +25,16 @@ const card = /<section[^>]*aria-label="Example conversation"[\s\S]*?<\/section>/
 
 describe("the hero card's words come from the report", () => {
   it("the report row is the one the card is built on", () => {
-    expect(report.meta).toMatchObject({ label: "v3-practice", date: "2026-12-08" });
+    expect(report.meta).toMatchObject({ label: "step-93-sonnet", date: "2026-12-15", model: "claude-sonnet-5-5" });
     expect(row).toMatchObject({ outcome: "answered", verdict: "correct", cited_ids: ["A10"] });
+  });
+
+  // Worked out by hand from the report: the earlier model's reply began "To set up
+  // automatic monthly billing" and the line under the card said 8 Dec 2026.
+  it("is no longer the Groq-era reply of 8 Dec", () => {
+    expect(HERO.answer.startsWith("Use recurring invoices: go to Invoices")).toBe(true);
+    expect(text(html)).not.toContain("To set up automatic monthly billing");
+    expect(text(html)).not.toContain("A real reply from a test run, 8 Dec 2026");
   });
 
   it("question, answer and quote, word for word", () => {
@@ -63,7 +73,7 @@ describe("the hero card", () => {
 
   it("the receipt line, and where the reply comes from", () => {
     expect(text(card)).toContain("Billed: 1 confirmed answer · Not billed: 0 unverified");
-    expect(text(html)).toContain("A real reply from a test run, 8 Dec 2026");
+    expect(text(html)).toContain("A real reply from a test run, 15 Dec 2026");
     // The note sits under the card, not inside it.
     expect(text(card)).not.toContain("A real reply from a test run");
   });
