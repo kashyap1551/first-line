@@ -10,3 +10,6 @@
 
 ## Step 102: every number true
 - README and PRD: nothing wrong. Case study: one number fixed on your Mac (10-question speed check, not 23). Six out-of-date sentences with proposed rewording are at the end of docs/overnight/step-102.md.
+
+## Step 103: user test kit
+- On your Mac in private/user-test/: recruiting message, 30-minute script, results sheet. Not on GitHub. Try the script once with a friend before the first real call.
