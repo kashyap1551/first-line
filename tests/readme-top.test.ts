@@ -33,8 +33,9 @@ const PROUD = [
   "- **Questions that need a person get one.** Hard-rule questions (a refund, a hacked account, lost two-factor access) go to a person with no AI call: 6 of 6 in both counted runs of version 3. The same requests in other words are caught by the AI's topic label and code: 6 of 6 in both runs.",
 ];
 
+// The model part changed in Step 106: approved by the reviewer (an AI), at the owner's request, 16 Dec 2026.
 const BUILT_WITH =
-  "Next.js, React, TypeScript and Tailwind; `openai/gpt-oss-120b` through Groq; hosted on Vercel; Playwright and vitest for the checks.";
+  "Next.js, React, TypeScript and Tailwind; Claude Sonnet 5.5, with `openai/gpt-oss-120b` through Groq as the backup; hosted on Vercel; Playwright and vitest for the checks.";
 
 /** The lines between this heading and the next heading (or the line), without blanks. */
 const under = (heading: string) => {

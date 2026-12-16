@@ -114,11 +114,11 @@ After using FirstLine, a support lead can let AI answer the repeat questions the
 |---|---|---|---|
 | Q1 | ~~Non-English questions: hand over, decline, or try to answer?~~ **Decided 27 Nov 2026:** hand over to a human (reason `language_not_supported`). The AI reports the question's language; code decides. | Chinmay | Done |
 | Q2 | ~~Is "resolved = customer clicked Yes" the definition?~~ **Decided 26 Nov:** yes. Silent chats are shown as "unverified" and never billed. | Chinmay | Done |
-| Q3 | Who are 3 people who do support at a small software company that I can ask this week? | Chinmay | 2 Dec |
-| Q4 | Are the moment's numbers (40 chats, half repeats, 3–5 min each) close to reality? | Chinmay, from Q3 | 2 Dec |
-| Q5 | Is the €0.50 per resolution assumption reasonable to a support lead? | Chinmay, from Q3 | 2 Dec |
+| Q3 | Who are 3 people who do support at a small software company that I can ask this week? | Chinmay | after the launch |
+| Q4 | Are the moment's numbers (40 chats, half repeats, 3–5 min each) close to reality? | Chinmay, from Q3 | after the launch |
+| Q5 | Is the €0.50 per resolution assumption reasonable to a support lead? | Chinmay, from Q3 | after the launch |
 | Q6 | ~~Groq processing country, and is Zero Data Retention turned on?~~ **Recorded 28 Nov 2026:** Groq doesn't guarantee a processing country on our plan (global endpoint); any retained data is stored in the US; Zero Data Retention is on (since 27 Nov), so questions are not kept. | Chinmay | Done |
-| Q7 | ~~Does a non-commercial portfolio site in Germany need an Impressum (legal notice page)? Options: A) publish my own address; B) use a paid c/o address service; C) no public launch yet.~~ **Decided 30 Nov 2026:** an access code in front of the whole site (DECISIONS 2026-11-30, Step 37). /impressum and /privacy stay open without the code and are still placeholders; `npm run check:launch` fails until they are done. | Chinmay | Done |
+| Q7 | ~~Does a non-commercial portfolio site in Germany need an Impressum (legal notice page)? Options: A) publish my own address; B) use a paid c/o address service; C) no public launch yet.~~ **Decided 30 Nov 2026:** an access code in front of the whole site (DECISIONS 2026-11-30, Step 37). /impressum and /privacy stay open without the code. | Chinmay | Done |
 | Q8 | ~~Do the names "FirstLine" and "Tallyfox" clash with real products?~~ **Decided 28 Nov 2026:** keep the name FirstLine; every page says "Not affiliated with FIRST LINE (firstline.cc)". | Chinmay | Done |
 
 ### 4.5 Gaps the framework found in SPEC v1 (now in SPEC v1.1)
