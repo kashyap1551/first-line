@@ -78,12 +78,19 @@ export const HOW_IT_WORKS: { title: string; sections: CopySection[]; credit: str
     {
       heading: "How it's measured",
       blocks: [
-        { kind: "measured" },
+        // Step 98 (16 Dec, walk issue H4), approved as written in Step 106: approved by the reviewer (an AI), at the
+        // owner's request, 16 Dec 2026. Every number is checked in tests/how-it-works.test.tsx against the hand-worked block.
+        {
+          kind: "p",
+          text: "In plain words: in each of version 3's two counted runs, the earlier AI model gave 1 wrong answer among 40 test questions (the most allowed was 2), answered 26 of the 27 questions that the help articles cover, citing the right article, and handed over all 6 requests that must go to a person. Three of the nine version 3 test groups missed their bar; they are marked FAIL in the table, not hidden.",
+        },
+        // Step 98 (16 Dec, walk issue H1): this sentence now comes before the table, not after it.
         {
           kind: "p",
           text: "This table measures the earlier AI model (Groq's openai/gpt-oss-120b) in version 3's two counted runs; answers now come from Claude Sonnet 5.5, tested separately on the same 125 questions (results: ",
           link: { label: PHASE_B_REPORT_PATH, href: PHASE_B_REPORT_URL, after: ")." },
         },
+        { kind: "measured" },
         {
           kind: "p",
           text: "The steps above are version 3's, and the table shows its two counted runs, made on 9 and 10 Dec 2026 with the same code, settings and fingerprint of the AI's instructions. Counted run 2 is the published one, by the same rule as before: the weaker run counts, and when two tie, the later one. Both answered 26 of 27 answer cases, and both passed all 7 bars from versions 1 and 2.",

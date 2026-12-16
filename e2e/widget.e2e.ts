@@ -405,7 +405,7 @@ test("a customer says Hi and gets the greeting from code: nothing for the team, 
 
   await page.goto("/team/billing");
   await settled(page);
-  for (const tile of ["Resolved (billed)", "Unconfirmed (silent)", "Handed over", "Off-topic", "Not counted"]) {
+  for (const tile of ["Resolved (billed)", "Unverified (no click)", "Handed over", "Off-topic", "Not counted"]) {
     await expect(billingTile(page, tile)).toHaveText("0");
   }
 });

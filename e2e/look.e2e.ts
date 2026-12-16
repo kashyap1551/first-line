@@ -152,6 +152,26 @@ test.describe("after entering the code", () => {
       });
     }
   }
+
+  // Step 98 (walk issue H2): a FAIL in the results table is red with a cross, a PASS has a tick, in both looks.
+  for (const [colorScheme, failColour] of [["light", "rgb(185, 28, 28)"], ["dark", "rgb(248, 113, 113)"]] as const) {
+    test(`on /how-it-works a FAIL looks different from a PASS in a ${colorScheme} browser (red with a cross, against a tick; Step 98, walk issue H2)`, async ({ browser }) => {
+      const context = await browser.newContext({ colorScheme, ignoreHTTPSErrors: true });
+      const page = await context.newPage();
+      await enterCode(page, "/how-it-works");
+      await settled(page);
+      const table = page.getByRole("group", { name: "Table of test results" });
+      const look = (cell: typeof table) =>
+        cell.first().evaluate((el) => ({ colour: getComputedStyle(el).color, symbol: getComputedStyle(el, "::before").content }));
+      const fail = await look(table.locator("td", { hasText: /^FAIL$/ }));
+      const pass = await look(table.locator("td", { hasText: /^PASS$/ }));
+      expect(fail, `FAIL (${colorScheme})`).toEqual({ colour: failColour, symbol: '"✕"' });
+      expect(pass.symbol, `PASS (${colorScheme})`).toBe('"✓"');
+      expect(pass.colour, "a PASS is not red").not.toBe(failColour);
+      expect(await axeFindings(page, `/how-it-works (${colorScheme})`)).toEqual([]);
+      await context.close();
+    });
+  }
 });
 
 test("a reply shows its status: unverified, then confirmed; a handover says so", async ({ page }) => {

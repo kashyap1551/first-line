@@ -57,7 +57,7 @@ export function BillingView() {
       label: BILLING.silenceCounts,
       hint: BILLING.silenceCountsHint,
       cents: s.marketBillCents,
-      formula: `(${s.resolved} resolved + ${s.unconfirmed} unconfirmed) × ${price}`,
+      formula: `(${s.resolved} resolved + ${s.unconfirmed} unverified) × ${price}`,
     },
   ];
 

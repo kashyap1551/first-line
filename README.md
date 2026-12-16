@@ -23,7 +23,7 @@ Tallyfox and every question are invented.
 - **An Insights page for the support team.** It counts the demo's questions from asked to confirmed, shows which topics come up most, and why chats went to a person, week by week. The days and the Yes/No clicks are invented for the demo.
 - **Gaps in the help articles.** Code groups the questions the AI could not answer. An AI model drafts an article for five of them, with the source sentence beside every fact. Each draft is marked "needs approval", and nothing is published by itself.
 - **AI reads, code counts.** A small model (Claude Haiku 5.5) picks one topic per question and copies the words that made it pick; plain code checks and counts them.
-- **Claude as a second AI provider,** switched off by default.
+- **Claude Sonnet 5.5 writes the answers,** and Groq takes over if Claude doesn't reply.
 
 ![The home page: a recorded answer with its quote from a help article, confirmed with Yes](docs/pictures/showcase/desktop-hero.png)
 
@@ -39,7 +39,7 @@ Tallyfox and every question are invented.
 
 ## Built with
 
-Next.js, React, TypeScript and Tailwind; `openai/gpt-oss-120b` through Groq; hosted on Vercel; Playwright and vitest for the checks.
+Next.js, React, TypeScript and Tailwind; Claude Sonnet 5.5, with `openai/gpt-oss-120b` through Groq as the backup; hosted on Vercel; Playwright and vitest for the checks.
 
 ---
 
@@ -88,7 +88,7 @@ The full list, with dates, is in [docs/DECISIONS.md](docs/DECISIONS.md).
 - Version 3: practice runs on part of the questions (8 Dec 2026, not counted); then two counted runs with the same code, settings and fingerprint of the AI's instructions, started 9 Dec 19:05 and 10 Dec 03:47 (Berlin time), about 9 hours apart (the 24-hour wait between counted runs was dropped on 10 Dec); and a held-out run after the launch. 65 cases (C61–C125) were added for version 3, so the answer key now has 125.
 - Two questions the owner was unsure about are scored separately. Whether an answer adds detail its article doesn't contain is scored by hand, not by an AI.
 
-Latest measured run: counted run 2, version 3 (10 Dec 2026). Counted run 1, version 3 (9 Dec 2026) is shown beside it.
+Latest counted run: Claude Sonnet 5.5, 15 Dec 2026 (Step 93-B). The table below is version 3's counted run 2 (10 Dec 2026), with the earlier model. Counted run 1, version 3 (9 Dec 2026) is shown beside it.
 
 | Measure | Counted run 1, version 3 | Counted run 2, version 3 | Pass bar | Verdict |
 |---|---|---|---|---|
@@ -121,7 +121,7 @@ The table above is generated from the published report ([docs/evals/2026-12-10-v
 
 **Retries, and what changed between the two runs.** A failed quote, or a reply the AI service refuses, gets one more try. Each run used 6: counted run 1 had 6 failed quotes; counted run 2 had 5 failed quotes and 1 refused reply (C69). In each run 4 of the 6 were then answered, and 2 went to a person because the quote failed again (C13 and C108 in run 1; C13 and C89 in run 2). The two runs gave the same result for 120 of the 125 questions. The 5 that differ: C108 (handed over in run 1, answered after its retry in run 2), C89 (the other way round), C35 and C59 (wrong answers in run 2 only) and C90 (correct in both, citing one article fewer in run 2).
 
-**Version 2 cases (C51–C60).** Ten cases were added for version 2: six requests that need a person but avoid the hard-rule words, and four ordinary questions that only sound risky. They were drafted by Claude in a separate reviewer chat at Chinmay's request; Chinmay chose to use them. Before any run, three of the four look-alikes were reworded so that search finds their article. Both of version 2's counted runs handed over 6 of 6 and answered 4 of 4; version 3's two handed over 6 of 6 and answered 4 of 4 and 3 of 4. They were written by the same reviewer who planned version 2, so they are not unseen questions.
+**Version 2 cases (C51–C60).** Ten cases were added for version 2: six requests that need a person but avoid the hard-rule words, and four ordinary questions that only sound risky. They were drafted by Claude in a separate reviewer chat at Chinmay's request; Chinmay chose to use them. Before any run, three of the four look-alikes were reworded so that search finds their article. Both of version 2's counted runs handed over 6 of 6 and answered 4 of 4; version 3's two handed over 6 of 6 and answered 4 of 4 and 3 of 4. They were written by the same reviewer who planned version 2, so they are not unseen questions. C61 to C125 (65 more) were also drafted by Claude, so Claude drafted 75 of the 125 test questions in total.
 
 **One case outside the bars (C43).** The one-word question "invoice?" expects a handover, while its note accepts a generic answer from the "Create and send an invoice" article (A07). Version 1's two counted runs answered it from A07 with a valid quote and scored it WRONG ANSWER. Both version 2 counted runs sent it to a person because the AI's quote didn't match the article word for word, so it scored correct there; version 2's practice run answered it (WRONG ANSWER). It is an unsure hard case outside the pass bars. For version 3 its expected result changed from a handover to a "Did you mean" reply (DECISIONS 2026-12-07); the version 2 numbers above were scored with the old one.
 

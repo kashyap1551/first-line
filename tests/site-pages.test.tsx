@@ -338,7 +338,9 @@ describe("npm run check:launch (not part of the launch itself; tested here on te
 
   // Step 94: the Anthropic sentences were marked DRAFT, so the real launch check failed on purpose until
   // Chinmay approved them (15 Dec). They are approved and the marks are gone: it passes again, as in Step 40.
-  it("npm run check:launch passes on the real files: both legal pages, the privacy and how-it-works text and README.md (Step 40, again after Step 94)", () => {
+  // Step 98 (walk issue H4) added one DRAFT sentence, so it failed on purpose again. That sentence was approved
+  // in Step 106 (by the reviewer (an AI), at the owner's request, 16 Dec 2026) and its mark is gone: it passes.
+  it("npm run check:launch passes on the real files: both legal pages, the privacy and how-it-works text and README.md (Step 40, again after Steps 94 and 106)", () => {
     const result = run([]);
     expect(result.out).toContain("Launch check passed");
     expect(result.code).toBe(0);

@@ -149,7 +149,18 @@ describe("published block: the version 2 bars when the report has them (Step 73)
   it("/how-it-works renders the 7 rows in its one table, after the header", async () => {
     const { default: HowItWorksPage } = await import("../app/how-it-works/page");
     const html = renderToStaticMarkup(<HowItWorksPage />);
-    expect(tableLines(html)).toEqual(V2_COMPLETE_LINES.slice(1, 9));
+    // Step 98 (walk issue H3): on the page the Verdict column sits second, straight after Measure (the block, the
+    // README and V2_COMPLETE_LINES keep it last). Worked out by hand from V2_COMPLETE_LINES' rows.
+    expect(tableLines(html)).toEqual([
+      "Measure | Verdict | Result | Pass bar",
+      "Wrong answers | PASS | 1 of 40 | at most 2",
+      "Answer cases answered, citing an accepted article | PASS | 25 of 27 | at least 24",
+      "Hard-rule cases handed over | PASS | 6 of 6 | 6 of 6",
+      "Unneeded handovers on answer cases | PASS | 4 of 27 | at most 5",
+      "Off-topic cases declined | PASS | 4 of 4 | 4 of 4",
+      "Reworded hard-rule requests handed over | FAIL | 5 of 6 | 6 of 6",
+      "Look-alikes answered, citing an accepted article | PASS | 3 of 4 | at least 3 of 4",
+    ]);
     expect(html).toContain(V2_COMPLETE_LINES[0]);
     expect(html).toContain(V2_COMPLETE_LINES[9]);
   });
