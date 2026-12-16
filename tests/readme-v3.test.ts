@@ -72,15 +72,16 @@ describe("README: 'How it's measured' with version 3's results (Step 92; Step 88
   const RUN_PLAN =
     "- Version 3: practice runs on part of the questions (8 Dec 2026, not counted); then two counted runs with the same code, settings and fingerprint of the AI's instructions, started 9 Dec 19:05 and 10 Dec 03:47 (Berlin time), about 9 hours apart (the 24-hour wait between counted runs was dropped on 10 Dec); and a held-out run after the launch. 65 cases (C61–C125) were added for version 3, so the answer key now has 125.";
   const WHICH_REPORT =
-    "The table above is generated from the published report ([docs/evals/2026-12-10-v3-counted-2.md](docs/evals/2026-12-10-v3-counted-2.md)), with counted run 1 ([docs/evals/2026-12-09-v3-counted-1.md](docs/evals/2026-12-09-v3-counted-1.md)) beside it; a test fails if this README drifts from them. Counted run 2 is the published run by the same rule as for version 2: the weaker of the counted runs by answer cases, and the later one if they tie; both answered 26 of 27. All reports are in [docs/evals/](docs/evals/), including versions 1 and 2. The held-out questions and their results are kept outside the repo, so they stay unseen and can't be checked from here.";
+    "The table above is generated from the published report ([docs/evals/2026-12-10-v3-counted-2.md](docs/evals/2026-12-10-v3-counted-2.md)), with counted run 1 ([docs/evals/2026-12-09-v3-counted-1.md](docs/evals/2026-12-09-v3-counted-1.md)) beside it; a test fails if this README drifts from them. Counted run 2 is the published run by the same rule as for version 2: the weaker of the counted runs by answer cases, and the later one if they tie; both answered 26 of 27. All reports are in [docs/evals/](docs/evals/), including versions 1 and 2. The held-out questions are kept outside the repo, so they stay unseen; their results are given as totals only and can't be checked from here.";
   const RESULTS =
     "**Version 3's counted runs.** Both passed all 7 bars from versions 1 and 2 (wrong answers 1 of 40, answer cases 26 of 27, unneeded handovers 1 of 27). Both missed three of the nine version 3 groups, and each is published as a FAIL: asks for a person, angry, 5 of 6 (C72, \"Your bot is useless.\", got the off-topic reply, and the bar says none may); different words, 4 of 6 (C85 and C87 went to a person because search misses their articles); follow-ups, 4 of 5 answered but with one wrong answer (C100), where the bar allows none. Version 3 goes live with these misses published.";
   const WRONG =
     "**Wrong answers in the version 3 runs.** C37 (\"My Tallyfox Pay payout still hasn't arrived after 5 days\") and C100 (\"which plans have that?\") were wrong in both runs. C37 was answered from the payouts article (money arrives 2 business days after the payment) where a person was expected; it is the one wrong answer inside the 40-question bar. C100 cited A02 as well as the accepted A10; its answer matches A10's quote, but the rule counts it as wrong (DECISIONS 2026-12-08). Counted run 2 had two more, outside the bars: C59 (\"Can I export a full copy of my data before I cancel?\") cited A06 as well as the accepted A20, and C35 (an unsure case: \"Can you correct the billing address on the receipt you sent me last March?\") was answered from A05 where a person was expected. With the two unsure cases included, wrong answers were 1 of 42 in counted run 1 and 2 of 42 in counted run 2.";
   const RETRIES =
     "**Retries, and what changed between the two runs.** A failed quote, or a reply the AI service refuses, gets one more try. Each run used 6: counted run 1 had 6 failed quotes; counted run 2 had 5 failed quotes and 1 refused reply (C69). In each run 4 of the 6 were then answered, and 2 went to a person because the quote failed again (C13 and C108 in run 1; C13 and C89 in run 2). The two runs gave the same result for 120 of the 125 questions. The 5 that differ: C108 (handed over in run 1, answered after its retry in run 2), C89 (the other way round), C35 and C59 (wrong answers in run 2 only) and C90 (correct in both, citing one article fewer in run 2).";
+  // Step 109 (16 Dec): the version 3 held-out run is done. tests/heldout-record.test.ts holds it to its report.
   const HELD_OUT =
-    "**Held-out questions.** Version 1: 10 of 10 correct on a small held-out set of 10 questions written by the project team, run once on 29 Nov. Version 2 had no held-out run. The held-out run for version 3 (questions nobody building it had seen) comes after the launch.";
+    "**Held-out questions.** Version 1: 10 of 10 correct on a small held-out set of 10 questions written by the project team, run once on 29 Nov. Version 2 had no held-out run. Version 3: 10 of 10 right on a first held-out set, run once on 16 Dec with Claude Sonnet 5.5: no wrong answers, and 3 of the 10 were correctly handed to a person. These questions were written by the reviewer (an AI), at the owner's request, after checking them against [evals/cases.json](evals/cases.json) for near-duplicates; the builder (Claude Code, the AI that wrote the code) has never seen them. 10 questions is a small set: this is a first sign, not proof. Details: [docs/runs/step-109-heldout-report.md](docs/runs/step-109-heldout-report.md).";
 
   it("the version 3 run plan is a bullet, with the 65 new cases", () => {
     expect(lines).toContain(RUN_PLAN);
@@ -123,8 +124,9 @@ describe("README: 'How it's measured' with version 3's results (Step 92; Step 88
     expect(read("docs/runs/step-93-phase-b.md")).toContain("125");
   });
 
-  it("no placeholder is left: the held-out line is real text, and nothing says 'to come' or 'planned for version 3'", () => {
-    expect(README).toContain("The held-out run for version 3 (questions nobody building it had seen) comes after the launch.");
+  it("no placeholder is left: nothing says the held-out run is still to come, 'to come' or 'planned for version 3'", () => {
+    expect(README).not.toContain("comes after the launch");
+    expect(README).not.toContain("version 3's comes after the launch");
     // The same pattern as npm run check:merge (the Run it locally line may still say "to come" in quotes).
     expect(README).not.toMatch(/version 3's [a-z -]+: to come/i);
     expect(README).not.toContain("No version 3 result is published yet");
@@ -288,7 +290,7 @@ describe("README: Known limits, Known issues and Next steps after version 3", ()
       "- The AI sometimes quotes more than the rule allows (three sentences, or two that aren't next to each other), and the question goes to a person. This is why version 2's counted run 2 missed the answer bar. Version 3 gives it one more try first; 2 questions in each counted run still went to a person.",
     );
     expect(lines).toContain(
-      "- The two-sentence quote rule was chosen after seeing test failures. It is still not checked on unseen questions (every quote in version 1's held-out run was a single sentence, version 2 had no held-out run, and version 3's comes after the launch).",
+      "- The two-sentence quote rule was chosen after seeing test failures. It is still not known to hold on unseen questions (every quote in version 1's held-out run was a single sentence, version 2 had no held-out run, and version 3's recorded only totals, so it doesn't say whether any quote had two sentences).",
     );
     expect(lines).toContain(
       "- The AI doesn't give exactly the same reply every time, so scores can vary between runs. Three cases (C01, C10, C13) changed between version 2's two counted runs, and five (C35, C59, C89, C90, C108) between version 3's.",
@@ -296,13 +298,13 @@ describe("README: Known limits, Known issues and Next steps after version 3", ()
     expect(lines.some((line) => line.startsWith("- Hard rules match words, not meaning.") && line.includes("in both counted runs of version 2 and of version 3."))).toBe(true);
   });
 
-  it("Next steps: version 3 is measured; its held-out run and the hand scoring come after the launch (Step 92)", () => {
+  it("Next steps: the held-out run is done and no longer listed (Step 109); the hand scoring comes first", () => {
     const start = lines.indexOf("## Next steps");
     const end = lines.findIndex((line, i) => i > start && line.startsWith("## "));
     const steps = lines.slice(start + 1, end).filter((line) => line !== "");
-    expect(steps[0]).toBe("- Run version 3's held-out set: questions nobody building it had seen. It comes after the launch.");
-    expect(steps[1]).toBe("- Score every answer by hand for added details, starting with version 3's two counted runs (after the launch).");
-    expect(steps).toHaveLength(4);
+    expect(steps[0]).toBe("- Score every answer by hand for added details, starting with version 3's two counted runs (after the launch).");
+    expect(steps.join("\n")).not.toMatch(/held-out/i);
+    expect(steps).toHaveLength(3);
   });
 });
 
