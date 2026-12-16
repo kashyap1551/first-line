@@ -7,3 +7,6 @@
 
 ## Step 101: what the AI costs
 - `npm run cost-model` prints it (free). The table is in docs/overnight/step-101-cost-model.md: about half a cent a question, about 2 cents per confirmed resolution. AI cost only; the confirm rate is an assumption.
+
+## Step 102: every number true
+- README and PRD: nothing wrong. Case study: one number fixed on your Mac (10-question speed check, not 23). Six out-of-date sentences with proposed rewording are at the end of docs/overnight/step-102.md.
