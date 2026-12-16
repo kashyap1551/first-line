@@ -1,0 +1,3 @@
+Round STEP-97 "Fix". New branch step-97-fix from main. Saved verbatim from Chinmay's message of 16 Dec 2026.
+
+Yes: change the README (line 59) and docs/PRD.md (line 26) to match Intercom's own help page: a customer who "exits the conversation without requesting further assistance" counts as an "assumed resolution"; no 24 hours. Keep the source links. Also retake the showcase picture docs/pictures/showcase/desktop-hero.png from a local build so it no longer shows the Groq-era answer (no AI call). New branch step-97-fix from main; npm run check and e2e green; push and stop. The reviewer opens the pull request.
