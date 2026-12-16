@@ -8,8 +8,8 @@ import { FrontDoorExamples } from "./front-door";
 // after a wrong code, otherwise the form. The page that was asked for travels in
 // a hidden field, so the visitor comes back to it.
 // Step 110: the page is the public front door. From the top: the idea in a headline and
-// one line, three examples made from saved outputs, the code box, then the three pictures
-// from Step 87 (served without the code, see proxy.ts). Nothing on this page calls the AI.
+// a line under it, three examples made from saved outputs, then the code box. Nothing on
+// this page calls the AI.
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -95,39 +95,6 @@ export async function AccessGate({ searchParams }: { searchParams: Promise<Searc
             </a>
             {PREVIEW.askAfter}
           </p>
-        </section>
-
-        <section id="screens" aria-labelledby="screens-heading" className="mt-20">
-          <h2 id="screens-heading" className="text-xl font-semibold tracking-tight">
-            {LANDING.screensHeading}
-          </h2>
-          <ul className="mt-6 grid gap-8 lg:grid-cols-3">
-            {PREVIEW.pictures.map((picture) => (
-              <li key={picture.file}>
-                <figure>
-                  <a
-                    href={`/preview/${picture.file}`}
-                    target="_blank"
-                    rel="noopener"
-                    className="block overflow-hidden rounded-card border border-line focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                  >
-                    {/* A plain img: next/image adds an inline style, which the Content Security Policy blocks. */}
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={`/preview/${picture.file}`}
-                      alt={picture.alt}
-                      width={1280}
-                      height={800}
-                      loading="lazy"
-                      decoding="async"
-                      className="h-auto w-full"
-                    />
-                  </a>
-                  <figcaption className="mt-3 text-sm text-ink-2">{picture.caption}</figcaption>
-                </figure>
-              </li>
-            ))}
-          </ul>
         </section>
       </main>
       <SiteFooter />

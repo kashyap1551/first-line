@@ -2,7 +2,6 @@ import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { readCases } from "../lib/eval-cases";
 import { articles } from "../lib/help-centre";
-import { PREVIEW } from "../lib/site-copy";
 import { matchRule } from "../lib/rules";
 import { search } from "../lib/search";
 
@@ -59,12 +58,11 @@ describe("README: version 3 in the steps and decisions (8 and 9 Dec)", () => {
 });
 
 describe("README: the explanation of the demo without the code (Step 88, point 2)", () => {
-  it("the live-demo line says the access page shows three pictures, and the gate page has exactly those three", () => {
+  it("the live-demo line says the access page opens without the code, and no longer promises pictures there (Step 110b)", () => {
     expect(lines).toContain(
-      "**Live demo:** https://first-line-sand.vercel.app (invite-only; access code on request). The Impressum and Privacy pages open without the code. So does the access page, which shows three pictures of the demo: a question answered, the team inbox and the billing page.",
+      "**Live demo:** https://first-line-sand.vercel.app (invite-only; access code on request). The Impressum and Privacy pages open without the code. So does the access page.",
     );
-    expect(PREVIEW.pictures).toHaveLength(3);
-    expect(PREVIEW.pictures.map((p) => p.caption.split(":")[0])).toEqual(["The demo", "The team inbox", "Billing"]);
+    expect(README).not.toContain("three pictures of the demo");
   });
 });
 

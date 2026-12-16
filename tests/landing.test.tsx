@@ -8,7 +8,8 @@ import InsightsPage from "../app/insights/page";
 import NotFound from "../app/not-found";
 import { frontDoorDraftLines } from "../lib/site-copy";
 
-// Step 110: the public front door. The pass bars are in docs/rounds/STEP-110.md, written first.
+// Step 110: the public front door. The pass bars are in docs/rounds/STEP-110.md, written first, and in
+// docs/rounds/STEP-110b.md for the approved words and the removal of the three old screenshots.
 // Everything expected here is copied by hand from the saved reports, the site's approved
 // wording or the bars; nothing is read back from the new code. No network, no AI.
 
@@ -44,8 +45,8 @@ beforeEach(async () => {
 afterEach(() => vi.unstubAllEnvs());
 
 describe("bar 1: the order of the front door", () => {
-  it("headline, the line on the idea, the three examples, the code box, then the pictures", () => {
-    const at = ["<h1", "goes quiet for 24 hours", 'id="preview"', 'id="code"', 'id="access-code"', 'id="screens"', "<footer"].map((mark) =>
+  it("headline, the line on the idea, the three examples, the code box, then the footer", () => {
+    const at = ["<h1", "goes quiet for 24 hours", 'id="preview"', 'id="code"', 'id="access-code"', "<footer"].map((mark) =>
       html.indexOf(mark),
     );
     expect(at.every((i) => i > -1)).toBe(true);
@@ -54,7 +55,7 @@ describe("bar 1: the order of the front door", () => {
 
   it("has one h1, and it is the headline", () => {
     const all = [...html.matchAll(/<h1[^>]*>([\s\S]*?)<\/h1>/g)].map((m) => plain(m[1]));
-    expect(all).toEqual(["DRAFT: AI support that bills only when the customer says it helped"]);
+    expect(all).toEqual(["AI support that bills only when the customer says it helped"]);
   });
 
   it("the three examples are Answered, Handed over and Billing, in that order", () => {
@@ -72,7 +73,7 @@ describe("bar 1: the order of the front door", () => {
     const closed = await render();
     expect(closed).toContain("The demo is closed right now.");
     expect(closed).not.toContain("<form");
-    for (const mark of ["<h1", 'id="preview"', "€18.00", 'id="screens"']) expect(closed).toContain(mark);
+    for (const mark of ["<h1", 'id="preview"', "€18.00", 'id="code"']) expect(closed).toContain(mark);
   });
 });
 
@@ -80,7 +81,7 @@ describe("bar 2: the line on the idea", () => {
   it("says the four things, word for word", () => {
     const line = [...html.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/g)].map((m) => plain(m[1])).find((text) => text.includes("24 hours as resolved"));
     expect(line).toBe(
-      "DRAFT: FirstLine answers from help articles, hands hard cases to a person, and is billed only when the customer clicks Yes; Intercom's Fin counts a customer who goes quiet for 24 hours as resolved (Fin's pricing help page).",
+      "FirstLine answers from your help articles, hands hard cases to a person, and bills only when the customer clicks Yes. Intercom's Fin counts a customer who goes quiet for 24 hours as resolved (Fin's pricing help page).",
     );
   });
 
@@ -115,7 +116,7 @@ describe("bar 3: the answered question is a saved reply", () => {
   it("Yes is shown pressed, and the page says the Yes is invented", () => {
     expect(examples).toMatch(/<span[^>]*aria-current="true"[^>]*>Yes<\/span>/);
     expect(words(examples)).toContain("A real reply from a test run, 15 Dec 2026");
-    expect(words(examples)).toContain("DRAFT: The Yes is invented for the demo.");
+    expect(words(examples)).toContain("The Yes is invented for the demo.");
   });
 
   it("the card stands still here: the one-off animation belongs to the home page", () => {
@@ -138,7 +139,7 @@ describe("bar 4: the hard-rule handover is a saved result", () => {
       "Handed to the team",
       "I've passed your question to the Tallyfox team. They reply Monday to Friday, 9:00–17:00 CET, within 1 business day.",
       "Demo note: Hard rule: billing disputes and refunds always go to a person (no AI used).",
-      "DRAFT: A real result from the same test run, 15 Dec 2026",
+      "A real result from the same test run, 15 Dec 2026",
     ].map((part) => shown.indexOf(part));
     expect(at.every((i) => i > -1)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
@@ -219,7 +220,7 @@ describe("bar 9: the footer line (approved by the reviewer (an AI), at the owner
 
 describe("bar 10: the contact line (approved by the reviewer (an AI), at the owner's request, 16 Dec 2026)", () => {
   it("is word for word, right after the code box", () => {
-    const section = between(html, 'id="code"', 'id="screens"');
+    const section = between(html, 'id="code"', "</main>");
     const line = [...section.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/g)].map((m) => plain(m[1])).at(-1);
     expect(line).toBe("The access code is on Chinmay's CV, or ask at contact@chinmaykashyap.com.");
     expect(section.indexOf("</form>")).toBeLessThan(section.indexOf("The access code is on"));
@@ -237,10 +238,12 @@ describe("bar 10: the contact line (approved by the reviewer (an AI), at the own
   });
 });
 
-describe("bar 11: the three pictures stay, and the README's link lands on the examples", () => {
-  it("the three pictures are on the page, under the code box", () => {
-    const screens = between(html, 'id="screens"', "</main>");
-    expect([...screens.matchAll(/src="\/preview\/([^"]+)"/g)].map((m) => m[1])).toEqual(["preview-demo.jpg", "preview-team.jpg", "preview-billing.jpg"]);
+describe("the old screenshots are gone, and the README's link lands on the examples (Step 110b)", () => {
+  it("no picture and no heading for them; the code box's section is the last on the page", () => {
+    expect(html).not.toMatch(/<img|<figure|\/preview\/|id="screens"/);
+    expect(plain(html)).not.toContain("Screens from the live demo");
+    const main = /<main[\s\S]*?<\/main>/.exec(html)?.[0] ?? "";
+    expect(main).toMatch(/<section[^>]*id="code"(?:(?!<section)[\s\S])*<\/section><\/main>$/);
   });
 
   it("#preview is the section with the examples", () => {
@@ -250,21 +253,14 @@ describe("bar 11: the three pictures stay, and the README's link lands on the ex
   });
 });
 
-describe("bar 12: the new words are marked DRAFT for the reviewer", () => {
-  it("exactly these five sentences, and each is on the page with its mark", () => {
-    const five = [
-      "DRAFT: AI support that bills only when the customer says it helped",
-      "DRAFT: FirstLine answers from help articles, hands hard cases to a person, and is billed only when the customer clicks Yes; Intercom's Fin counts a customer who goes quiet for 24 hours as resolved (Fin's pricing help page).",
-      "DRAFT: The Yes is invented for the demo.",
-      "DRAFT: A real result from the same test run, 15 Dec 2026",
-      "DRAFT: Screens from the live demo",
-    ];
-    expect(frontDoorDraftLines()).toEqual(five);
-    expect(plain(html).split("DRAFT:")).toHaveLength(6);
+describe("the front door's words are approved: no DRAFT mark is left (Step 110b)", () => {
+  // Approved by the reviewer (an AI), at the owner's request, 16 Dec 2026. The fifth draft, a heading, went with the screenshots.
+  it("nothing on the page says DRAFT, and the launch check is given nothing to flag", () => {
+    expect(plain(html)).not.toContain("DRAFT");
+    expect(frontDoorDraftLines()).toEqual([]);
   });
 
-  it("the two approved lines carry no mark", () => {
+  it("the footer says no DRAFT either", () => {
     expect(plain(renderToStaticMarkup(<SiteFooter />))).not.toContain("DRAFT");
-    expect(frontDoorDraftLines().join("\n")).not.toMatch(/Built by|on Chinmay's CV/);
   });
 });

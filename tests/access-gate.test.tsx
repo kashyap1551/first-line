@@ -53,8 +53,8 @@ const decode = (s: string) =>
 
 /**
  * The visible text of the code box's section, one line per heading, paragraph, label or button.
- * Step 110: the page now starts with the public front door (tests/landing.test.tsx) and has the
- * three pictures after the code box (tests/preview.test.tsx); this reads only the code box.
+ * Step 110: the page now starts with the public front door (tests/landing.test.tsx);
+ * this reads only the code box.
  */
 function mainLines(html: string): string[] {
   const main = /<section[^>]*id="code"[\s\S]*?<\/section>/.exec(html)?.[0] ?? "";

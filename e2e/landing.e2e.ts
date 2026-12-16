@@ -6,7 +6,7 @@ import { countAnswerRequests, enterCode, settled, SITE_PAGES } from "./helpers";
 import { SIZES } from "./pages";
 
 // Step 110: the public front door and the footer's case-study line, in real browsers.
-// The pass bars are in docs/rounds/STEP-110.md. No AI is called.
+// The pass bars are in docs/rounds/STEP-110.md and STEP-110b.md. No AI is called.
 
 const CASE_STUDY = "https://chinmaykashyap.com/work/firstline/case-study";
 
@@ -14,16 +14,16 @@ for (const { device, viewport } of SIZES) {
   test.describe(`without the code, on a ${device}`, () => {
     test.use({ viewport });
 
-    test("a visitor arrives at the top: the headline, the examples, the code box, then the pictures", async ({ page }) => {
+    test("a visitor arrives at the top: the headline, the examples, then the code box", async ({ page }) => {
       await page.goto("/");
       await page.waitForLoadState("load");
       const headline = page.getByRole("heading", { level: 1 });
-      await expect(headline).toHaveText("DRAFT: AI support that bills only when the customer says it helped");
+      await expect(headline).toHaveText("AI support that bills only when the customer says it helped");
       await expect(headline).toBeInViewport();
       expect(await page.evaluate(() => window.scrollY)).toBe(0);
       await expect(page.getByLabel("Access code")).not.toBeFocused();
       const tops: number[] = [];
-      for (const part of [headline, page.locator("#preview"), page.locator("#code"), page.locator("#screens")]) {
+      for (const part of [headline, page.locator("#preview"), page.locator("#code"), page.locator("footer")]) {
         tops.push((await part.boundingBox())!.y);
       }
       expect([...tops].sort((a, b) => a - b)).toEqual(tops);
@@ -58,7 +58,17 @@ test.describe("without the code", () => {
     await expect(examples.getByText("€8.50 of this bill (32%) is for chats nobody confirmed.")).toBeVisible();
   });
 
-  test("the whole page, pictures included, makes no request to the AI or to another site", async ({ page }) => {
+  test("the approved line under the headline, no DRAFT mark, and none of the old screenshots", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator("main header p")).toHaveText(
+      "FirstLine answers from your help articles, hands hard cases to a person, and bills only when the customer clicks Yes. Intercom's Fin counts a customer who goes quiet for 24 hours as resolved (Fin's pricing help page).",
+    );
+    await expect(page.locator("body")).not.toContainText("DRAFT");
+    await expect(page.locator("main img")).toHaveCount(0);
+    await expect(page.getByText("Screens from the live demo")).toHaveCount(0);
+  });
+
+  test("the whole page makes no request to the AI or to another site", async ({ page }) => {
     const answers = countAnswerRequests(page);
     const outside: string[] = [];
     const site = new URL(BASE_URL).origin;
@@ -67,7 +77,7 @@ test.describe("without the code", () => {
       if (url.origin !== site || url.pathname.startsWith("/api/")) outside.push(url.pathname);
     });
     await page.goto("/");
-    for (const picture of await page.locator("#screens img").all()) await picture.scrollIntoViewIfNeeded();
+    await page.locator("footer").scrollIntoViewIfNeeded();
     await page.waitForLoadState("networkidle");
     expect(answers()).toBe(0);
     expect(outside).toEqual([]);
