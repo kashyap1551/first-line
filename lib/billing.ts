@@ -11,7 +11,9 @@ export const BILLING = {
   subtitle: "Tallyfox (fictional) · from this browser's demo data",
   tiles: {
     resolved: "Resolved (billed)",
-    unconfirmed: "Unconfirmed (silent)",
+    // Step 98 (walk issue B1): was "Unconfirmed (silent)". Now the words Insights uses for the same count
+    // (lib/insights-copy.ts), and the labels on the chats: one name for "the customer did not click Yes".
+    unconfirmed: "Unverified (no click)",
     handedOver: "Handed over",
     offTopic: "Off-topic",
     notCounted: "Not counted",

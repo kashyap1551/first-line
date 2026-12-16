@@ -16,10 +16,10 @@ import {
 // The billing page with known data (Step 42). One browser, tests in order.
 // What the customer does in /demo first (all answers intercepted in the browser):
 //   Q1 "Can I pay with PayPal?"            A04, clicks Yes → resolved
-//   Q2 "How do I cancel my subscription?"  A06, no click   → unconfirmed (silent)
+//   Q2 "How do I cancel my subscription?"  A06, no click   → unverified (no click)
 //   Q3 "I want to stop my subscription"    A06, clicks No  → handed over, "Customer clicked No"
 // Worked out by hand (Chinmay, Step 42):
-//   Tiles: Resolved 1 · Unconfirmed 1 · Handed over 1 · Off-topic 0 · Not counted 0
+//   Tiles: Resolved 1 · Unverified (no click) 1 · Handed over 1 · Off-topic 0 · Not counted 0
 //   Resolution rate = 1 resolved of (1 + 1 + 1 + 0 − 0) = 1 of 3 = 33%
 //   At €0.50: Confirmed only = 1 × €0.50 = €0.50; Silence counts too = (1 + 1) × €0.50 = €1.00;
 //     unverified €0.50 = 50% of €1.00.
@@ -79,12 +79,12 @@ async function expectBills(amounts: [string, string], price: string) {
   await expect(bills.nth(0).locator("p").nth(1)).toHaveText(amounts[0]);
   await expect(bills.nth(0)).toContainText(`1 resolved × ${price}`);
   await expect(bills.nth(1).locator("p").nth(1)).toHaveText(amounts[1]);
-  await expect(bills.nth(1)).toContainText(`(1 resolved + 1 unconfirmed) × ${price}`);
+  await expect(bills.nth(1)).toContainText(`(1 resolved + 1 unverified) × ${price}`);
 }
 
 test("the team sees the tiles for one resolved, one silent and one rejected answer", async () => {
   await expect(billingTile(page, "Resolved (billed)")).toHaveText("1");
-  await expect(billingTile(page, "Unconfirmed (silent)")).toHaveText("1");
+  await expect(billingTile(page, "Unverified (no click)")).toHaveText("1");
   await expect(billingTile(page, "Handed over")).toHaveText("1");
   await expect(page.getByText("1 · Customer clicked No on this answer")).toBeVisible();
   await expect(billingTile(page, "Off-topic")).toHaveText("0");

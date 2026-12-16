@@ -195,7 +195,7 @@ describe("billing page wording, exactly as approved", () => {
     expect(BILLING.subtitle).toBe("Tallyfox (fictional) · from this browser's demo data");
     expect(BILLING.tiles).toEqual({
       resolved: "Resolved (billed)",
-      unconfirmed: "Unconfirmed (silent)",
+      unconfirmed: "Unverified (no click)", // Step 98 (walk issue B1): was "Unconfirmed (silent)"
       handedOver: "Handed over",
       offTopic: "Off-topic",
       notCounted: "Not counted",

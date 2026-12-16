@@ -8,17 +8,17 @@ import { A04_QUOTE, A04_REPLY, A06_QUOTE, A06_REPLY, ask, enterCode, interceptAn
 //
 // What the visitor does, and what that should add up to (worked out by hand):
 //   Q1 "How do I cancel my subscription?"  intercepted answer from A06, clicks Yes → resolved
-//   Q2 "Can I pay with PayPal?"            intercepted answer from A04, no click   → unconfirmed (silent)
+//   Q2 "Can I pay with PayPal?"            intercepted answer from A04, no click   → unverified (no click)
 //   Q3 "I want a refund for last month"    real server, hard rule                  → handover, billing_dispute
 //   Q4 "How do I export my invoices?"      real server, fake AI key                → busy, so a ticket (Step 80)
 // Questions left today: 20 − 4 = 16.
-// Billing tiles: Resolved 1, Unconfirmed 1, Handed over 2 (billing dispute, AI busy),
+// Billing tiles: Resolved 1, Unverified (no click) 1, Handed over 2 (billing dispute, AI busy),
 //   Off-topic 0, Not counted 0.
 //   Resolution rate = resolved ÷ (answered + handed over + off-topic − off-topic)
 //                   = 1 ÷ (2 + 2 + 0 − 0) = 1 ÷ 4 = 25%, "1 resolved of 4".
 // Bills at the default €0.50:
 //   Confirmed only (FirstLine): 1 resolved × €0.50 = €0.50
-//   Silence counts too: (1 resolved + 1 unconfirmed) × €0.50 = €1.00
+//   Silence counts too: (1 resolved + 1 unverified) × €0.50 = €1.00
 //   Unverified part: 1 × €0.50 = €0.50, which is 50% of €1.00.
 // Team inbox: Q4 (newest) and Q3; answers are not handovers: Open (2), Done (0).
 
@@ -132,7 +132,7 @@ test("the team opens /team/billing and sees the confirmed answer billed, and bot
       .locator("p")
       .nth(1);
   await expect(tile("Resolved (billed)")).toHaveText("1");
-  await expect(tile("Unconfirmed (silent)")).toHaveText("1");
+  await expect(tile("Unverified (no click)")).toHaveText("1");
   await expect(tile("Handed over")).toHaveText("2");
   await expect(page.getByText("1 · Hard rule: billing dispute (no AI used)")).toBeVisible();
   await expect(page.getByText("1 · AI was busy or unreachable")).toBeVisible();
@@ -149,7 +149,7 @@ test("the team opens /team/billing and sees the confirmed answer billed, and bot
   await expect(bills.nth(1)).toContainText("Silence counts too");
   await expect(bills.nth(1)).toContainText("(the rule Intercom's Fin uses: a chat counts as resolved after 24 hours of silence)");
   await expect(bills.nth(1)).toContainText("€1.00");
-  await expect(bills.nth(1)).toContainText("(1 resolved + 1 unconfirmed) × €0.50");
+  await expect(bills.nth(1)).toContainText("(1 resolved + 1 unverified) × €0.50");
   await expect(bills.nth(1)).toContainText("€0.50 of this bill (50%) is for chats nobody confirmed.");
   await expect(page.getByRole("heading", { name: "Unverified chats (1)" })).toBeVisible();
   await expect(page.getByText(Q2)).toBeVisible();

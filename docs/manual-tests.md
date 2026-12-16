@@ -44,7 +44,7 @@ Start with "Clear demo data". About 8 real AI calls.
     If the AI hands over one of questions 1–5 instead of answering, the numbers below shift; that question then shows in the inbox.
 20. `/team`: "Open (4)", newest first: the German question, the receipt-correction question, "charged twice", the receipts question. The receipts card says "Customer clicked No on this answer" and shows FirstLine's answer and its quote.
 21. "Mark done" on one card: "Open (3)" and "Done (1)"; the card moves to Done. Reload: it stays done.
-22. `/team/billing`: Resolved 2 · Unconfirmed 2 · Handed over 4 (with 4 reason lines) · Off-topic 1 · Not counted 1 · Resolution rate 25%.
+22. `/team/billing`: Resolved 2 · Unverified (no click) 2 · Handed over 4 (with 4 reason lines) · Off-topic 1 · Not counted 1 · Resolution rate 25%.
 23. At 0.50: FirstLine €1.00, market €2.00; under the market bill "€1.00 of this bill (50%) is for chats nobody confirmed."
 24. Click "Silence counts too (market default)": the highlight moves to the market bill; both bills stay visible; the 24-hour note is shown.
 25. Price: `0.99` gives €1.98 and €3.96; `0,99` gives the same; `abc` shows the red message and the bills keep the last good price.
