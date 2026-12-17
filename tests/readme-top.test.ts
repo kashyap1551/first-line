@@ -16,11 +16,11 @@ const DESCRIPTION =
 const LINKS =
   "[Live demo (invite-only)](https://first-line-sand.vercel.app) · [See it without a code](https://first-line-sand.vercel.app/access#preview)";
 // Step 111 (17 Dec): the picture is the public front door. Step 113 (17 Dec): its description follows the front door
-// of Step 112, and the line under it is the site's own, copied by hand.
+// of Step 112. Step 115 (17 Dec): the button is "Enter access code", and the "Still being built" line is on the site only.
 const PICTURE =
-  '![FirstLine\'s front door on a computer: the headline "AI support that bills only when the customer says it helped", two buttons ("The demo" and "Access code"), the three examples (an answered question, a question handed to a person, and one month billed two ways), the line "Still being built: this is an early version, and more features are on the way.", the access code box and the footer](docs/pictures/front-door.jpg)';
+  '![FirstLine\'s front door on a computer: the headline "AI support that bills only when the customer says it helped", two buttons ("The demo" and "Enter access code"), the three examples (an answered question, a question handed to a person, and one month billed two ways), the access code box and the footer](docs/pictures/front-door.jpg)';
 const LIVE_DEMO =
-  "**Live demo:** https://first-line-sand.vercel.app (invite-only). The access code is on Chinmay's CV, or ask at contact@chinmaykashyap.com. The Impressum and Privacy pages open without the code. So does the front door.";
+  "**Live demo:** https://first-line-sand.vercel.app (invite-only). Needs an access code. Ask for one at [contact@chinmaykashyap.com](mailto:contact@chinmaykashyap.com). The Impressum and Privacy pages open without the code. So does the front door.";
 
 const HOW_IT_WORKS = [
   "- Plain code looks for hard-rule words first (a refund, security, lost two-factor access, a privacy request, a legal complaint, or asking for a person) and sends those questions straight to the team, with no AI.",
@@ -51,8 +51,8 @@ const under = (heading: string) => {
 };
 
 describe("the top of README.md", () => {
-  it("title, one sentence, links, the picture, the line that everything is invented, and that it is still being built", () => {
-    expect(lines.slice(0, 13)).toEqual([
+  it("title, one sentence, links, the picture, and the line that everything is invented", () => {
+    expect(lines.slice(0, 11)).toEqual([
       "# FirstLine",
       "",
       DESCRIPTION,
@@ -62,8 +62,6 @@ describe("the top of README.md", () => {
       PICTURE,
       "",
       "Tallyfox and every question are invented.",
-      "",
-      "Still being built: this is an early version, and more features are on the way.",
       "",
       "## How it works",
     ]);

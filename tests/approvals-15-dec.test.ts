@@ -26,7 +26,7 @@ describe("the words the reviewer approved carry no 'not approved' mark any more"
   });
 
   it("the privacy page has the approved sentence about the 'This is wrong' note, once", () => {
-    const sentence = 'If you click "This is wrong" on the Insights page and write a note, the note is kept only in this browser too, and "Clear demo data" deletes it.';
+    const sentence = 'If you click "This is wrong" on the Insights page and write a note, the note is kept only in this browser too, and "Clear this chat" deletes it.';
     expect(privacyText().split("\n").filter((line) => line === sentence)).toHaveLength(1);
   });
 });

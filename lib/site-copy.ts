@@ -149,7 +149,7 @@ export const HOW_IT_WORKS: { title: string; sections: CopySection[]; credit: str
           items: [
             "Don't type personal information. This is a demo.",
             "Your question, together with the last 2 turns of the same chat (each cut to 300 characters), is sent to Anthropic (the AI provider, with its model Claude Sonnet 5.5) to write the answer. Anthropic says it deletes this data within 30 days and doesn't use it to train its models by default; it may process requests outside the EU and stores data in the US. If Anthropic can't answer, the same request goes to Groq instead. Zero Data Retention is switched on for our Groq requests.",
-            'Nothing is stored on our server. Your chat, the team inbox and the bill live only in your browser, until you click "Clear demo data".',
+            'Nothing is stored on our server. Your chat, the team inbox and the bill live only in your browser, until you click "Clear this chat".',
             "If an AI call fails, the server logs only the error type and status code, never your question.",
             "The site is hosted on Vercel, which may keep standard access logs.",
             "Our code adds no accounts, no tracking and no analytics.",
@@ -179,26 +179,36 @@ export function howItWorksText(measured: string[]): string {
 /**
  * The access gate (wording approved by Chinmay on 30 Nov, Step 37; pinned in tests/access-gate.test.tsx). `text` is the
  * open code box's heading, approved by the reviewer (an AI), at the owner's request, 17 Dec 2026 (Step 112). `title`
- * is the browser tab's title, and the code box's heading only while the site is closed.
+ * is the browser tab's title, and the code box's heading only while the site is closed. `nav` labels the button under
+ * the headline that opens the code box; `label` is the field's own label. `saved` is what the front door says instead
+ * to someone whose code is already saved. `nav` and `saved` approved by the reviewer (an AI), at the owner's request,
+ * 17 Dec 2026 (Step 115).
  */
 export const GATE = {
   title: "FirstLine: private demo",
   text: "To try FirstLine on your own questions, enter the access code.",
+  nav: "Enter access code",
   label: "Access code",
   button: "Enter",
   wrong: "That code didn't work. Check it and try again.",
   closed: "The demo is closed right now.",
+  saved: {
+    notice: "Access code entered: your questions get real AI answers.",
+    ask: "Ask your own questions",
+    forget: "Forget the code",
+  },
 } as const;
 
 /**
  * The access page's words for people without the code: the heading over the front door's examples (Step 87,
  * approved as "Chinmay via reviewer, 9 Dec"), and `ask`, `email` and `askAfter`, which make the line under the
- * code box (Step 110, approved by the reviewer (an AI), at the owner's request, 16 Dec 2026). The three
+ * code box: the one sentence that says where to get the code (approved by the reviewer (an AI), at the owner's
+ * request, 17 Dec 2026, Step 115). The three
  * screenshots that used to be here were removed in Step 110b.
  */
 export const PREVIEW = {
   heading: "No code? Here is what it does",
-  ask: "The access code is on Chinmay's CV, or ask at ",
+  ask: "Needs an access code. Ask for one at ",
   email: "contact@chinmaykashyap.com",
   askAfter: ".",
 } as const;
@@ -296,11 +306,11 @@ export const PRIVACY: { title: string; intro: string; sections: CopySection[] } 
         },
         {
           kind: "p",
-          text: 'The record stays until you click "Clear demo data" or clear your browser data. Only your new question and the last 2 turns of the chat are sent to us; the rest of the record is never sent.',
+          text: 'The record stays until you click "Clear this chat" or clear your browser data. Only your new question and the last 2 turns of the chat are sent to us; the rest of the record is never sent.',
         },
         {
           kind: "p",
-          text: 'If you click "This is wrong" on the Insights page and write a note, the note is kept only in this browser too, and "Clear demo data" deletes it.',
+          text: 'If you click "This is wrong" on the Insights page and write a note, the note is kept only in this browser too, and "Clear this chat" deletes it.',
         },
       ],
     },
@@ -350,7 +360,7 @@ export const PRIVACY: { title: string; intro: string; sections: CopySection[] } 
       blocks: [
         {
           kind: "p",
-          text: 'Under the GDPR you have the right to access your data, to have it corrected or deleted, to restrict its use, to receive a copy of it and to object to its use (Articles 15 to 18, 20 and 21). Our server stores nothing about you and can\'t tell visitors apart, so there is usually nothing it could find about you. Your browser\'s demo record is yours: "Clear demo data" deletes it, and you can delete the cookie in your browser settings. You can also complain to a data protection supervisory authority, for example Der Landesbeauftragte für den Datenschutz und die Informationsfreiheit Rheinland-Pfalz (www.datenschutz.rlp.de).',
+          text: 'Under the GDPR you have the right to access your data, to have it corrected or deleted, to restrict its use, to receive a copy of it and to object to its use (Articles 15 to 18, 20 and 21). Our server stores nothing about you and can\'t tell visitors apart, so there is usually nothing it could find about you. Your browser\'s demo record is yours: "Clear this chat" deletes it, and you can delete the cookie in your browser settings. You can also complain to a data protection supervisory authority, for example Der Landesbeauftragte für den Datenschutz und die Informationsfreiheit Rheinland-Pfalz (www.datenschutz.rlp.de).',
         },
       ],
     },

@@ -4,11 +4,9 @@ An AI support agent that answers from your help articles, hands over when unsure
 
 [Live demo (invite-only)](https://first-line-sand.vercel.app) · [See it without a code](https://first-line-sand.vercel.app/access#preview)
 
-![FirstLine's front door on a computer: the headline "AI support that bills only when the customer says it helped", two buttons ("The demo" and "Access code"), the three examples (an answered question, a question handed to a person, and one month billed two ways), the line "Still being built: this is an early version, and more features are on the way.", the access code box and the footer](docs/pictures/front-door.jpg)
+![FirstLine's front door on a computer: the headline "AI support that bills only when the customer says it helped", two buttons ("The demo" and "Enter access code"), the three examples (an answered question, a question handed to a person, and one month billed two ways), the access code box and the footer](docs/pictures/front-door.jpg)
 
 Tallyfox and every question are invented.
-
-Still being built: this is an early version, and more features are on the way.
 
 ## How it works
 
@@ -47,7 +45,7 @@ Next.js, React, TypeScript and Tailwind; Claude Sonnet 5.5, with `openai/gpt-oss
 
 FirstLine is a demo of an AI support agent. It answers customers' questions from a company's help articles, hands the question to a person when it isn't sure, and charges the company only for questions the customer confirms were solved. The company in the demo, Tallyfox (an invoicing app for freelancers), is invented, and so are its 25 help articles and every test question.
 
-**Live demo:** https://first-line-sand.vercel.app (invite-only). The access code is on Chinmay's CV, or ask at contact@chinmaykashyap.com. The Impressum and Privacy pages open without the code. So does the front door.
+**Live demo:** https://first-line-sand.vercel.app (invite-only). Needs an access code. Ask for one at [contact@chinmaykashyap.com](mailto:contact@chinmaykashyap.com). The Impressum and Privacy pages open without the code. So does the front door.
 
 ## What you can try
 

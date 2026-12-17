@@ -60,7 +60,7 @@ describe("README: version 3 in the steps and decisions (8 and 9 Dec)", () => {
 describe("README: the explanation of the demo without the code (Step 88, point 2)", () => {
   it("the live-demo line says where the code is and that the front door opens without it, and promises no pictures there (Steps 110b and 113)", () => {
     expect(lines).toContain(
-      "**Live demo:** https://first-line-sand.vercel.app (invite-only). The access code is on Chinmay's CV, or ask at contact@chinmaykashyap.com. The Impressum and Privacy pages open without the code. So does the front door.",
+      "**Live demo:** https://first-line-sand.vercel.app (invite-only). Needs an access code. Ask for one at [contact@chinmaykashyap.com](mailto:contact@chinmaykashyap.com). The Impressum and Privacy pages open without the code. So does the front door.",
     );
     expect(README).not.toContain("three pictures of the demo");
   });

@@ -22,7 +22,7 @@ for (const { device, viewport } of FIRST_SCREENS) {
       expect(await page.evaluate(() => window.scrollY)).toBe(0);
       const doors = page.locator("main header");
       await expect(doors.getByRole("link", { name: /The demo.*No code\? Here is what it does/ })).toBeInViewport({ ratio: 1 });
-      await expect(doors.getByRole("link", { name: /Access code.*To try FirstLine on your own questions/ })).toBeInViewport({ ratio: 1 });
+      await expect(doors.getByRole("link", { name: /Enter access code.*To try FirstLine on your own questions/ })).toBeInViewport({ ratio: 1 });
     });
 
     test("each of the two leads to its part of the page", async ({ page }) => {
@@ -32,7 +32,7 @@ for (const { device, viewport } of FIRST_SCREENS) {
       await expect(page).toHaveURL(/#preview$/);
       await expect(page.getByRole("heading", { name: "No code? Here is what it does" })).toBeInViewport();
       await page.evaluate(() => window.scrollTo(0, 0));
-      await doors.getByRole("link", { name: /Access code/ }).click();
+      await doors.getByRole("link", { name: /Enter access code/ }).click();
       await expect(page).toHaveURL(/#code$/);
       await expect(page.getByLabel("Access code", { exact: true })).toBeInViewport({ ratio: 1 });
     });

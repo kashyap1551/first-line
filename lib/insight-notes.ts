@@ -1,7 +1,7 @@
 import type { StorageLike } from "./chat-store";
 
 // The "This is wrong" notes on the Insights page (Step 93). Kept in this browser only,
-// like the rest of the demo's record, and deleted by "Clear demo data". Never sent.
+// like the rest of the demo's record, and deleted by "Clear this chat". Never sent.
 
 export const NOTES_KEY = "firstline:v1:insight-notes";
 export const NOTE_MAX = 500;

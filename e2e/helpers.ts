@@ -79,8 +79,8 @@ export async function settled(page: Page) {
 /** The chat's conversation area. */
 export const chatLog = (page: Page) => page.getByRole("log", { name: "Conversation" });
 
-/** The "N of 20 demo questions left today" counter. */
-export const questionsLeft = (page: Page, left: number) => page.getByText(`${left} of 20 demo questions left today`);
+/** The "N of 20 questions left today" counter. */
+export const questionsLeft = (page: Page, left: number) => page.getByText(`${left} of 20 questions left today`);
 
 /** Asks a question and waits until the counter shows how many are left after it. */
 export async function askAndWait(page: Page, question: string, leftAfter: number) {

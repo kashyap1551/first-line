@@ -29,7 +29,7 @@ test("the team sees the funnel, the gaps and no publish button, and nothing is s
   expect(asked()).toBe(0);
 });
 
-test("the team writes a This is wrong note, finds it after a reload, and Clear demo data removes it", async ({ page }) => {
+test("the team writes a This is wrong note, finds it after a reload, and Clear this chat removes it", async ({ page }) => {
   await enterCode(page, "/insights");
   const first = page.locator('section[aria-labelledby="gaps-heading"] article').first();
   await first.getByRole("button", { name: "This is wrong: Gap 1 · 1 question" }).click();
@@ -42,8 +42,8 @@ test("the team writes a This is wrong note, finds it after a reload, and Clear d
 
   await page.goto("/demo");
   await settled(page);
-  await page.getByRole("button", { name: "Clear demo data" }).click();
-  await page.getByRole("button", { name: "Yes, clear demo data" }).click();
+  await page.getByRole("button", { name: "Clear this chat" }).click();
+  await page.getByRole("button", { name: "Yes, clear this chat" }).click();
 
   await page.goto("/insights");
   await expect(first.getByRole("button", { name: "This is wrong: Gap 1 · 1 question" })).toBeVisible();

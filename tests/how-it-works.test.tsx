@@ -65,7 +65,7 @@ Known limits
 Privacy
 - Don't type personal information. This is a demo.
 - Your question, together with the last 2 turns of the same chat (each cut to 300 characters), is sent to Anthropic (the AI provider, with its model Claude Sonnet 5.5) to write the answer. Anthropic says it deletes this data within 30 days and doesn't use it to train its models by default; it may process requests outside the EU and stores data in the US. If Anthropic can't answer, the same request goes to Groq instead. Zero Data Retention is switched on for our Groq requests.
-- Nothing is stored on our server. Your chat, the team inbox and the bill live only in your browser, until you click "Clear demo data".
+- Nothing is stored on our server. Your chat, the team inbox and the bill live only in your browser, until you click "Clear this chat".
 - If an AI call fails, the server logs only the error type and status code, never your question.
 - The site is hosted on Vercel, which may keep standard access logs.
 - Our code adds no accounts, no tracking and no analytics.

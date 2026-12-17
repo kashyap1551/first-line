@@ -10,12 +10,15 @@
 import { isShort } from "./clarify";
 import { matchRule } from "./rules";
 
-/** Replies approved by Chinmay on 8 Dec; change them only with his approval. */
+/**
+ * Replies approved by Chinmay on 8 Dec; change them only with his approval. Since Step 115 a greeting, "how are
+ * you" and thanks share one reply: Chinmay's brief, approved by the reviewer (an AI), at his request, 17 Dec 2026.
+ */
 const REPLIES = {
   wait: "Sure, take your time. Ask whenever you're ready.", // Chinmay's wording, 15 Dec (Step 95)
   goodbye: "Bye! If anything else comes up, just ask here.",
-  thanks: "You're welcome! Anything else I can help with?",
-  greeting: "Hi! I'm Tallyfox's help assistant. What can I help you with?",
+  thanks: "I'm here to help with Tallyfox. What would you like to know?",
+  greeting: "I'm here to help with Tallyfox. What would you like to know?",
   acknowledgement: "Great. Anything else I can help with?",
 } as const;
 type Kind = keyof typeof REPLIES;
@@ -23,7 +26,7 @@ type Kind = keyof typeof REPLIES;
 /** When a message mixes kinds ("ok, thanks, bye"), the first of these answers. Waiting comes first: whoever says "brb" is coming back. */
 const ORDER: readonly Kind[] = ["wait", "goodbye", "thanks", "greeting", "acknowledgement"];
 
-const GREETINGS = ["hi", "hello", "hey", "good morning", "good afternoon", "good evening"];
+const GREETINGS = ["hi", "hello", "hey", "morning", "good morning", "good day", "good afternoon", "good evening"];
 const THANKS = ["thanks", "thank you", "thx", "cheers", "much appreciated"];
 /** Only together with one of THANKS. */
 const THANKS_EXTRAS = ["so much", "a lot", "very much", "again", "that helped", "that works", "for your help", "for the help"];
@@ -55,6 +58,18 @@ const ACKNOWLEDGEMENTS_DE = ["alles klar", "verstanden", "ist klar", "super", "p
 const join = (...parts: string[]) => parts.filter((part) => part !== "").join(" ");
 const combine = (...columns: string[][]) =>
   columns.reduce<string[]>((rows, column) => rows.flatMap((row) => column.map((cell) => join(row, cell))), [""]);
+
+// "How are you" and the like (Step 115) are a greeting. An apostrophe is read as a space, so "how's" is "how s".
+const HOW_ARE_YOU = [
+  ...combine(
+    ["how are you", "how are you doing", "how are u", "how r u", "how you doing", "how have you been", "how are things", "how is it going", "how s it going", "hows it going", "how is everything", "how s everything", "hows everything"],
+    ["", "today"],
+  ),
+  ...combine(["how is your day", "how s your day", "hows your day"], ["", "going"]),
+  "what s up",
+  "whats up",
+  "sup",
+];
 
 const TIMES = ["a moment", "a minute", "a second", "a sec", "a bit", "a while", "some time"];
 const WAIT_LEADS = ["", "please", "can you", "could you", "can you please", "could you please"];
@@ -112,7 +127,7 @@ const as = (kind: Kind | "extra", phrases: string[]) => [...new Set(phrases)].ma
 const addressed = (phrases: string[]) => phrases.flatMap((p) => [`${p} there`, `${p} team`, p]);
 const PHRASES = [
   ...as("wait", [...WAIT_EN, ...WAIT_DE]),
-  ...as("greeting", addressed(GREETINGS)),
+  ...as("greeting", [...addressed(GREETINGS), ...HOW_ARE_YOU]),
   ...as("thanks", addressed([...THANKS, ...THANKS_DE])),
   ...as("extra", [...THANKS_EXTRAS, ...THANKS_EXTRAS_DE]),
   ...as("acknowledgement", [...ACKNOWLEDGEMENTS, ...ACKNOWLEDGEMENTS_DE]),

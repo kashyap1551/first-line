@@ -136,9 +136,9 @@ describe("/privacy (draft wording approved by Chinmay on 30 Nov, Step 38; the 5 
     "whether you clicked Yes or No, and what you typed if you accepted an offer to pass the question on",
     'whether the "Team inbox" marked it as done',
     "a random ID made in your browser",
-    'The record stays until you click "Clear demo data" or clear your browser data. Only your new question and the last 2 turns of the chat are sent to us; the rest of the record is never sent.',
+    'The record stays until you click "Clear this chat" or clear your browser data. Only your new question and the last 2 turns of the chat are sent to us; the rest of the record is never sent.',
     // Step 95: the reviewer approved Chinmay's proposed sentence (overnight report, 15 Dec, point 5).
-    'If you click "This is wrong" on the Insights page and write a note, the note is kept only in this browser too, and "Clear demo data" deletes it.',
+    'If you click "This is wrong" on the Insights page and write a note, the note is kept only in this browser too, and "Clear this chat" deletes it.',
     "What we don't do",
     "No accounts. One shared access code for invited visitors; no user names or passwords.",
     "One cookie only: after you enter the access code, the site sets the cookie firstline_access for 30 days, so you don't have to type the code again; it holds a check value made from the code, not the code itself, and nothing about you.",
@@ -151,7 +151,7 @@ describe("/privacy (draft wording approved by Chinmay on 30 Nov, Step 38; the 5 
     "Sending data outside the EU",
     "The server code that answers your question runs in Frankfurt, Germany. Vercel is a US company and may still handle data in the US; for this it relies on the EU-US Data Privacy Framework and the EU's standard contractual clauses. Anthropic may handle your question and the earlier turns of the chat outside the EU, including in the US and other regions; for this it relies on the EU's standard contractual clauses, which are part of its data processing terms. Groq may handle your question and the earlier turns of the chat outside the EU, including in the US; for this it relies on the EU's standard contractual clauses.",
     "Your rights",
-    'Under the GDPR you have the right to access your data, to have it corrected or deleted, to restrict its use, to receive a copy of it and to object to its use (Articles 15 to 18, 20 and 21). Our server stores nothing about you and can\'t tell visitors apart, so there is usually nothing it could find about you. Your browser\'s demo record is yours: "Clear demo data" deletes it, and you can delete the cookie in your browser settings. You can also complain to a data protection supervisory authority, for example Der Landesbeauftragte für den Datenschutz und die Informationsfreiheit Rheinland-Pfalz (www.datenschutz.rlp.de).',
+    'Under the GDPR you have the right to access your data, to have it corrected or deleted, to restrict its use, to receive a copy of it and to object to its use (Articles 15 to 18, 20 and 21). Our server stores nothing about you and can\'t tell visitors apart, so there is usually nothing it could find about you. Your browser\'s demo record is yours: "Clear this chat" deletes it, and you can delete the cookie in your browser settings. You can also complain to a data protection supervisory authority, for example Der Landesbeauftragte für den Datenschutz und die Informationsfreiheit Rheinland-Pfalz (www.datenschutz.rlp.de).',
   ];
 
   it("/privacy shows exactly the approved wording, headings, paragraphs and list items in order", () => {

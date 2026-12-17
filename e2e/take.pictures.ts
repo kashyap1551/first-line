@@ -87,7 +87,7 @@ test("take the pictures", async ({ browser }) => {
   };
   const asking = async (id: string, leftAfter: number) => {
     await ask(page, recorded(id).question);
-    await expect(page.getByText(`${leftAfter} of 20 demo questions left today`)).toBeVisible();
+    await expect(page.getByText(`${leftAfter} of 20 questions left today`)).toBeVisible();
   };
 
   // 1. The demo: C10 answered, the customer clicks Yes (resolved).
@@ -110,7 +110,7 @@ test("take the pictures", async ({ browser }) => {
   await expect(chatLog(page).getByText("You clicked No, so this went to a person and won't be billed.")).toBeVisible();
   await asking("C85", 14);
   await ask(page, "I was charged twice this month, please refund me");
-  await expect(page.getByText("13 of 20 demo questions left today")).toBeVisible();
+  await expect(page.getByText("13 of 20 questions left today")).toBeVisible();
 
   // 3. The team inbox.
   await page.goto("/team");
