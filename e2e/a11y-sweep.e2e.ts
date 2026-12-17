@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { A04_REPLY, A06_REPLY, askAndWait, chatLog, enterCode, interceptAnswer, settled, SITE_PAGES } from "./helpers";
+import { A04_REPLY, A06_REPLY, askAndWait, chatLog, enterCode, interceptAnswer, settled, SITE_PAGES, GATE_HEADING } from "./helpers";
 import { OPEN_PAGES, SIZES } from "./pages";
 
 // Every page and the screens filled with data, in light and dark, on a computer and on a
@@ -35,13 +35,13 @@ for (const { device, viewport } of SIZES) {
 
       test("the gate, without the code", async ({ page }) => {
         await page.goto("/");
-        await expect(page.getByRole("heading", { name: "FirstLine: private demo" })).toBeVisible();
+        await expect(page.getByRole("heading", { name: GATE_HEADING })).toBeVisible();
         expect(await findings(page, "gate")).toEqual([]);
       });
 
       test("the gate, after a wrong code", async ({ page }) => {
         await page.goto("/");
-        await page.getByLabel("Access code").fill("invented-wrong-code-000000000");
+        await page.getByLabel("Access code", { exact: true }).fill("invented-wrong-code-000000000");
         await page.getByRole("button", { name: "Enter" }).click();
         await expect(page.locator("main").getByRole("alert")).toBeVisible();
         expect(await findings(page, "gate, wrong code")).toEqual([]);

@@ -27,9 +27,10 @@ const PAGES: [string, () => ReactElement][] = [
 ];
 
 // The footer, word for word (wording approved by Chinmay on 30 Nov; the
-// "Not affiliated" line is the owner decision of 28 Nov, PRD Q8).
+// "Not affiliated" line is the owner decision of 28 Nov, PRD Q8; the last line is
+// Step 112's, approved by the reviewer (an AI), at the owner's request, 17 Dec 2026).
 const FOOTER_TEXT =
-  "FirstLine is a portfolio project by Chinmay Ramesh Kashyap. Tallyfox is an invented company. Nothing on this site is for sale. Not affiliated with FIRST LINE (firstline.cc). Impressum · Privacy Built by Chinmay Kashyap · Read the case study";
+  "FirstLine is a portfolio project by Chinmay Ramesh Kashyap. Tallyfox is an invented company. Nothing on this site is for sale. Not affiliated with FIRST LINE (firstline.cc). Impressum · Privacy Built by Chinmay Kashyap · Read the case study Still being built: this is an early version, and more features are on the way.";
 
 const text = (html: string) =>
   html

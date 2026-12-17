@@ -1,18 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { BrowserContext, Page } from "@playwright/test";
 import { expect, test, watchErrors } from "./fixtures";
-import {
-  A04_REPLY,
-  A06_REPLY,
-  ask,
-  askAndWait,
-  billCards,
-  chatLog,
-  enterCode,
-  interceptAnswer,
-  settled,
-  SITE_PAGES,
-} from "./helpers";
+import { A04_REPLY, A06_REPLY, ask, askAndWait, billCards, chatLog, enterCode, interceptAnswer, settled, SITE_PAGES, GATE_HEADING } from "./helpers";
 
 // Accessibility (Steps 41 and 42): axe checks every page at desktop width, after the
 // code is entered, plus the gate itself, and (Step 42) screens filled with data.
@@ -47,13 +36,13 @@ async function seriousViolations(page: Page, label: string): Promise<string[]> {
 
 test("a visitor without the code opens the gate, and axe finds no serious or critical problem", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "FirstLine: private demo" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: GATE_HEADING })).toBeVisible();
   expect(await seriousViolations(page, "gate")).toEqual([]);
 });
 
 test("a visitor who typed a wrong code sees the gate's message, and axe finds no serious or critical problem", async ({ page }) => {
   await page.goto("/");
-  await page.getByLabel("Access code").fill("invented-wrong-code-000000000");
+  await page.getByLabel("Access code", { exact: true }).fill("invented-wrong-code-000000000");
   await page.getByRole("button", { name: "Enter" }).click();
   await expect(page.locator("main").getByRole("alert")).toBeVisible();
   expect(await seriousViolations(page, "gate, wrong code")).toEqual([]);

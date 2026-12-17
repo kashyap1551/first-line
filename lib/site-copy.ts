@@ -11,7 +11,9 @@
 
 /**
  * The footer on every page: the text and the legal links as approved by Chinmay on 30 Nov; the second
- * line (who built it, the case study) approved by the reviewer (an AI), at the owner's request, 16 Dec 2026 (Step 110).
+ * line (who built it, the case study) approved by the reviewer (an AI), at the owner's request, 16 Dec 2026 (Step 110);
+ * `stillBeingBuilt`, which the front door also shows under its examples, approved by the reviewer (an AI), at the
+ * owner's request, 17 Dec 2026 (Step 112).
  */
 export const FOOTER = {
   text: "FirstLine is a portfolio project by Chinmay Ramesh Kashyap. Tallyfox is an invented company. Nothing on this site is for sale. Not affiliated with FIRST LINE (firstline.cc).",
@@ -21,6 +23,7 @@ export const FOOTER = {
   ],
   builtBy: "Built by Chinmay Kashyap",
   caseStudy: { href: "https://chinmaykashyap.com/work/firstline/case-study", label: "Read the case study" },
+  stillBeingBuilt: "Still being built: this is an early version, and more features are on the way.",
 } as const;
 
 /** The report of the counted Claude Sonnet 5.5 test (Step 93, Phase B), as a file in the repo and on GitHub. */
@@ -173,10 +176,14 @@ export function howItWorksText(measured: string[]): string {
   return [HOW_IT_WORKS.title, ...sections, HOW_IT_WORKS.credit].join("\n\n");
 }
 
-/** The access gate (wording approved by Chinmay on 30 Nov, Step 37; pinned in tests/access-gate.test.tsx). */
+/**
+ * The access gate (wording approved by Chinmay on 30 Nov, Step 37; pinned in tests/access-gate.test.tsx). `text` is the
+ * open code box's heading, approved by the reviewer (an AI), at the owner's request, 17 Dec 2026 (Step 112). `title`
+ * is the browser tab's title, and the code box's heading only while the site is closed.
+ */
 export const GATE = {
   title: "FirstLine: private demo",
-  text: "This is a private portfolio demo, shared by invitation. Enter the access code you were given.",
+  text: "To try FirstLine on your own questions, enter the access code.",
   label: "Access code",
   button: "Enter",
   wrong: "That code didn't work. Check it and try again.",
@@ -200,8 +207,8 @@ export const PREVIEW = {
  * The public front door at the top of the access page (Step 110). The headline, the line under it and the two
  * notes under the examples are approved by the reviewer (an AI), at the owner's request, 16 Dec 2026 (Step 110b);
  * pinned in tests/landing.test.tsx. New words here get the "DRAFT:" mark until approved: `npm run check:launch`
- * fails while one is left. The three example headings are words the site already uses, and the examples
- * themselves are saved outputs (lib/front-door.ts).
+ * fails while one is left. The three example headings and the label over them (`demoLabel`, Step 112) are words the
+ * site already uses, and the examples themselves are saved outputs (lib/front-door.ts).
  */
 export const LANDING = {
   headline: "AI support that bills only when the customer says it helped",
@@ -209,6 +216,7 @@ export const LANDING = {
     text: "FirstLine answers from your help articles, hands hard cases to a person, and bills only when the customer clicks Yes. Intercom's Fin counts a customer who goes quiet for 24 hours as resolved (",
     link: { label: "Fin's pricing help page", href: "https://fin.ai/help/en/articles/13975800", after: ")." },
   },
+  demoLabel: "The demo",
   examples: { answered: "Answered", handedOver: "Handed over", billing: "Billing" },
   yesNote: "The Yes is invented for the demo.",
   handoverNote: "A real result from the same test run, 15 Dec 2026",

@@ -3,7 +3,7 @@ import { FOOTER } from "@/lib/site-copy";
 
 const LINK = "underline underline-offset-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent";
 
-/** The footer on every page: whose project it is, invented company, nothing for sale, not affiliated, legal links, and the case study. */
+/** The footer on every page: whose project it is, invented company, nothing for sale, not affiliated, legal links, the case study, and that it is still being built. */
 export function SiteFooter() {
   return (
     <footer className="mt-auto border-t border-line bg-surface text-sm text-ink-2">
@@ -25,6 +25,7 @@ export function SiteFooter() {
             {FOOTER.caseStudy.label}
           </a>
         </p>
+        <p className="mt-2">{FOOTER.stillBeingBuilt}</p>
       </div>
     </footer>
   );

@@ -1,6 +1,7 @@
 import { accessCode, safeNext } from "@/lib/access";
-import { GATE, LANDING, PREVIEW } from "@/lib/site-copy";
+import { FOOTER, GATE, LANDING, PREVIEW } from "@/lib/site-copy";
 import { SiteFooter } from "../components/site-footer";
+import { SiteNav } from "../components/site-nav";
 import { FrontDoorExamples } from "./front-door";
 
 // The gate page's content (owner decision 30 Nov, Step 37). Decided at request
@@ -10,6 +11,9 @@ import { FrontDoorExamples } from "./front-door";
 // Step 110: the page is the public front door. From the top: the idea in a headline and
 // a line under it, three examples made from saved outputs, then the code box. Nothing on
 // this page calls the AI.
+// Step 112: the code box is more than a screen down, so two links under the headline say at
+// once what there is: the examples are the demo, the code box runs FirstLine on your own
+// questions. Someone who already has the code also gets the site's menu, as a way back in.
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -18,7 +22,18 @@ const first = (value: string | string[] | undefined) => (Array.isArray(value) ? 
 const LINK =
   "font-medium text-accent underline underline-offset-4 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
-export async function AccessGate({ searchParams }: { searchParams: Promise<SearchParams> }) {
+const DOOR =
+  "flex h-full flex-col rounded-card border p-4 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+// The arrow is drawn by the style sheet, so the page's words stay exactly the approved ones.
+const DOOR_LABEL = "text-xs font-semibold after:ml-1.5 after:content-['↓']";
+
+export async function AccessGate({
+  searchParams,
+  signedIn = false,
+}: {
+  searchParams: Promise<SearchParams>;
+  signedIn?: boolean;
+}) {
   const params = await searchParams;
   const closed = accessCode(process.env.DEMO_ACCESS_CODE) === null;
   const wrong = first(params.error) === "wrong";
@@ -28,6 +43,11 @@ export async function AccessGate({ searchParams }: { searchParams: Promise<Searc
   return (
     <div className="theme-dark relative flex min-h-screen flex-col overflow-hidden bg-bg text-ink">
       <div aria-hidden className="hero-glow pointer-events-none absolute inset-x-0 top-0 h-[40rem]" />
+      {signedIn && (
+        <div className="relative">
+          <SiteNav />
+        </div>
+      )}
       <main className="relative mx-auto w-full max-w-6xl px-6 py-14 sm:py-20">
         <header className="mx-auto max-w-3xl text-center">
           <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-5xl">{LANDING.headline}</h1>
@@ -38,25 +58,48 @@ export async function AccessGate({ searchParams }: { searchParams: Promise<Searc
             </a>
             {idea.link.after}
           </p>
+          <ul className={`mx-auto mt-8 grid gap-3 ${closed ? "max-w-sm" : "sm:grid-cols-2"}`}>
+            <li>
+              <a href="#preview" className={`${DOOR} border-line bg-surface text-ink hover:border-accent`}>
+                <span className={`${DOOR_LABEL} text-accent`}>{LANDING.demoLabel}</span>
+                <span className="mt-1.5 font-semibold">{PREVIEW.heading}</span>
+                <span className="mt-1 text-xs text-ink-2">{Object.values(LANDING.examples).join(" · ")}</span>
+              </a>
+            </li>
+            {!closed && (
+              <li>
+                <a href="#code" className={`${DOOR} border-accent bg-accent text-on-accent hover:bg-accent/90`}>
+                  <span className={DOOR_LABEL}>{GATE.label}</span>
+                  <span className="mt-1.5 font-semibold text-pretty">{GATE.text}</span>
+                </a>
+              </li>
+            )}
+          </ul>
         </header>
 
         <section id="preview" aria-labelledby="preview-heading" className="mt-14 scroll-mt-8 sm:mt-20">
-          <h2 id="preview-heading" className="text-xl font-semibold tracking-tight">
+          <p className="text-xs font-semibold text-accent">{LANDING.demoLabel}</p>
+          <h2 id="preview-heading" className="mt-1.5 text-xl font-semibold tracking-tight">
             {PREVIEW.heading}
           </h2>
           <FrontDoorExamples />
+          <p className="mt-12 text-center text-sm text-ink-2">{FOOTER.stillBeingBuilt}</p>
         </section>
 
         <section id="code" aria-labelledby="code-heading" className="mt-20 scroll-mt-8">
           <div className="glass mx-auto max-w-md p-7">
-            <h2 id="code-heading" className="text-2xl font-semibold tracking-tight">
-              {GATE.title}
-            </h2>
             {closed ? (
-              <p className="mt-4">{GATE.closed}</p>
+              <>
+                <h2 id="code-heading" className="text-2xl font-semibold tracking-tight">
+                  {GATE.title}
+                </h2>
+                <p className="mt-4">{GATE.closed}</p>
+              </>
             ) : (
               <>
-                <p className="mt-4 text-ink-2">{GATE.text}</p>
+                <h2 id="code-heading" className="text-xl font-semibold tracking-tight text-balance">
+                  {GATE.text}
+                </h2>
                 {wrong && (
                   <p role="alert" className="mt-4 rounded-lg border border-danger px-3 py-2 text-danger">
                     {GATE.wrong}
