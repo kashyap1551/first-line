@@ -1,13 +1,13 @@
-# Handoff, 16 Dec 2026
+# Handoff, 17 Dec 2026
 
 FirstLine is a demo AI support agent. The owner, Chinmay, is a business student: report in plain words. Live site: https://first-line-sand.vercel.app, deployed from `main`. Read CLAUDE.md first.
 
 ## Branches
-- **Current: `handoff-1216`**, pushed, not merged: `main` plus this file and one `.gitignore` line. Merge it, or branch from it.
-- **`main`** (`63ca4c2`): everything through Step 107.
+- **Current: `handoff-17dec`**, pushed, not merged: `main` plus this file. Merge it, or branch from it.
+- **`main`** (`f9378ff`): everything through Step 110, which is live.
 - **Never check out or push `step-96-case-study`** (old, unmerged): its secret scan opens the held-out folder.
 
-## Done today
+## Done on 16 Dec
 - 97: home-page card shows a Claude reply
 - 98: walked the site, fixed the top 5 problems
 - 99: Fin's 24-hour fact, with its source
@@ -20,26 +20,27 @@ FirstLine is a demo AI support agent. The owner, Chinmay, is a business student:
 - 106: reviewer-approved wording
 - 107: "Latest test run" on README and How it works
 - 108: case study updated; interview script also written (both in `private/`)
+- 109: held-out result recorded (PR #26)
+- 110: public front door and the case-study link in the footer (PR #25, live). Without the code, a visitor sees the idea, three examples from saved results, then the code box: `docs/rounds/STEP-110.md` and `STEP-110b.md`
+
+## Held-out test: done
+The owner ran it once on 16 Dec 2026, with Claude Sonnet 5.5: **10 of 10 right, 0 wrong, 3 handed over** (none unneeded), **$0.0596**. There is nothing to run.
+
+The 10 questions were written by the reviewer (an AI), at the owner's request, and the builder has never seen them. Say so wherever the result appears; never "written by the owner". 10 questions is a small set: a first sign, not proof. Details: `docs/runs/step-109-heldout-report.md`.
 
 ## Waiting
 **Reviewer**
 - Approve `private/CASE-STUDY-SITE.md` (DRAFT).
 - Decide three "written by hand" sentences: end of `docs/rounds/STEP-107.md`.
+- New words for two lines the held-out run made out of date: How it works says the version 3 held-out run "comes after the launch" (`lib/site-copy.ts`), and README and How it works say "Latest test run: Claude Sonnet 5.5, 15 Dec 2026" (`lib/published-report.ts`).
 
 **Owner**
 - Confirm `ANTHROPIC_API_KEY` is set in Vercel. No record that it is; without it Groq answers.
 - Hand-score the two version 3 test runs.
 - Send `private/user-test/1-recruiting-message.md`.
-- If the case study is already online, change "23-request" to "10-question" there.
-- Held-out test, not run yet. Write `~/firstline-heldout/heldout-v3.json`, have `ANTHROPIC_API_KEY` in `.env.local`, then type:
+- The case study is online. If it still says "23-request", change that to "10-question".
 
-```
-cd ~/Desktop/first-line
-npm run heldout            # free dry run
-npm run heldout -- --go    # paid: about $0.50, stops at $1
-```
-
-**Builder:** nothing.
+**Builder:** nothing assigned. Noticed: the README's top picture shows the earlier AI model's answer and could be retaken.
 
 ## Standing rules
 - No paid AI calls without the owner's go word.
@@ -54,6 +55,6 @@ npm run heldout -- --go    # paid: about $0.50, stops at $1
 - No push or merge without "go". No force-push, no deleting branches. `gh` is not installed.
 
 ## Next round
-**Step 109.**
+**Step 111.**
 
 Older history: `git show 63ca4c2:docs/HANDOFF.md`. Decisions: `docs/DECISIONS.md`.
