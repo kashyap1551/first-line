@@ -14,8 +14,9 @@ const DESCRIPTION =
   "An AI support agent that answers from your help articles, hands over when unsure, and bills only when a customer confirms it helped.";
 const LINKS =
   "[Live demo (invite-only)](https://first-line-sand.vercel.app) · [See it without a code](https://first-line-sand.vercel.app/access#preview)";
+// Step 111 (17 Dec): the picture is the public front door. Its description is new with it.
 const PICTURE =
-  "![The demo on a computer: a customer asks how to bill a client every month, FirstLine answers with the exact quote from the help article, and the customer's Yes is recorded](docs/pictures/preview-demo.jpg)";
+  '![FirstLine\'s front door on a computer: the headline "AI support that bills only when the customer says it helped", three examples (an answered question, a question handed to a person, and one month billed two ways), the access code box and the footer](docs/pictures/front-door.jpg)';
 
 const HOW_IT_WORKS = [
   "- Plain code looks for hard-rule words first (a refund, security, lost two-factor access, a privacy request, a legal complaint, or asking for a person) and sends those questions straight to the team, with no AI.",
@@ -95,8 +96,21 @@ describe("the top of README.md", () => {
     expect(lines.slice(rule).some((line) => line.startsWith("FirstLine is a demo of an AI support agent."))).toBe(true);
   });
 
-  it("the picture exists", () => {
-    expect(existsSync(new URL("../docs/pictures/preview-demo.jpg", import.meta.url))).toBe(true);
+  it("the picture exists: a JPEG, 1280 pixels wide, and taller than it is wide (the whole front door)", () => {
+    const file = new URL("../docs/pictures/front-door.jpg", import.meta.url);
+    expect(existsSync(file)).toBe(true);
+    const bytes = readFileSync(file);
+    expect([bytes[0], bytes[1]]).toEqual([0xff, 0xd8]); // JPEG start
+    // The size is in the start-of-frame marker (0xFFC0 or 0xFFC2): height, then width, two bytes each.
+    let i = 2;
+    while (i < bytes.length && !(bytes[i] === 0xff && (bytes[i + 1] === 0xc0 || bytes[i + 1] === 0xc2))) i += 2 + bytes.readUInt16BE(i + 2);
+    const [height, width] = [bytes.readUInt16BE(i + 5), bytes.readUInt16BE(i + 7)];
+    expect(width).toBe(1280);
+    expect(height).toBeGreaterThan(width);
+  });
+
+  it("the old picture, of the demo with the earlier model's answer, is gone (Step 111)", () => {
+    expect(existsSync(new URL("../docs/pictures/preview-demo.jpg", import.meta.url))).toBe(false);
   });
 });
 
