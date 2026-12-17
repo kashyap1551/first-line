@@ -14,8 +14,9 @@ import { recorded } from "./recorded-replies";
 // stops the run: no AI call can happen here.
 //
 //   PICTURES_OUT      the folder for the look pictures (default docs/pictures/look/after)
-//   PICTURES_PREVIEW  "1": also write the three preview pictures to docs/pictures/ (one is the README's top
-//                     picture). Nothing goes to public/: the site stopped showing them in Step 110b.
+//   PICTURES_PREVIEW  "1": also write the old team and billing preview pictures to docs/pictures/. The site
+//                     stopped showing them in Step 110b. The README's top picture has its own script since
+//                     Step 111: e2e/readme-hero.pictures.ts.
 //
 // Pictures are saved as JPEG (Playwright makes them directly; no other tool is needed).
 
@@ -96,10 +97,6 @@ test("take the pictures", async ({ browser }) => {
   await chatLog(page).getByRole("button", { name: "Yes, this solved it" }).click();
   await expect(chatLog(page).getByRole("button", { name: "Yes, this solved it" })).toHaveCount(0);
   await bothSchemes("demo");
-  if (PREVIEW) {
-    await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
-    await savePreview(page, "preview-demo");
-  }
   await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
 
   // 2. Two more confirmed (C20, C28); C88 left unconfirmed; C84 answered, then No; C85 handed over by the AI; C29 by a hard rule.

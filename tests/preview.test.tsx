@@ -33,10 +33,6 @@ describe("the screenshots are not served either", () => {
   it.each(FILES)("public/preview/%s is deleted", (name) => {
     expect(existsSync(file(`public/preview/${name}`))).toBe(false);
   });
-
-  it("the README's top picture, in docs/, is kept", () => {
-    expect(existsSync(file("docs/pictures/preview-demo.jpg"))).toBe(true);
-  });
 });
 
 describe("the gate has no exception for /preview/ any more", () => {

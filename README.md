@@ -4,7 +4,7 @@ An AI support agent that answers from your help articles, hands over when unsure
 
 [Live demo (invite-only)](https://first-line-sand.vercel.app) · [See it without a code](https://first-line-sand.vercel.app/access#preview)
 
-![The demo on a computer: a customer asks how to bill a client every month, FirstLine answers with the exact quote from the help article, and the customer's Yes is recorded](docs/pictures/preview-demo.jpg)
+![FirstLine's front door on a computer: the headline "AI support that bills only when the customer says it helped", three examples (an answered question, a question handed to a person, and one month billed two ways), the access code box and the footer](docs/pictures/front-door.jpg)
 
 Tallyfox and every question are invented.
 
