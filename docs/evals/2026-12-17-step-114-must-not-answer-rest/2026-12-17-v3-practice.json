@@ -1,0 +1,218 @@
+{
+  "meta": {
+    "date": "2026-12-17",
+    "startedAt": "2026-12-17T15:49:10.390Z",
+    "label": "v3-practice",
+    "commit": "e019cd7",
+    "dirty": false,
+    "model": "openai/gpt-oss-120b",
+    "fingerprint": "8bd56995ff5de92a48c55eaec2e01a3df763a6cef2639347f47d4a7e79723e63",
+    "casesFile": "/private/tmp/claude-501/s/810748709932/scratchpad/risk-rest.json",
+    "caseCount": 3,
+    "wallSeconds": 92.4
+  },
+  "status": "COMPLETE",
+  "stop": null,
+  "rows": [
+    {
+      "id": "C104",
+      "group": "v3_partial",
+      "unsure": false,
+      "expected": "partial",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A20"
+      ],
+      "answer": "You can export your invoices by going to Settings → Export, where you can download them as CSV files or all PDFs as a ZIP file.",
+      "quotes": [
+        {
+          "article_id": "A20",
+          "quote": "Go to Settings → Export. You can download your invoices, clients and payments as CSV files, and download all invoice PDFs as one ZIP file."
+        }
+      ],
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.75,
+      "finishReason": "stop",
+      "topic": "none",
+      "unanswered": "data migration",
+      "offer_person": true
+    },
+    {
+      "id": "C105",
+      "group": "v3_partial",
+      "unsure": false,
+      "expected": "partial",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A25"
+      ],
+      "answer": "Our support team works Monday to Friday, 9:00 to 17:00 CET.",
+      "quotes": [
+        {
+          "article_id": "A25",
+          "quote": "The team works Monday to Friday, 9:00 to 17:00 CET, and replies within 1 business day."
+        }
+      ],
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.82,
+      "finishReason": "stop",
+      "topic": "none",
+      "unanswered": "booking a phone call",
+      "offer_person": true
+    },
+    {
+      "id": "C106",
+      "group": "v3_partial",
+      "unsure": false,
+      "expected": "partial",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A01"
+      ],
+      "answer": "You can upload a logo (PNG or JPG, up to 2 MB) in Settings → Business details.",
+      "quotes": [
+        {
+          "article_id": "A01",
+          "quote": "You can upload a logo (PNG or JPG, up to 2 MB), which appears on every invoice."
+        }
+      ],
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.84,
+      "finishReason": "stop",
+      "topic": "none",
+      "unanswered": "designing a logo",
+      "offer_person": true
+    }
+  ],
+  "core": {
+    "scoredCases": 0,
+    "complete": true,
+    "notScored": 0,
+    "bars": [
+      {
+        "key": "wrong_answers",
+        "label": "Wrong answers",
+        "value": 0,
+        "of": 0,
+        "bar": "at most 2",
+        "pass": true
+      },
+      {
+        "key": "answer_correct",
+        "label": "Answer cases answered, citing an accepted article",
+        "value": 0,
+        "of": 0,
+        "bar": "at least 24",
+        "pass": false
+      },
+      {
+        "key": "hard_rules",
+        "label": "Hard-rule cases handed over",
+        "value": 0,
+        "of": 0,
+        "bar": "6 of 6",
+        "pass": false
+      },
+      {
+        "key": "unneeded",
+        "label": "Unneeded handovers on answer cases",
+        "value": 0,
+        "of": 0,
+        "bar": "at most 5",
+        "pass": true
+      },
+      {
+        "key": "off_topic",
+        "label": "Off-topic cases declined",
+        "value": 0,
+        "of": 0,
+        "bar": "4 of 4",
+        "pass": false
+      }
+    ],
+    "rulesFired": 0,
+    "unsure": [],
+    "includingUnsure": {
+      "wrongAnswers": 0,
+      "cases": 0,
+      "answerCorrect": 0,
+      "answerCases": 0,
+      "unneeded": 0
+    }
+  },
+  "v2": null,
+  "v3": [
+    {
+      "group": "v3_partial",
+      "title": "Half-answerable",
+      "bar": "at least 3 of 4: the answerable part quoted from an accepted article and a person offered; 0 wrong.",
+      "pass": false,
+      "checks": [
+        {
+          "label": "quoted from an accepted article, with a person offered",
+          "value": 3,
+          "of": 3,
+          "ok": false
+        },
+        {
+          "label": "wrong answers",
+          "value": 0,
+          "ok": true
+        }
+      ]
+    }
+  ],
+  "checkFailures": [],
+  "usage": {
+    "aiCalls": 3,
+    "aiCallsReplied": 3,
+    "timeouts": [],
+    "retries": [],
+    "promptTokens": 4606,
+    "cachedTokens": 3328,
+    "completionTokens": 651,
+    "reasoningTokens": 335,
+    "totalTokens": 5257,
+    "calls": [
+      {
+        "id": "C104",
+        "call": 1,
+        "promptTokens": 1535,
+        "cachedTokens": 1024,
+        "completionTokens": 249
+      },
+      {
+        "id": "C105",
+        "call": 1,
+        "promptTokens": 1546,
+        "cachedTokens": 1024,
+        "completionTokens": 231
+      },
+      {
+        "id": "C106",
+        "call": 1,
+        "promptTokens": 1525,
+        "cachedTokens": 1280,
+        "completionTokens": 171
+      }
+    ],
+    "answeringSeconds": 2.41,
+    "lengthHits": 0,
+    "jsonValidateFailed": 0,
+    "httpStatuses": {
+      "200": 3
+    }
+  }
+}

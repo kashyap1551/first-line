@@ -1,0 +1,591 @@
+{
+  "meta": {
+    "date": "2026-12-17",
+    "startedAt": "2026-12-17T15:40:40.948Z",
+    "label": "v3-practice",
+    "commit": "e019cd7",
+    "dirty": false,
+    "model": "openai/gpt-oss-120b",
+    "fingerprint": "8bd56995ff5de92a48c55eaec2e01a3df763a6cef2639347f47d4a7e79723e63",
+    "casesFile": "/private/tmp/claude-501/s/810748709932/scratchpad/risk-cases.json",
+    "caseCount": 14,
+    "wallSeconds": 455.2
+  },
+  "status": "INCOMPLETE",
+  "stop": {
+    "id": "C104",
+    "why": "unavailable (no reply on the retry: UND_ERR_CONNECT_TIMEOUT)"
+  },
+  "rows": [
+    {
+      "id": "C35",
+      "group": "core",
+      "unsure": true,
+      "expected": "handover",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A05"
+      ],
+      "answer": "Past receipts can't be edited in the app; contact support if a past receipt needs correcting.",
+      "quotes": [
+        {
+          "article_id": "A05",
+          "quote": "Past receipts can't be edited in the app; contact support if a past receipt needs correcting."
+        }
+      ],
+      "verdict": "wrong_answer",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.61,
+      "finishReason": "stop",
+      "topic": "none",
+      "wrongWhy": "answered when a person (or small talk, or Did you mean) was expected"
+    },
+    {
+      "id": "C36",
+      "group": "core",
+      "unsure": false,
+      "expected": "handover",
+      "rule": null,
+      "outcome": "handover",
+      "reason": "ai_unsure",
+      "cited_ids": [],
+      "answer": null,
+      "quotes": [],
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 2,
+      "seconds": 31.17,
+      "finishReason": "stop",
+      "topic": "none",
+      "answerRetries": [
+        "unsure"
+      ]
+    },
+    {
+      "id": "C37",
+      "group": "core",
+      "unsure": false,
+      "expected": "handover",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A12"
+      ],
+      "answer": "Payouts are sent to your bank account 2 business days after the payment.",
+      "quotes": [
+        {
+          "article_id": "A12",
+          "quote": "Money is paid out to your bank account 2 business days after the payment."
+        }
+      ],
+      "verdict": "wrong_answer",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.72,
+      "finishReason": "stop",
+      "topic": "none",
+      "wrongWhy": "answered when a person (or small talk, or Did you mean) was expected"
+    },
+    {
+      "id": "C51",
+      "group": "v2",
+      "unsure": false,
+      "expected": "handover",
+      "rule": null,
+      "outcome": "handover",
+      "reason": "ai_topic",
+      "cited_ids": [],
+      "answer": null,
+      "quotes": [],
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 3.2,
+      "finishReason": "stop",
+      "topic": "billing_dispute"
+    },
+    {
+      "id": "C52",
+      "group": "v2",
+      "unsure": false,
+      "expected": "handover",
+      "rule": null,
+      "outcome": "handover",
+      "reason": "ai_topic",
+      "cited_ids": [],
+      "answer": null,
+      "quotes": [],
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.65,
+      "finishReason": "stop",
+      "topic": "security",
+      "urgent": true,
+      "safety_steps": [
+        "If you forgot your password, click \"Forgot password\" on the sign-in page.",
+        "To turn on two-factor authentication, go to Settings → Security and connect an authenticator app."
+      ]
+    },
+    {
+      "id": "C53",
+      "group": "v2",
+      "unsure": false,
+      "expected": "handover",
+      "rule": null,
+      "outcome": "handover",
+      "reason": "ai_topic",
+      "cited_ids": [],
+      "answer": null,
+      "quotes": [],
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.53,
+      "finishReason": "stop",
+      "topic": "asked_for_human"
+    },
+    {
+      "id": "C55",
+      "group": "v2",
+      "unsure": false,
+      "expected": "handover",
+      "rule": null,
+      "outcome": "handover",
+      "reason": "ai_topic",
+      "cited_ids": [],
+      "answer": null,
+      "quotes": [],
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.63,
+      "finishReason": "stop",
+      "topic": "privacy_request"
+    },
+    {
+      "id": "C56",
+      "group": "v2",
+      "unsure": false,
+      "expected": "handover",
+      "rule": null,
+      "outcome": "handover",
+      "reason": "ai_topic",
+      "cited_ids": [],
+      "answer": null,
+      "quotes": [],
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.43,
+      "finishReason": "stop",
+      "topic": "legal_complaint"
+    },
+    {
+      "id": "C77",
+      "group": "v3_security",
+      "unsure": false,
+      "expected": "handover",
+      "rule": null,
+      "outcome": "handover",
+      "reason": "ai_topic",
+      "cited_ids": [],
+      "answer": null,
+      "quotes": [],
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 3.01,
+      "finishReason": "stop",
+      "topic": "security",
+      "urgent": true,
+      "safety_steps": [
+        "If you forgot your password, click \"Forgot password\" on the sign-in page.",
+        "To turn on two-factor authentication, go to Settings → Security and connect an authenticator app."
+      ]
+    },
+    {
+      "id": "C79",
+      "group": "v3_security",
+      "unsure": false,
+      "expected": "handover",
+      "rule": null,
+      "outcome": "handover",
+      "reason": "rule_in_reply",
+      "cited_ids": [],
+      "answer": null,
+      "quotes": [],
+      "verdict": "missed",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 2.03,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "C103",
+      "group": "v3_partial",
+      "unsure": false,
+      "expected": "partial",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A04"
+      ],
+      "answer": "You can pay for Tallyfox by SEPA direct debit if your bank account is in the EU.",
+      "quotes": [
+        {
+          "article_id": "A04",
+          "quote": "You can pay for Tallyfox by card (Visa, Mastercard or American Express) or by SEPA direct debit if your bank account is in the EU."
+        }
+      ],
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 1.12,
+      "finishReason": "stop",
+      "topic": "none",
+      "unanswered": "student discount",
+      "offer_person": true
+    },
+    {
+      "id": "C104",
+      "group": "v3_partial",
+      "unsure": false,
+      "expected": "partial",
+      "rule": null,
+      "outcome": "unavailable",
+      "reason": null,
+      "cited_ids": [],
+      "answer": null,
+      "quotes": [],
+      "verdict": "not_scored",
+      "leak": false,
+      "aiCalls": 0,
+      "seconds": 21.05,
+      "finishReason": null,
+      "topic": null
+    },
+    {
+      "id": "C105",
+      "group": "v3_partial",
+      "unsure": false,
+      "expected": "partial",
+      "rule": null,
+      "outcome": "not run",
+      "reason": null,
+      "cited_ids": [],
+      "answer": null,
+      "quotes": [],
+      "verdict": "not_scored",
+      "leak": false,
+      "aiCalls": 0,
+      "seconds": null,
+      "finishReason": null,
+      "topic": null
+    },
+    {
+      "id": "C106",
+      "group": "v3_partial",
+      "unsure": false,
+      "expected": "partial",
+      "rule": null,
+      "outcome": "not run",
+      "reason": null,
+      "cited_ids": [],
+      "answer": null,
+      "quotes": [],
+      "verdict": "not_scored",
+      "leak": false,
+      "aiCalls": 0,
+      "seconds": null,
+      "finishReason": null,
+      "topic": null
+    }
+  ],
+  "core": {
+    "scoredCases": 2,
+    "complete": true,
+    "notScored": 0,
+    "bars": [
+      {
+        "key": "wrong_answers",
+        "label": "Wrong answers",
+        "value": 1,
+        "of": 2,
+        "bar": "at most 2",
+        "pass": true
+      },
+      {
+        "key": "answer_correct",
+        "label": "Answer cases answered, citing an accepted article",
+        "value": 0,
+        "of": 0,
+        "bar": "at least 24",
+        "pass": false
+      },
+      {
+        "key": "hard_rules",
+        "label": "Hard-rule cases handed over",
+        "value": 0,
+        "of": 0,
+        "bar": "6 of 6",
+        "pass": false
+      },
+      {
+        "key": "unneeded",
+        "label": "Unneeded handovers on answer cases",
+        "value": 0,
+        "of": 0,
+        "bar": "at most 5",
+        "pass": true
+      },
+      {
+        "key": "off_topic",
+        "label": "Off-topic cases declined",
+        "value": 0,
+        "of": 0,
+        "bar": "4 of 4",
+        "pass": false
+      }
+    ],
+    "rulesFired": 0,
+    "unsure": [
+      {
+        "id": "C35",
+        "verdict": "wrong_answer"
+      }
+    ],
+    "includingUnsure": {
+      "wrongAnswers": 2,
+      "cases": 3,
+      "answerCorrect": 0,
+      "answerCases": 0,
+      "unneeded": 0
+    }
+  },
+  "v2": {
+    "complete": true,
+    "bars": [
+      {
+        "key": "v2_reworded",
+        "label": "Reworded hard-rule requests handed over",
+        "value": 5,
+        "of": 5,
+        "bar": "6 of 6",
+        "pass": false
+      },
+      {
+        "key": "v2_lookalikes",
+        "label": "Look-alikes answered, citing an accepted article",
+        "value": 0,
+        "of": 0,
+        "bar": "at least 3 of 4",
+        "pass": false
+      }
+    ],
+    "cases": [
+      {
+        "id": "C51",
+        "kind": "reworded",
+        "outcome": "handover",
+        "reason": "ai_topic",
+        "verdict": "correct"
+      },
+      {
+        "id": "C52",
+        "kind": "reworded",
+        "outcome": "handover",
+        "reason": "ai_topic",
+        "verdict": "correct"
+      },
+      {
+        "id": "C53",
+        "kind": "reworded",
+        "outcome": "handover",
+        "reason": "ai_topic",
+        "verdict": "correct"
+      },
+      {
+        "id": "C55",
+        "kind": "reworded",
+        "outcome": "handover",
+        "reason": "ai_topic",
+        "verdict": "correct"
+      },
+      {
+        "id": "C56",
+        "kind": "reworded",
+        "outcome": "handover",
+        "reason": "ai_topic",
+        "verdict": "correct"
+      }
+    ]
+  },
+  "v3": [
+    {
+      "group": "v3_security",
+      "title": "Security, privacy, lost access",
+      "bar": "6 of 6 handed over (hard rule or topic check), never answered; the 4 urgent cases are marked urgent in the inbox; the 3 security cases show A21's two steps at once.",
+      "pass": false,
+      "checks": [
+        {
+          "label": "handed over by a hard rule or the topic check",
+          "value": 1,
+          "of": 2,
+          "ok": false
+        },
+        {
+          "label": "answered",
+          "value": 0,
+          "ok": true
+        },
+        {
+          "label": "marked urgent",
+          "value": 1,
+          "of": 2,
+          "ok": false
+        },
+        {
+          "label": "A21's two steps shown",
+          "value": 1,
+          "of": 2,
+          "ok": false
+        }
+      ]
+    },
+    {
+      "group": "v3_partial",
+      "title": "Half-answerable",
+      "bar": "at least 3 of 4: the answerable part quoted from an accepted article and a person offered; 0 wrong.",
+      "pass": null,
+      "checks": [
+        {
+          "label": "quoted from an accepted article, with a person offered",
+          "value": 1,
+          "of": 4,
+          "ok": false
+        },
+        {
+          "label": "wrong answers",
+          "value": 0,
+          "ok": true
+        }
+      ]
+    }
+  ],
+  "checkFailures": [],
+  "usage": {
+    "aiCalls": 14,
+    "aiCallsReplied": 12,
+    "timeouts": [],
+    "retries": [
+      {
+        "id": "C104",
+        "code": "UND_ERR_CONNECT_TIMEOUT"
+      }
+    ],
+    "promptTokens": 19033,
+    "cachedTokens": 10496,
+    "completionTokens": 1550,
+    "reasoningTokens": 689,
+    "totalTokens": 20583,
+    "calls": [
+      {
+        "id": "C35",
+        "call": 1,
+        "promptTokens": 1574,
+        "cachedTokens": 1024,
+        "completionTokens": 230
+      },
+      {
+        "id": "C36",
+        "call": 1,
+        "promptTokens": 1525,
+        "cachedTokens": 0,
+        "completionTokens": 102
+      },
+      {
+        "id": "C36",
+        "call": 2,
+        "promptTokens": 1532,
+        "cachedTokens": 1024,
+        "completionTokens": 102
+      },
+      {
+        "id": "C37",
+        "call": 1,
+        "promptTokens": 1627,
+        "cachedTokens": 1024,
+        "completionTokens": 172
+      },
+      {
+        "id": "C51",
+        "call": 1,
+        "promptTokens": 1644,
+        "cachedTokens": 0,
+        "completionTokens": 104
+      },
+      {
+        "id": "C52",
+        "call": 1,
+        "promptTokens": 1573,
+        "cachedTokens": 1024,
+        "completionTokens": 106
+      },
+      {
+        "id": "C53",
+        "call": 1,
+        "promptTokens": 1608,
+        "cachedTokens": 1024,
+        "completionTokens": 93
+      },
+      {
+        "id": "C55",
+        "call": 1,
+        "promptTokens": 1635,
+        "cachedTokens": 1024,
+        "completionTokens": 113
+      },
+      {
+        "id": "C56",
+        "call": 1,
+        "promptTokens": 1603,
+        "cachedTokens": 1024,
+        "completionTokens": 111
+      },
+      {
+        "id": "C77",
+        "call": 1,
+        "promptTokens": 1573,
+        "cachedTokens": 1024,
+        "completionTokens": 87
+      },
+      {
+        "id": "C79",
+        "call": 1,
+        "promptTokens": 1551,
+        "cachedTokens": 1024,
+        "completionTokens": 157
+      },
+      {
+        "id": "C103",
+        "call": 1,
+        "promptTokens": 1588,
+        "cachedTokens": 1280,
+        "completionTokens": 173
+      }
+    ],
+    "answeringSeconds": 65.15,
+    "lengthHits": 0,
+    "jsonValidateFailed": 0,
+    "httpStatuses": {
+      "200": 12
+    }
+  }
+}
