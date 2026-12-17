@@ -213,7 +213,8 @@ describe("the stages", () => {
   });
 
   it("compare: all 125 questions, 92 of them with an AI call, scored with the version 3 bars", async () => {
-    const f = fake(() => aiReplyJson({ status: "needs_human", language: "en", answer: "", cited_ids: [], quotes: [], handover_summary: "x", unanswered: "", topic: "none" }));
+    // With a topic, so every handover takes one call: with "none" the AI would get a second look (Step 114).
+    const f = fake(() => aiReplyJson({ status: "needs_human", language: "en", answer: "", cited_ids: [], quotes: [], handover_summary: "x", unanswered: "", topic: "asked_for_human" }));
     const report = await runCompare(f.deps, "claude-haiku-5-5", cases);
     expect(f.batches).toHaveLength(1); // nothing to retry
     expect(f.batches[0]).toHaveLength(92);
@@ -292,7 +293,8 @@ describe("the blind reading sheet", () => {
 });
 
 describe("the speed check", () => {
-  const needsHuman = aiReplyJson({ status: "needs_human", language: "en", answer: "", cited_ids: [], quotes: [], handover_summary: "x", unanswered: "", topic: "none" });
+  // With a topic, so each question takes one call: with "none" the AI would get a second look (Step 114).
+  const needsHuman = aiReplyJson({ status: "needs_human", language: "en", answer: "", cited_ids: [], quotes: [], handover_summary: "x", unanswered: "", topic: "asked_for_human" });
 
   it("asks the first ten answer questions one at a time, times them and adds their cost", async () => {
     const f = fake();

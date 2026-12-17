@@ -62,8 +62,11 @@ export type AnswerDeps = {
   onTopic?: (topic: Topic) => void;
 };
 
-/** Why a question is sent to the AI a second time: Groq refused the reply, or a quote failed. */
-export type RetryKind = "refused" | "quote";
+/**
+ * Why a question is sent to the AI a second time: Groq refused the reply, a quote failed,
+ * or the AI couldn't answer from its articles and there are others to look at (Step 114).
+ */
+export type RetryKind = "refused" | "quote" | "unsure";
 
 /**
  * The topics the AI labels each question with (version 2, phase 2; owner
@@ -246,18 +249,25 @@ export async function answerQuestion(
   // d) Top 5 articles. The previous question (small talk skipped) counts as one
   // more part, so its best article has a place (Step 84).
   const previous = [...history].reverse().find((turn) => smallTalk(turn.question) === null)?.question;
-  const given = articlesFor(question, deps.articles, previous).map(
-    ({ id }) => deps.articles.find((a) => a.id === id)!,
-  );
+  const articleOf = ({ id }: { id: string }) => deps.articles.find((a) => a.id === id)!;
+  const given = search(question, deps.articles, previous).map(articleOf);
+  const first = { articles: given, user: buildUserMessage(question, given, history) };
 
-  const user = buildUserMessage(question, given, history);
+  // For a second look, if the AI can't answer from those (Step 114): the five a search
+  // that weighs rare words finds, and which of them the AI won't have seen yet.
+  const others = articlesFor(question, deps.articles, previous).map(articleOf);
+  const unseen = new Set(others.filter((a) => !given.includes(a)).map((a) => a.id));
 
-  /** One AI call and every check on its reply. */
-  async function attempt(system: string, retry = false): Promise<{ result: AnswerResult; failure?: CheckFailure; refused?: true }> {
+  /** One AI call with these articles, and every check on its reply. */
+  async function attempt(
+    system: string,
+    look: { articles: Article[]; user: string },
+    retry = false,
+  ): Promise<{ result: AnswerResult; failure?: CheckFailure; refused?: true; unsure?: true }> {
     // e) The call.
     let text: string | typeof TIMED_OUT;
     try {
-      text = await callWithTimeout(deps.callAi, system, user, retry);
+      text = await callWithTimeout(deps.callAi, system, look.user, retry);
     } catch (error) {
       const facts = failureFacts(error);
       logFailure(facts);
@@ -301,7 +311,7 @@ export async function answerQuestion(
 
     // i) The AI isn't sure.
     if (ai.status === "needs_human") {
-      return { result: handover("ai_unsure", ai.handover_summary.trim() || question) };
+      return { result: handover("ai_unsure", ai.handover_summary.trim() || question), unsure: true };
     }
 
     // j) Answered. First, code re-checks the AI's own words with the same hard-rule
@@ -314,16 +324,16 @@ export async function answerQuestion(
     // k) Then check the sources and every quote.
     const checkFailed = (reason: CheckFailure["reason"]) => ({
       result: handover(reason),
-      failure: { reason, cited_ids: [...ai.cited_ids], quotes: ai.quotes, given_ids: given.map((a) => a.id) },
+      failure: { reason, cited_ids: [...ai.cited_ids], quotes: ai.quotes, given_ids: look.articles.map((a) => a.id) },
     });
-    const givenIds = new Set(given.map((a) => a.id));
+    const givenIds = new Set(look.articles.map((a) => a.id));
     if (
       ai.cited_ids.length === 0 ||
       !ai.cited_ids.every((id) => givenIds.has(id))
     ) {
       return checkFailed("no_valid_source");
     }
-    if (!quotesPass(ai.quotes, ai.cited_ids, given)) return checkFailed("quote_not_found");
+    if (!quotesPass(ai.quotes, ai.cited_ids, look.articles)) return checkFailed("quote_not_found");
 
     const unanswered = ai.unanswered.trim();
     return {
@@ -341,15 +351,32 @@ export async function answerQuestion(
   // A reply Groq refused as badly formed: the same request again. A failed quote
   // (Step 83): the same request plus one line naming the rule. Whatever the second
   // reply is, it stands. Nothing is logged for the retry itself.
-  let last = await attempt(PROMPT);
-  const retry: RetryKind | null = last.refused ? "refused" : last.failure?.reason === "quote_not_found" ? "quote" : null;
+  let last = await attempt(PROMPT, first);
+  const retry: RetryKind | null = last.refused
+    ? "refused"
+    : last.failure?.reason === "quote_not_found"
+      ? "quote"
+      : last.unsure && unseen.size > 0
+        ? "unsure"
+        : null;
   if (retry) {
     try {
       await deps.beforeRetry?.(retry);
     } catch {
       // Eval only: its pause must never change the answer step.
     }
-    last = await attempt(retry === "quote" ? `${PROMPT}\n\n${QUOTE_RETRY_LINE}` : PROMPT, true);
+    if (retry === "unsure") {
+      // The second look (Step 114). The question was on its way to a person, and still
+      // goes there unless this finds an answer that passes every check and comes only
+      // from articles the AI didn't have the first time: it can't change its mind about
+      // one it turned down. A risky topic it notices now is kept too.
+      const second = await attempt(PROMPT, { articles: others, user: buildUserMessage(question, others, history) }, true);
+      const { result } = second;
+      const found = result.outcome === "answered" && result.cited_ids.every((id) => unseen.has(id));
+      if (found || (result.outcome === "handover" && result.reason === "ai_topic")) last = second;
+    } else {
+      last = await attempt(retry === "quote" ? `${PROMPT}\n\n${QUOTE_RETRY_LINE}` : PROMPT, first, true);
+    }
   }
   if (last.failure) tellHook(deps.onCheckFailed, last.failure);
   return last.result;

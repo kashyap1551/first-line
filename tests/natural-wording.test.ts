@@ -1,15 +1,17 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
-import { answerQuestion, type CallAi } from "../lib/answer";
+import { answerQuestion, type CallAi, type RetryKind } from "../lib/answer";
 import { historyToSend, replyFor, shownUncovered } from "../lib/chat-messages";
 import { passToTeam, type ChatEvent } from "../lib/chat-store";
 import type { Article } from "../lib/content";
 import { readCases } from "../lib/eval-cases";
+import { answerRetriesText, type ReportRow } from "../lib/eval-report";
 import { articles } from "../lib/help-centre";
 import { articlesFor, search } from "../lib/search";
 
 // Step 114: two questions the help articles answer went to a person, because search never
 // gave the AI their article ("invoice" is in many titles and counted as much as "logo").
+// Before such a question goes to a person, the AI now gets a second look.
 // Expected results worked out by hand. No network, no AI call.
 
 const LOGO = "Can I put my logo on invoices and change the colour?";
@@ -73,43 +75,192 @@ describe("the articles the AI is given: parts and the previous question keep the
   });
 });
 
+// The first AI call is exactly as before. Only when the AI says it can't answer does it get a
+// second look, with the articles a search that weighs rare words finds. (Giving every question
+// those articles was tried first: C104, answered correctly until then, got a wrong answer.)
+
+const reply = (fields: Record<string, unknown>) =>
+  JSON.stringify({ status: "answered", language: "en", topic: "none", answer: "", cited_ids: [], quotes: [], handover_summary: "", unanswered: "", ...fields });
+const answerFrom = (answer: string, quotes: [string, string][], unanswered = "") =>
+  reply({ answer, cited_ids: quotes.map(([id]) => id), quotes: quotes.map(([article_id, quote]) => ({ article_id, quote })), unanswered });
+
+const UNSURE = reply({ status: "needs_human", handover_summary: "First look." });
+const HANDED_OVER = { outcome: "handover", reason: "ai_unsure", summary: "First look." };
+const A01_LOGO: [string, string] = ["A01", "You can upload a logo (PNG or JPG, up to 2 MB), which appears on every invoice."];
+const A08_NUMBERS: [string, string] = ["A08", "Tallyfox numbers invoices automatically in order."];
+const A20_EXPORT: [string, string] = ["A20", "You can download your invoices, clients and payments as CSV files, and download all invoice PDFs as one ZIP file."];
+const LOGO_ANSWER = answerFrom("Yes, you can upload a logo.", [A01_LOGO], "changing the colour");
+
+/** A fake AI that gives these replies in turn. */
+const fakeAi = (...replies: (string | Error)[]) => {
+  let n = 0;
+  return vi.fn<CallAi>(async () => {
+    const next = replies[n++];
+    if (next === undefined) throw new Error("more AI calls than expected");
+    if (next instanceof Error) throw next;
+    return next;
+  });
+};
+const givenTo = (ai: ReturnType<typeof fakeAi>, call: number) =>
+  [...ai.mock.calls[call][0].user.matchAll(/<article id="(A\d+)">/g)].map((m) => m[1]);
+const ask = (question: string, ai: CallAi, deps: Partial<Parameters<typeof answerQuestion>[1]> = {}) =>
+  answerQuestion(question, { callAi: ai, articles, aiEnabled: "true", ...deps });
+
+describe("the first AI call is what it always was", () => {
+  type Case = { id: string; question: string; history?: { question: string; reply: string }[] };
+  const read = (file: string): Case[] => JSON.parse(readFileSync(new URL(file, import.meta.url), "utf8")).cases;
+
+  it.each([...read("../evals/cases.json"), ...read("../evals/natural-wording.json")])(
+    "$id: the same articles as before this step",
+    async (c) => {
+      const ai = fakeAi("not json");
+      const history = c.history?.map((turn) => ({ ...turn, answered: true }));
+      await ask(c.question, ai, { history });
+      // Hard rules, small talk and "Did you mean" never reach the AI.
+      if (ai.mock.calls.length === 0) return;
+      expect(givenTo(ai, 0)).toEqual(search(c.question, articles, c.history?.at(-1)?.question).map((r) => r.id));
+    },
+  );
+
+  it("a question the AI answers first time is one call", async () => {
+    const ai = fakeAi(answerFrom("Invoices are numbered automatically.", [A08_NUMBERS]));
+    expect(await ask(LOGO, ai)).toMatchObject({ outcome: "answered", cited_ids: ["A08"] });
+    expect(ai).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("the two reported questions", () => {
   it.each([
     [LOGO, "A01"],
     [EXPORT, "A20"],
-  ])("%s → %s was not among the five", (question, id) => {
-    expect(search(question, articles).map((r) => r.id)).not.toContain(id);
+  ])("%s → %s is not among the first five, and is among the second look's", async (question, id) => {
+    const ai = fakeAi(UNSURE, UNSURE);
+    await ask(question, ai);
+    expect(ai).toHaveBeenCalledTimes(2);
+    expect(givenTo(ai, 0)).not.toContain(id);
+    expect(givenTo(ai, 1)).toContain(id);
+    expect(givenTo(ai, 1)).toHaveLength(5);
   });
 
-  it.each([
-    [LOGO, "A01"],
-    [EXPORT, "A20"],
-  ])("%s → %s is now among the five the AI is sent", async (question, id) => {
-    const callAi = vi.fn<CallAi>(async () => "not json");
-    await answerQuestion(question, { callAi, articles, aiEnabled: "true" });
-    const sent = callAi.mock.calls[0][0].user;
-    const given = [...sent.matchAll(/<article id="(A\d+)">/g)].map((m) => m[1]);
-    expect(given).toHaveLength(5);
-    expect(given).toContain(id);
+  it("the logo question: answered from A01, with the colour named as not covered", async () => {
+    expect(await ask(LOGO, fakeAi(UNSURE, LOGO_ANSWER))).toEqual({
+      outcome: "answered",
+      answer: "Yes, you can upload a logo.",
+      cited_ids: ["A01"],
+      quotes: [{ article_id: "A01", quote: A01_LOGO[1] }],
+      offer_person: true,
+      unanswered: "changing the colour",
+    });
+  });
+
+  it("the export question: answered from A20", async () => {
+    expect(await ask(EXPORT, fakeAi(UNSURE, answerFrom("Go to Settings → Export.", [A20_EXPORT])))).toEqual({
+      outcome: "answered",
+      answer: "Go to Settings → Export.",
+      cited_ids: ["A20"],
+      quotes: [{ article_id: "A20", quote: A20_EXPORT[1] }],
+    });
   });
 });
 
-describe("nothing that was found is lost", () => {
-  type Case = { id: string; question: string; expected: string; accepted_ids: string[]; parts?: string[][]; history?: { question: string }[] };
-  const cases: Case[] = JSON.parse(readFileSync(new URL("../evals/cases.json", import.meta.url), "utf8")).cases;
-  const found = (c: Case, given: { id: string }[]) =>
-    (c.parts ?? [c.accepted_ids]).every((part) => given.some((r) => part.includes(r.id)));
-  const before = cases.filter((c) => {
-    if (c.expected !== "answer" && c.expected !== "partial") return false;
-    return found(c, search(c.question, articles, c.history?.at(-1)?.question));
+describe("the second look", () => {
+  it("is the same instructions, marked as the question's second try", async () => {
+    const ai = fakeAi(UNSURE, LOGO_ANSWER);
+    await ask(LOGO, ai);
+    expect(ai.mock.calls[1][0].system).toBe(ai.mock.calls[0][0].system);
+    expect(ai.mock.calls[0][0].retry).toBeUndefined();
+    expect(ai.mock.calls[1][0].retry).toBe(true);
   });
 
-  it("there are questions to compare", () => {
-    expect(before.length).toBeGreaterThanOrEqual(55);
+  it("the eval is told before it happens, so it can wait between calls", async () => {
+    const order: string[] = [];
+    const replies = [UNSURE, LOGO_ANSWER];
+    const ai: CallAi = async () => {
+      order.push("call");
+      return replies.shift()!;
+    };
+    await ask(LOGO, ai, { beforeRetry: async (kind) => void order.push(kind) });
+    expect(order).toEqual(["call", "unsure", "call"]);
   });
 
-  it.each(before)("$id: its article is still among the five", (c) => {
-    expect(found(c, articlesFor(c.question, articles, c.history?.at(-1)?.question))).toBe(true);
+  // A08 is among the first five and among the second five: the AI had it and said no.
+  it("an answer from an article the AI had already turned down doesn't count", async () => {
+    expect(await ask(LOGO, fakeAi(UNSURE, answerFrom("Invoices are numbered automatically.", [A08_NUMBERS])))).toEqual(HANDED_OVER);
+  });
+
+  it("nor does an answer that adds a new article to one of those", async () => {
+    expect(await ask(LOGO, fakeAi(UNSURE, answerFrom("A logo, and numbers.", [A01_LOGO, A08_NUMBERS])))).toEqual(HANDED_OVER);
+  });
+
+  it("still unsure: it goes to a person, with the first summary", async () => {
+    expect(await ask(LOGO, fakeAi(UNSURE, reply({ status: "needs_human", handover_summary: "Second look." })))).toEqual(HANDED_OVER);
+  });
+
+  it("off topic the second time: still a person, not turned away", async () => {
+    expect(await ask(LOGO, fakeAi(UNSURE, reply({ status: "off_topic" })))).toEqual(HANDED_OVER);
+  });
+
+  it("a quote that fails the check: a person, and there is no third call", async () => {
+    const ai = fakeAi(UNSURE, answerFrom("Yes.", [["A01", "You can upload any logo you like."]]));
+    expect(await ask(LOGO, ai)).toEqual(HANDED_OVER);
+    expect(ai).toHaveBeenCalledTimes(2);
+  });
+
+  it("a hard-rule word in the second answer: a person", async () => {
+    expect(await ask(LOGO, fakeAi(UNSURE, answerFrom("Ask for a refund.", [A01_LOGO])))).toEqual(HANDED_OVER);
+  });
+
+  it("the AI unreachable the second time: the handover stands, not 'busy'", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      expect(await ask(LOGO, fakeAi(UNSURE, new Error("offline")))).toEqual(HANDED_OVER);
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it("a risky topic noticed the second time is kept, and is urgent", async () => {
+    const result = await ask(LOGO, fakeAi(UNSURE, reply({ status: "needs_human", topic: "security", handover_summary: "Possible break-in." })));
+    expect(result).toMatchObject({ outcome: "handover", reason: "ai_topic", summary: "Possible break-in.", urgent: true });
+  });
+});
+
+describe("when there is no second look", () => {
+  it.each([
+    ["the AI flags a risky topic", reply({ status: "needs_human", topic: "billing_dispute" })],
+    ["the AI says it is off topic", reply({ status: "off_topic" })],
+    ["the question is not in English", reply({ status: "needs_human", language: "de" })],
+    ["the reply is not in the expected format", "not json"],
+  ])("%s: one call", async (_, first) => {
+    const ai = fakeAi(first);
+    await ask(LOGO, ai);
+    expect(ai).toHaveBeenCalledTimes(1);
+  });
+
+  it("the question's one retry was already used on a failed quote: two calls, never three", async () => {
+    const ai = fakeAi(answerFrom("Invoices.", [["A08", "Tallyfox numbers invoices"]]), UNSURE);
+    expect(await ask(LOGO, ai)).toEqual(HANDED_OVER);
+    expect(ai).toHaveBeenCalledTimes(2);
+    expect(givenTo(ai, 1)).toEqual(givenTo(ai, 0));
+  });
+
+  it("both searches find the same articles: nothing new to look at, one call", async () => {
+    const two = [article("A91", "Zebra", "Zebra stripes."), article("A92", "Other", "Zebra food.")];
+    const ai = fakeAi(UNSURE);
+    expect(await ask("tell me about the zebra", ai, { articles: two })).toEqual(HANDED_OVER);
+    expect(ai).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("second looks in an eval report", () => {
+  const rows = (kinds: RetryKind[][]) => kinds.map((answerRetries, i) => ({ id: `N0${i + 1}`, answerRetries }) as ReportRow);
+
+  it("are counted after the other two kinds", () => {
+    expect(answerRetriesText(rows([["unsure"], ["quote"], ["unsure"]]))).toBe("refused 0, quote 1 (N02), second look 2 (N01, N03)");
+  });
+
+  it("are not mentioned when there were none", () => {
+    expect(answerRetriesText(rows([["quote"]]))).toBe("refused 0, quote 1 (N01)");
   });
 });
 

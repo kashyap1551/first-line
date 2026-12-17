@@ -145,15 +145,15 @@ function top(question: string, articles: Article[], previous: string | undefined
   return [...guaranteed, ...ranked.filter((r) => !best.has(r.id))].slice(0, TOP_N);
 }
 
-/** Every word counts the same. For "Did you mean" and the gap finder. */
+/** Every word counts the same. For the AI's first call, "Did you mean" and the gap finder. */
 export function search(question: string, articles: Article[], previous?: string): SearchResult[] {
   return top(question, articles, previous, EVERY_WORD_THE_SAME);
 }
 
 /**
- * The articles the AI is given (Step 114): as above, but a rare word counts for more. Without
- * that, "Can I put my logo on invoices" filled all five places with articles about invoices
- * and the question went to a person.
+ * The articles for the AI's second look, when it couldn't answer from the ones above (Step 114):
+ * the same search, but a rare word counts for more. Without that, "Can I put my logo on
+ * invoices" fills all five places with articles about invoices.
  */
 export function articlesFor(question: string, articles: Article[], previous?: string): SearchResult[] {
   return top(question, articles, previous, rarity(articles));
