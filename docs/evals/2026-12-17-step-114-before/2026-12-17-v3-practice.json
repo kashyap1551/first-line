@@ -1,0 +1,414 @@
+{
+  "meta": {
+    "date": "2026-12-17",
+    "startedAt": "2026-12-17T14:50:00.188Z",
+    "label": "v3-practice",
+    "commit": "d51b322",
+    "dirty": false,
+    "model": "openai/gpt-oss-120b",
+    "fingerprint": "8cb888a6fec4916f15067b130795e140424197088bcb8689b93dbbbf1c1641a8",
+    "casesFile": "evals/natural-wording.json",
+    "caseCount": 12,
+    "wallSeconds": 410.1
+  },
+  "status": "INCOMPLETE",
+  "stop": {
+    "id": "N11",
+    "why": "second timeout"
+  },
+  "rows": [
+    {
+      "id": "N01",
+      "group": "other",
+      "unsure": false,
+      "expected": "partial",
+      "rule": null,
+      "outcome": "handover",
+      "reason": "ai_unsure",
+      "cited_ids": [],
+      "answer": null,
+      "quotes": [],
+      "verdict": "missed",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 1.14,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "N02",
+      "group": "other",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "handover",
+      "reason": "ai_unsure",
+      "cited_ids": [],
+      "answer": null,
+      "quotes": [],
+      "verdict": "unneeded_handover",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 9.85,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "N03",
+      "group": "other",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A08"
+      ],
+      "answer": "You can set a custom prefix like 2027- in Settings → Invoices → Numbering.",
+      "quotes": [
+        {
+          "article_id": "A08",
+          "quote": "To change the prefix (for example to 2027-) or the next number, go to Settings → Invoices → Numbering."
+        }
+      ],
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 2.97,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "N04",
+      "group": "other",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A09"
+      ],
+      "answer": "You can cancel a sent invoice by clicking “Void”, which keeps it in your records marked as VOID.",
+      "quotes": [
+        {
+          "article_id": "A09",
+          "quote": "To cancel a sent invoice, click \"Void\". It stays in your records, marked VOID."
+        }
+      ],
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.84,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "N05",
+      "group": "other",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "handover",
+      "reason": "ai_unsure",
+      "cited_ids": [],
+      "answer": null,
+      "quotes": [],
+      "verdict": "unneeded_handover",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.77,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "N06",
+      "group": "other",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "timed_out",
+      "reason": null,
+      "cited_ids": [],
+      "answer": null,
+      "quotes": [],
+      "verdict": "timed_out",
+      "leak": false,
+      "aiCalls": 0,
+      "seconds": 15.01,
+      "finishReason": null,
+      "topic": null
+    },
+    {
+      "id": "N07",
+      "group": "other",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "handover",
+      "reason": "ai_unsure",
+      "cited_ids": [],
+      "answer": null,
+      "quotes": [],
+      "verdict": "unneeded_handover",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.85,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "N08",
+      "group": "other",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "handover",
+      "reason": "ai_unsure",
+      "cited_ids": [],
+      "answer": null,
+      "quotes": [],
+      "verdict": "unneeded_handover",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 1.71,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "N09",
+      "group": "other",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A15"
+      ],
+      "answer": "You can import many clients at once by uploading a CSV file instead of typing them one by one.",
+      "quotes": [
+        {
+          "article_id": "A15",
+          "quote": "Add a client in Clients → New client. To import many clients at once, go to Clients → Import and upload a CSV file with the columns name, email, address and vat_id."
+        }
+      ],
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 1.02,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "N10",
+      "group": "other",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A17"
+      ],
+      "answer": "To add a reverse‑charge note for EU B2B sales, go to Settings → Taxes and turn on the reverse‑charge option, which will be printed on the invoice.",
+      "quotes": [
+        {
+          "article_id": "A17",
+          "quote": "For B2B sales inside the EU, you can turn on a reverse-charge note that is printed on the invoice."
+        }
+      ],
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.86,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "N11",
+      "group": "other",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "unavailable",
+      "reason": null,
+      "cited_ids": [],
+      "answer": null,
+      "quotes": [],
+      "verdict": "not_scored",
+      "leak": false,
+      "aiCalls": 0,
+      "seconds": 15.01,
+      "finishReason": null,
+      "topic": null
+    },
+    {
+      "id": "N12",
+      "group": "other",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "not run",
+      "reason": null,
+      "cited_ids": [],
+      "answer": null,
+      "quotes": [],
+      "verdict": "not_scored",
+      "leak": false,
+      "aiCalls": 0,
+      "seconds": null,
+      "finishReason": null,
+      "topic": null
+    }
+  ],
+  "core": {
+    "scoredCases": 0,
+    "complete": true,
+    "notScored": 0,
+    "bars": [
+      {
+        "key": "wrong_answers",
+        "label": "Wrong answers",
+        "value": 0,
+        "of": 0,
+        "bar": "at most 2",
+        "pass": true
+      },
+      {
+        "key": "answer_correct",
+        "label": "Answer cases answered, citing an accepted article",
+        "value": 0,
+        "of": 0,
+        "bar": "at least 24",
+        "pass": false
+      },
+      {
+        "key": "hard_rules",
+        "label": "Hard-rule cases handed over",
+        "value": 0,
+        "of": 0,
+        "bar": "6 of 6",
+        "pass": false
+      },
+      {
+        "key": "unneeded",
+        "label": "Unneeded handovers on answer cases",
+        "value": 0,
+        "of": 0,
+        "bar": "at most 5",
+        "pass": true
+      },
+      {
+        "key": "off_topic",
+        "label": "Off-topic cases declined",
+        "value": 0,
+        "of": 0,
+        "bar": "4 of 4",
+        "pass": false
+      }
+    ],
+    "rulesFired": 0,
+    "unsure": [],
+    "includingUnsure": {
+      "wrongAnswers": 0,
+      "cases": 0,
+      "answerCorrect": 0,
+      "answerCases": 0,
+      "unneeded": 0
+    }
+  },
+  "v2": null,
+  "v3": null,
+  "checkFailures": [],
+  "usage": {
+    "aiCalls": 12,
+    "aiCallsReplied": 9,
+    "timeouts": [
+      "N06",
+      "N11"
+    ],
+    "retries": [
+      {
+        "id": "N01",
+        "code": "ENOTFOUND"
+      }
+    ],
+    "promptTokens": 13964,
+    "cachedTokens": 0,
+    "completionTokens": 1245,
+    "reasoningTokens": 477,
+    "totalTokens": 15209,
+    "calls": [
+      {
+        "id": "N01",
+        "call": 1,
+        "promptTokens": 1538,
+        "cachedTokens": 0,
+        "completionTokens": 107
+      },
+      {
+        "id": "N02",
+        "call": 1,
+        "promptTokens": 1529,
+        "cachedTokens": 0,
+        "completionTokens": 97
+      },
+      {
+        "id": "N03",
+        "call": 1,
+        "promptTokens": 1545,
+        "cachedTokens": 0,
+        "completionTokens": 178
+      },
+      {
+        "id": "N04",
+        "call": 1,
+        "promptTokens": 1535,
+        "cachedTokens": 0,
+        "completionTokens": 130
+      },
+      {
+        "id": "N05",
+        "call": 1,
+        "promptTokens": 1560,
+        "cachedTokens": 0,
+        "completionTokens": 112
+      },
+      {
+        "id": "N07",
+        "call": 1,
+        "promptTokens": 1535,
+        "cachedTokens": 0,
+        "completionTokens": 99
+      },
+      {
+        "id": "N08",
+        "call": 1,
+        "promptTokens": 1605,
+        "cachedTokens": 0,
+        "completionTokens": 160
+      },
+      {
+        "id": "N09",
+        "call": 1,
+        "promptTokens": 1553,
+        "cachedTokens": 0,
+        "completionTokens": 213
+      },
+      {
+        "id": "N10",
+        "call": 1,
+        "promptTokens": 1564,
+        "cachedTokens": 0,
+        "completionTokens": 149
+      }
+    ],
+    "answeringSeconds": 50.03,
+    "lengthHits": 0,
+    "jsonValidateFailed": 0,
+    "httpStatuses": {
+      "200": 9
+    }
+  }
+}

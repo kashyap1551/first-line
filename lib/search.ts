@@ -77,8 +77,25 @@ function sameWord(a: string, b: string): boolean {
   return a.slice(0, SHARED_START) === b.slice(0, SHARED_START);
 }
 
+/** How much a word counts. */
+type Weigh = (word: string) => number;
+
+const EVERY_WORD_THE_SAME: Weigh = () => 1;
+
+/**
+ * The fewer articles a word is in, the more it counts: "logo" is in one and "invoice" in
+ * most of them. The usual formula (BM25's), which stays above 0 for a word in all of them.
+ */
+function rarity(articles: Article[]): Weigh {
+  const texts = articles.map(({ title, body }) => tokenize(`${title} ${body}`));
+  return (word) => {
+    const n = texts.filter((text) => text.some((other) => sameWord(word, other))).length;
+    return Math.log(1 + (articles.length - n + 0.5) / (n + 0.5));
+  };
+}
+
 /** Every article scoring above 0, highest first, ties by id. */
-function rank(question: string, articles: Article[]): SearchResult[] {
+function rank(question: string, articles: Article[], weigh: Weigh): SearchResult[] {
   const words = [...new Set(tokenize(question))];
 
   return articles
@@ -88,9 +105,8 @@ function rank(question: string, articles: Article[]): SearchResult[] {
       const score = words.reduce((sum, word) => {
         const inTitle = titleWords.some((other) => sameWord(word, other));
         const inBody = bodyWords.some((other) => sameWord(word, other));
-        return (
-          sum + (inTitle ? TITLE_WEIGHT : 0) + (inBody ? BODY_WEIGHT : 0)
-        );
+        const places = (inTitle ? TITLE_WEIGHT : 0) + (inBody ? BODY_WEIGHT : 0);
+        return places === 0 ? sum : sum + weigh(word) * places;
       }, 0);
       return { id, score };
     })
@@ -120,11 +136,25 @@ export function questionParts(question: string): string[] {
  * one. Scores are always for the new question, so if there are more guaranteed
  * articles than places, the highest of them get in.
  */
-export function search(question: string, articles: Article[], previous?: string): SearchResult[] {
-  const ranked = rank(question, articles);
+function top(question: string, articles: Article[], previous: string | undefined, weigh: Weigh): SearchResult[] {
+  const ranked = rank(question, articles, weigh);
   const parts = [...questionParts(question), ...(previous === undefined ? [] : [previous])];
-  const best = new Set(parts.flatMap((part) => rank(part, articles).slice(0, 1)).map((r) => r.id));
+  const best = new Set(parts.flatMap((part) => rank(part, articles, weigh).slice(0, 1)).map((r) => r.id));
   const unranked = [...best].filter((id) => !ranked.some((r) => r.id === id)).map((id) => ({ id, score: 0 }));
   const guaranteed = [...ranked.filter((r) => best.has(r.id)), ...unranked];
   return [...guaranteed, ...ranked.filter((r) => !best.has(r.id))].slice(0, TOP_N);
+}
+
+/** Every word counts the same. For the AI's first call, "Did you mean" and the gap finder. */
+export function search(question: string, articles: Article[], previous?: string): SearchResult[] {
+  return top(question, articles, previous, EVERY_WORD_THE_SAME);
+}
+
+/**
+ * The articles for the AI's second look, when it couldn't answer from the ones above (Step 114):
+ * the same search, but a rare word counts for more. Without that, "Can I put my logo on
+ * invoices" fills all five places with articles about invoices.
+ */
+export function articlesFor(question: string, articles: Article[], previous?: string): SearchResult[] {
+  return top(question, articles, previous, rarity(articles));
 }

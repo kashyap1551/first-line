@@ -11,7 +11,7 @@ export { GROQ_MODEL };
 export const GROQ_SEED = 20261127;
 
 export const REQUEST_FINGERPRINT =
-  "8cb888a6fec4916f15067b130795e140424197088bcb8689b93dbbbf1c1641a8";
+  "8bd56995ff5de92a48c55eaec2e01a3df763a6cef2639347f47d4a7e79723e63";
 
 export function buildGroqRequest(system: string, user: string) {
   return {

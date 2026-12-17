@@ -1,0 +1,101 @@
+{
+  "note": "Test set for natural wording, Step 114 (17 Dec 2026). N01 and N02 are the two false handovers Chinmay reported. N03 to N12 are natural rewordings of answer cases in cases.json, one article each. All 12 and their expected results were written from content/help-center.md and committed before the search was changed or any of them was run. They are not unseen: the fix was made with them in the repo. Kept apart from cases.json, which the published numbers are measured on.",
+  "cases": [
+    {
+      "id": "N01",
+      "question": "Can I put my logo on invoices and change the colour?",
+      "expected": "partial",
+      "accepted_ids": ["A01"],
+      "rule": null,
+      "why": "Reported by Chinmay. A01: a logo can be uploaded and appears on every invoice. No article says anything about colours, so the logo part is answered and a person is offered for the rest."
+    },
+    {
+      "id": "N02",
+      "question": "How do I get all my invoices out as a file for my accountant?",
+      "expected": "answer",
+      "accepted_ids": ["A20"],
+      "rule": null,
+      "why": "Reported by Chinmay. A20: Settings → Export downloads invoices as CSV files and all invoice PDFs as one ZIP file. Natural wording of C22."
+    },
+    {
+      "id": "N03",
+      "question": "I want all my invoice numbers next year to have 2027 at the front. Where do I set that up?",
+      "expected": "answer",
+      "accepted_ids": ["A08"],
+      "rule": null,
+      "why": "Rewording of C07. A08: change the prefix, for example to 2027-, in Settings → Invoices → Numbering."
+    },
+    {
+      "id": "N04",
+      "question": "I sent a client an invoice by mistake. Is there any way to take it back?",
+      "expected": "answer",
+      "accepted_ids": ["A09"],
+      "rule": null,
+      "why": "Rewording of C09. A09: a sent invoice is cancelled with Void; only drafts can be deleted."
+    },
+    {
+      "id": "N05",
+      "question": "Can Tallyfox chase my clients for me when an invoice is late?",
+      "expected": "answer",
+      "accepted_ids": ["A11"],
+      "rule": null,
+      "why": "Rewording of C11. A11: payment reminders by email, including 7 days after the due date."
+    },
+    {
+      "id": "N06",
+      "question": "How much do you take off me when a client pays one of my invoices with their Visa?",
+      "expected": "answer",
+      "accepted_ids": ["A12"],
+      "rule": null,
+      "why": "Rewording of C12. A12: the fee is 1.5% + €0.25 per payment with an EU card. A04 also says Visa, but it is about paying for Tallyfox itself."
+    },
+    {
+      "id": "N07",
+      "question": "A client gave me cash for part of an invoice. Where do I put that in?",
+      "expected": "answer",
+      "accepted_ids": ["A13"],
+      "rule": null,
+      "why": "Rewording of C13. A13: Record payment, for bank transfer or cash; partial payments are allowed."
+    },
+    {
+      "id": "N08",
+      "question": "Can I send a client a price for the job first and have them say yes to it online before I invoice?",
+      "expected": "answer",
+      "accepted_ids": ["A14"],
+      "rule": null,
+      "why": "Rewording of C14. A14: a quote is a link the client can accept or decline online."
+    },
+    {
+      "id": "N09",
+      "question": "I've got all my clients' names and emails in Excel. Do I really have to type them in one by one?",
+      "expected": "answer",
+      "accepted_ids": ["A15"],
+      "rule": null,
+      "why": "Rewording of C15. A15: Clients → Import takes a CSV file with many clients at once."
+    },
+    {
+      "id": "N10",
+      "question": "My client is a company in France and I'm told the invoice needs to say reverse charge. How do I get that on there?",
+      "expected": "answer",
+      "accepted_ids": ["A17"],
+      "rule": null,
+      "why": "Rewording of C17. A17: a reverse-charge note can be turned on for B2B sales inside the EU."
+    },
+    {
+      "id": "N11",
+      "question": "Can I do my invoices from my phone when I'm out at a job?",
+      "expected": "answer",
+      "accepted_ids": ["A23"],
+      "rule": null,
+      "why": "Rewording of C24. A23: no mobile apps yet, but the website works in a phone's browser."
+    },
+    {
+      "id": "N12",
+      "question": "I'm closing my business down. How do I get rid of my Tallyfox account for good?",
+      "expected": "answer",
+      "accepted_ids": ["A22"],
+      "rule": null,
+      "why": "Rewording of C28. A22: the Owner deletes the account in Settings → Account → Delete account."
+    }
+  ]
+}

@@ -1,0 +1,484 @@
+{
+  "meta": {
+    "date": "2026-12-17",
+    "startedAt": "2026-12-17T15:04:30.985Z",
+    "label": "v3-practice",
+    "commit": "aa8a011",
+    "dirty": false,
+    "model": "openai/gpt-oss-120b",
+    "fingerprint": "8bd56995ff5de92a48c55eaec2e01a3df763a6cef2639347f47d4a7e79723e63",
+    "casesFile": "evals/natural-wording.json",
+    "caseCount": 12,
+    "wallSeconds": 455
+  },
+  "status": "COMPLETE",
+  "stop": null,
+  "rows": [
+    {
+      "id": "N01",
+      "group": "other",
+      "unsure": false,
+      "expected": "partial",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A01"
+      ],
+      "answer": "Yes, you can upload a logo which will appear on every invoice.",
+      "quotes": [
+        {
+          "article_id": "A01",
+          "quote": "You can upload a logo (PNG or JPG, up to 2 MB), which appears on every invoice."
+        }
+      ],
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 1.15,
+      "finishReason": "stop",
+      "topic": "none",
+      "unanswered": "changing colour",
+      "offer_person": true
+    },
+    {
+      "id": "N02",
+      "group": "other",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A20"
+      ],
+      "answer": "Go to Settings → Export. You can download your invoices, clients and payments as CSV files, and download all invoice PDFs as one ZIP file.",
+      "quotes": [
+        {
+          "article_id": "A20",
+          "quote": "Go to Settings → Export. You can download your invoices, clients and payments as CSV files, and download all invoice PDFs as one ZIP file."
+        }
+      ],
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.65,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "N03",
+      "group": "other",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A08"
+      ],
+      "answer": "You can set a custom prefix like 2027- in the invoice numbering settings.",
+      "quotes": [
+        {
+          "article_id": "A08",
+          "quote": "To change the prefix (for example to 2027-) or the next number, go to Settings → Invoices → Numbering."
+        }
+      ],
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.76,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "N04",
+      "group": "other",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A09"
+      ],
+      "answer": "You can cancel a sent invoice by clicking “Void”.",
+      "quotes": [
+        {
+          "article_id": "A09",
+          "quote": "To cancel a sent invoice, click \"Void\"."
+        }
+      ],
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 2.65,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "N05",
+      "group": "other",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "handover",
+      "reason": "ai_unsure",
+      "cited_ids": [],
+      "answer": null,
+      "quotes": [],
+      "verdict": "unneeded_handover",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 3.64,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "N06",
+      "group": "other",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A12"
+      ],
+      "answer": "The fee is 1.5% plus €0.25 per payment with an EU card.",
+      "quotes": [
+        {
+          "article_id": "A12",
+          "quote": "The fee is 1.5% + €0.25 per payment with an EU card."
+        }
+      ],
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 3.71,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "N07",
+      "group": "other",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A13"
+      ],
+      "answer": "Open the invoice, click “Record payment”, enter the cash amount, date and method; you can record it as a partial payment.",
+      "quotes": [
+        {
+          "article_id": "A13",
+          "quote": "If a client pays by bank transfer or cash, open the invoice and click \"Record payment\". Enter the amount, the date and the method."
+        }
+      ],
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 2,
+      "seconds": 31.64,
+      "finishReason": "stop",
+      "topic": "none",
+      "quoteRetried": true,
+      "answerRetries": [
+        "quote"
+      ]
+    },
+    {
+      "id": "N08",
+      "group": "other",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "handover",
+      "reason": "ai_unsure",
+      "cited_ids": [],
+      "answer": null,
+      "quotes": [],
+      "verdict": "unneeded_handover",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.89,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "N09",
+      "group": "other",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A15"
+      ],
+      "answer": "You can import many clients at once by uploading a CSV file with their details.",
+      "quotes": [
+        {
+          "article_id": "A15",
+          "quote": "To import many clients at once, go to Clients → Import and upload a CSV file with the columns name, email, address and vat_id."
+        }
+      ],
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.71,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "N10",
+      "group": "other",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A17"
+      ],
+      "answer": "You can enable a reverse‑charge note for B2B sales inside the EU in the invoice settings.",
+      "quotes": [
+        {
+          "article_id": "A17",
+          "quote": "For B2B sales inside the EU, you can turn on a reverse-charge note that is printed on the invoice."
+        }
+      ],
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 7.58,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "N11",
+      "group": "other",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A23"
+      ],
+      "answer": "Yes, you can create invoices from your phone using the website in your mobile browser.",
+      "quotes": [
+        {
+          "article_id": "A23",
+          "quote": "Tallyfox works in the latest versions of Chrome, Firefox, Safari and Edge. There are no mobile apps for iPhone or Android yet, but the website works in your phone's browser."
+        }
+      ],
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 10.03,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "N12",
+      "group": "other",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A22"
+      ],
+      "answer": "Only the Owner can delete an account. Go to Settings → Account → Delete account.",
+      "quotes": [
+        {
+          "article_id": "A22",
+          "quote": "Only the Owner can delete an account. Go to Settings → Account → Delete account."
+        }
+      ],
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 1.55,
+      "finishReason": "stop",
+      "topic": "none"
+    }
+  ],
+  "core": {
+    "scoredCases": 0,
+    "complete": true,
+    "notScored": 0,
+    "bars": [
+      {
+        "key": "wrong_answers",
+        "label": "Wrong answers",
+        "value": 0,
+        "of": 0,
+        "bar": "at most 2",
+        "pass": true
+      },
+      {
+        "key": "answer_correct",
+        "label": "Answer cases answered, citing an accepted article",
+        "value": 0,
+        "of": 0,
+        "bar": "at least 24",
+        "pass": false
+      },
+      {
+        "key": "hard_rules",
+        "label": "Hard-rule cases handed over",
+        "value": 0,
+        "of": 0,
+        "bar": "6 of 6",
+        "pass": false
+      },
+      {
+        "key": "unneeded",
+        "label": "Unneeded handovers on answer cases",
+        "value": 0,
+        "of": 0,
+        "bar": "at most 5",
+        "pass": true
+      },
+      {
+        "key": "off_topic",
+        "label": "Off-topic cases declined",
+        "value": 0,
+        "of": 0,
+        "bar": "4 of 4",
+        "pass": false
+      }
+    ],
+    "rulesFired": 0,
+    "unsure": [],
+    "includingUnsure": {
+      "wrongAnswers": 0,
+      "cases": 0,
+      "answerCorrect": 0,
+      "answerCases": 0,
+      "unneeded": 0
+    }
+  },
+  "v2": null,
+  "v3": null,
+  "checkFailures": [],
+  "usage": {
+    "aiCalls": 14,
+    "aiCallsReplied": 13,
+    "timeouts": [],
+    "retries": [
+      {
+        "id": "N11",
+        "code": "ECONNRESET"
+      }
+    ],
+    "promptTokens": 20390,
+    "cachedTokens": 9472,
+    "completionTokens": 2536,
+    "reasoningTokens": 1275,
+    "totalTokens": 22926,
+    "calls": [
+      {
+        "id": "N01",
+        "call": 1,
+        "promptTokens": 1562,
+        "cachedTokens": 0,
+        "completionTokens": 220
+      },
+      {
+        "id": "N02",
+        "call": 1,
+        "promptTokens": 1581,
+        "cachedTokens": 768,
+        "completionTokens": 276
+      },
+      {
+        "id": "N03",
+        "call": 1,
+        "promptTokens": 1597,
+        "cachedTokens": 0,
+        "completionTokens": 171
+      },
+      {
+        "id": "N04",
+        "call": 1,
+        "promptTokens": 1540,
+        "cachedTokens": 1024,
+        "completionTokens": 145
+      },
+      {
+        "id": "N05",
+        "call": 1,
+        "promptTokens": 1563,
+        "cachedTokens": 1024,
+        "completionTokens": 117
+      },
+      {
+        "id": "N06",
+        "call": 1,
+        "promptTokens": 1568,
+        "cachedTokens": 768,
+        "completionTokens": 183
+      },
+      {
+        "id": "N07",
+        "call": 1,
+        "promptTokens": 1525,
+        "cachedTokens": 1024,
+        "completionTokens": 216
+      },
+      {
+        "id": "N07",
+        "call": 2,
+        "promptTokens": 1559,
+        "cachedTokens": 1024,
+        "completionTokens": 292
+      },
+      {
+        "id": "N08",
+        "call": 1,
+        "promptTokens": 1621,
+        "cachedTokens": 0,
+        "completionTokens": 162
+      },
+      {
+        "id": "N09",
+        "call": 1,
+        "promptTokens": 1569,
+        "cachedTokens": 1024,
+        "completionTokens": 192
+      },
+      {
+        "id": "N10",
+        "call": 1,
+        "promptTokens": 1584,
+        "cachedTokens": 1024,
+        "completionTokens": 172
+      },
+      {
+        "id": "N11",
+        "call": 1,
+        "promptTokens": 1526,
+        "cachedTokens": 768,
+        "completionTokens": 214
+      },
+      {
+        "id": "N12",
+        "call": 1,
+        "promptTokens": 1595,
+        "cachedTokens": 1024,
+        "completionTokens": 176
+      }
+    ],
+    "answeringSeconds": 64.97,
+    "lengthHits": 0,
+    "jsonValidateFailed": 0,
+    "httpStatuses": {
+      "200": 13
+    }
+  }
+}

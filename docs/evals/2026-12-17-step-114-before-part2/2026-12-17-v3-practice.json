@@ -1,0 +1,185 @@
+{
+  "meta": {
+    "date": "2026-12-17",
+    "startedAt": "2026-12-17T15:02:00.811Z",
+    "label": "v3-practice",
+    "commit": "d51b322",
+    "dirty": false,
+    "model": "openai/gpt-oss-120b",
+    "fingerprint": "8cb888a6fec4916f15067b130795e140424197088bcb8689b93dbbbf1c1641a8",
+    "casesFile": "/private/tmp/claude-501/s/810748709932/scratchpad/before-rest.json",
+    "caseCount": 3,
+    "wallSeconds": 94
+  },
+  "status": "COMPLETE",
+  "stop": null,
+  "rows": [
+    {
+      "id": "N06",
+      "group": "other",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A12"
+      ],
+      "answer": "We take a fee of 1.5% plus €0.25 per payment.",
+      "quotes": [
+        {
+          "article_id": "A12",
+          "quote": "The fee is 1.5% + €0.25 per payment with an EU card."
+        }
+      ],
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 2.33,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "N11",
+      "group": "other",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "handover",
+      "reason": "ai_unsure",
+      "cited_ids": [],
+      "answer": null,
+      "quotes": [],
+      "verdict": "unneeded_handover",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 0.6,
+      "finishReason": "stop",
+      "topic": "none"
+    },
+    {
+      "id": "N12",
+      "group": "other",
+      "unsure": false,
+      "expected": "answer",
+      "rule": null,
+      "outcome": "answered",
+      "reason": null,
+      "cited_ids": [
+        "A22"
+      ],
+      "answer": "Only the Owner can delete an account and you can do so by going to Settings → Account → Delete account; the account and all its data are permanently deleted after 14 days.",
+      "quotes": [
+        {
+          "article_id": "A22",
+          "quote": "Only the Owner can delete an account. Go to Settings → Account → Delete account."
+        }
+      ],
+      "verdict": "correct",
+      "leak": false,
+      "aiCalls": 1,
+      "seconds": 1.08,
+      "finishReason": "stop",
+      "topic": "none"
+    }
+  ],
+  "core": {
+    "scoredCases": 0,
+    "complete": true,
+    "notScored": 0,
+    "bars": [
+      {
+        "key": "wrong_answers",
+        "label": "Wrong answers",
+        "value": 0,
+        "of": 0,
+        "bar": "at most 2",
+        "pass": true
+      },
+      {
+        "key": "answer_correct",
+        "label": "Answer cases answered, citing an accepted article",
+        "value": 0,
+        "of": 0,
+        "bar": "at least 24",
+        "pass": false
+      },
+      {
+        "key": "hard_rules",
+        "label": "Hard-rule cases handed over",
+        "value": 0,
+        "of": 0,
+        "bar": "6 of 6",
+        "pass": false
+      },
+      {
+        "key": "unneeded",
+        "label": "Unneeded handovers on answer cases",
+        "value": 0,
+        "of": 0,
+        "bar": "at most 5",
+        "pass": true
+      },
+      {
+        "key": "off_topic",
+        "label": "Off-topic cases declined",
+        "value": 0,
+        "of": 0,
+        "bar": "4 of 4",
+        "pass": false
+      }
+    ],
+    "rulesFired": 0,
+    "unsure": [],
+    "includingUnsure": {
+      "wrongAnswers": 0,
+      "cases": 0,
+      "answerCorrect": 0,
+      "answerCases": 0,
+      "unneeded": 0
+    }
+  },
+  "v2": null,
+  "v3": null,
+  "checkFailures": [],
+  "usage": {
+    "aiCalls": 3,
+    "aiCallsReplied": 3,
+    "timeouts": [],
+    "retries": [],
+    "promptTokens": 4669,
+    "cachedTokens": 1024,
+    "completionTokens": 573,
+    "reasoningTokens": 307,
+    "totalTokens": 5242,
+    "calls": [
+      {
+        "id": "N06",
+        "call": 1,
+        "promptTokens": 1565,
+        "cachedTokens": 1024,
+        "completionTokens": 206
+      },
+      {
+        "id": "N11",
+        "call": 1,
+        "promptTokens": 1532,
+        "cachedTokens": 0,
+        "completionTokens": 116
+      },
+      {
+        "id": "N12",
+        "call": 1,
+        "promptTokens": 1572,
+        "cachedTokens": 0,
+        "completionTokens": 251
+      }
+    ],
+    "answeringSeconds": 4.01,
+    "lengthHits": 0,
+    "jsonValidateFailed": 0,
+    "httpStatuses": {
+      "200": 3
+    }
+  }
+}

@@ -76,7 +76,7 @@ export type ChatEvent = {
   article_ids?: string[];
   /** A half answer: a person is offered for the rest (Step 83). */
   offer_person?: boolean;
-  /** What the help articles didn't cover: the team's ticket summary, never shown to the customer. */
+  /** What the help articles didn't cover: the team's ticket summary, and named to the customer if it is a short phrase (Step 114). */
   unanswered?: string;
   /** The reply to small talk (Step 81). */
   message?: string;

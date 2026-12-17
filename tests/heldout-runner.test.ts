@@ -41,7 +41,8 @@ const CASES = [
 ];
 const REPLY_TEXT = "No, PayPal is not accepted.";
 const answered = aiReplyJson({ status: "answered", language: "en", answer: REPLY_TEXT, cited_ids: ["A04"], quote: "PayPal is not accepted.", handover_summary: "", unanswered: "", topic: "none" });
-const needsHuman = aiReplyJson({ status: "needs_human", language: "en", answer: "", cited_ids: [], quotes: [], handover_summary: "A person should look.", unanswered: "", topic: "none" });
+// With a topic, so it is a handover after one call: with "none" the AI would get a second look (Step 114).
+const needsHuman = aiReplyJson({ status: "needs_human", language: "en", answer: "", cited_ids: [], quotes: [], handover_summary: "A person should look.", unanswered: "", topic: "asked_for_human" });
 const offTopic = aiReplyJson({ status: "off_topic", language: "en", answer: "", cited_ids: [], quotes: [], handover_summary: "", unanswered: "", topic: "none" });
 const usage = { input_tokens: 1000, output_tokens: 100 };
 

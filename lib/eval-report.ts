@@ -706,13 +706,18 @@ export function retriesText(retries: Usage["retries"]): string {
   return `${list.length} (${list.map((r) => `${r.id}: ${r.code ?? "no error code"}`).join(", ")})`;
 }
 
-/** "refused 1 (C03), quote 0": the retries inside a question, by kind (Step 86d). */
+/**
+ * "refused 1 (C03), quote 0": the retries inside a question, by kind (Step 86d). Second looks
+ * (Step 114) are named only when there were some.
+ */
 export function answerRetriesText(rows: ReportRow[]): string {
-  return (["refused", "quote"] as const)
-    .map((kind) => {
-      const ids = rows.flatMap((r) => (r.answerRetries ?? []).filter((k) => k === kind).map(() => r.id));
-      return `${kind} ${ids.length}${ids.length === 0 ? "" : ` (${ids.join(", ")})`}`;
-    })
+  const counted = (kind: RetryKind, name: string) => {
+    const ids = rows.flatMap((r) => (r.answerRetries ?? []).filter((k) => k === kind).map(() => r.id));
+    return { some: ids.length > 0, text: `${name} ${ids.length}${ids.length === 0 ? "" : ` (${ids.join(", ")})`}` };
+  };
+  const secondLooks = counted("unsure", "second look");
+  return [counted("refused", "refused"), counted("quote", "quote"), ...(secondLooks.some ? [secondLooks] : [])]
+    .map(({ text }) => text)
     .join(", ");
 }
 

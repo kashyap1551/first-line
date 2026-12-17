@@ -534,6 +534,34 @@ test("a customer gets half answers, passes the rest on before and after Yes, and
   await expect(billCards(page).nth(1)).toContainText("€0.00");
 });
 
+// Step 114: a partial answer names what is not covered, when the AI names it in a short phrase.
+test("a customer asks about a logo and a colour, and is told the colour is the part that is not covered", async ({ page }) => {
+  const named = "I couldn't find an answer to the rest of your question (changing the colour) in the help centre. Want me to pass it to the team?";
+  const fake = await interceptAnswer(page, {
+    outcome: "answered",
+    answer: "Yes, you can upload a logo, and it appears on every invoice.",
+    cited_ids: ["A01"],
+    quotes: [{ article_id: "A01", quote: "You can upload a logo (PNG or JPG, up to 2 MB), which appears on every invoice." }],
+    offer_person: true,
+    unanswered: "changing the colour",
+  });
+  await askAndWait(page, "Can I put my logo on invoices and change the colour?", 19);
+  await expect(chatLog(page).getByText("Yes, you can upload a logo, and it appears on every invoice.")).toBeVisible();
+  await expect(chatLog(page).getByText(named)).toBeVisible();
+
+  await chatLog(page).getByRole("button", { name: "Pass to the team", exact: true }).click();
+  await expect(chatLog(page).getByText(HANDOVER_TEXT)).toBeVisible();
+  await fake.stop();
+
+  await page.reload();
+  await settled(page);
+  await expect(chatLog(page).getByText(named)).toBeVisible();
+
+  await page.goto("/team");
+  await settled(page);
+  await expect(page.locator("main li").first()).toContainText("changing the colour");
+});
+
 // Step 83b: a typed yes takes a half answer's offer, and no note still says it can be billed.
 const REST_ASKED_NOTE = "You asked to pass the rest to the team, so this went to a person and won't be billed.";
 
