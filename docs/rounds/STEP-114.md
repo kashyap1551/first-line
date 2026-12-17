@@ -60,7 +60,7 @@ Search picks five help articles and the AI answers from those only. It counted e
 
 ### A first try that was thrown out
 
-The first version used the new search for every question. It also answered 10 of the 12, but it broke a question that had been right: C104 (export the invoices, and move the data into another tool) got a confident answer to both halves with no person offered, including a step the articles don't give. That is why the new search is only a second look: a question the AI could already answer gets the same articles as before. The runs are kept in `docs/evals/2026-12-17-step-114-first-try/` and `-first-try-must-not-answer/`.
+The first version used the new search for every question. It also answered 10 of the 12, but it broke a question that had been right: C104 ("How do I export my invoices, and can you move my data from my old invoicing tool for me?") got a confident answer to both halves with no person offered, which told the customer to import their data into their old tool. That is why the new search is only a second look: a question the AI could already answer gets the same articles as before. The runs are kept in `docs/evals/2026-12-17-step-114-first-try/` and `-first-try-must-not-answer/`.
 
 ### Against the pass bars
 
