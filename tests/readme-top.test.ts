@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { monthBill } from "../lib/front-door";
 
 // Step 87: the top of README.md has the shape of Pinquote's README: title, one sentence,
 // links, picture, "How it works", "What I'm proud of", "Built with"; then a line; then
@@ -14,9 +15,12 @@ const DESCRIPTION =
   "An AI support agent that answers from your help articles, hands over when unsure, and bills only when a customer confirms it helped.";
 const LINKS =
   "[Live demo (invite-only)](https://first-line-sand.vercel.app) · [See it without a code](https://first-line-sand.vercel.app/access#preview)";
-// Step 111 (17 Dec): the picture is the public front door. Its description is new with it.
+// Step 111 (17 Dec): the picture is the public front door. Step 113 (17 Dec): its description follows the front door
+// of Step 112, and the line under it is the site's own, copied by hand.
 const PICTURE =
-  '![FirstLine\'s front door on a computer: the headline "AI support that bills only when the customer says it helped", three examples (an answered question, a question handed to a person, and one month billed two ways), the access code box and the footer](docs/pictures/front-door.jpg)';
+  '![FirstLine\'s front door on a computer: the headline "AI support that bills only when the customer says it helped", two buttons ("The demo" and "Access code"), the three examples (an answered question, a question handed to a person, and one month billed two ways), the line "Still being built: this is an early version, and more features are on the way.", the access code box and the footer](docs/pictures/front-door.jpg)';
+const LIVE_DEMO =
+  "**Live demo:** https://first-line-sand.vercel.app (invite-only). The access code is on Chinmay's CV, or ask at contact@chinmaykashyap.com. The Impressum and Privacy pages open without the code. So does the front door.";
 
 const HOW_IT_WORKS = [
   "- Plain code looks for hard-rule words first (a refund, security, lost two-factor access, a privacy request, a legal complaint, or asking for a person) and sends those questions straight to the team, with no AI.",
@@ -47,8 +51,8 @@ const under = (heading: string) => {
 };
 
 describe("the top of README.md", () => {
-  it("title, one sentence, links, the picture, and the line that everything is invented", () => {
-    expect(lines.slice(0, 11)).toEqual([
+  it("title, one sentence, links, the picture, the line that everything is invented, and that it is still being built", () => {
+    expect(lines.slice(0, 13)).toEqual([
       "# FirstLine",
       "",
       DESCRIPTION,
@@ -58,6 +62,8 @@ describe("the top of README.md", () => {
       PICTURE,
       "",
       "Tallyfox and every question are invented.",
+      "",
+      "Still being built: this is an early version, and more features are on the way.",
       "",
       "## How it works",
     ]);
@@ -92,7 +98,7 @@ describe("the top of README.md", () => {
       "## Run it locally",
     ]);
     // The earlier opening paragraphs and the live-demo line are kept, under the line.
-    expect(lines.slice(rule)).toContain("**Live demo:** https://first-line-sand.vercel.app (invite-only; access code on request). The Impressum and Privacy pages open without the code. So does the access page.");
+    expect(lines.slice(rule)).toContain(LIVE_DEMO);
     expect(lines.slice(rule).some((line) => line.startsWith("FirstLine is a demo of an AI support agent."))).toBe(true);
   });
 
@@ -111,6 +117,28 @@ describe("the top of README.md", () => {
 
   it("the old picture, of the demo with the earlier model's answer, is gone (Step 111)", () => {
     expect(existsSync(new URL("../docs/pictures/preview-demo.jpg", import.meta.url))).toBe(false);
+  });
+});
+
+describe("What you can try follows the front door (Step 113)", () => {
+  it("without a code: the three examples, under the front door's own headings", () => {
+    expect(under("## What you can try").slice(0, 4)).toEqual([
+      "**Without a code.** The [front door](https://first-line-sand.vercel.app/access) shows the demo, three examples from saved results:",
+      "- **Answered:** a customer's question, answered with a quote from a help article.",
+      "- **Handed over:** a refund request, sent to a person by a hard rule, with no AI call.",
+      "- **Billing:** one month billed two ways: €18.00 if only confirmed answers count, €26.50 if silent chats count too. The Yes/No clicks are invented.",
+    ]);
+  });
+
+  it("the month's two bills are the ones the front door works out", () => {
+    const { summary } = monthBill();
+    expect([summary.firstLineBillCents, summary.marketBillCents]).toEqual([1800, 2650]);
+  });
+
+  it("with the code: the code box's sentence word for word, then the pages it opens", () => {
+    const rest = under("## What you can try").slice(4);
+    expect(rest[0]).toBe('**With the code.** Under the examples is the code box: "To try FirstLine on your own questions, enter the access code." It opens the rest of the site:');
+    expect(rest.slice(1).map((line) => /\(`(\/[^`]*)`\)/.exec(line)?.[1])).toEqual(["/demo", "/team", "/team/billing", "/how-it-works"]);
   });
 });
 
