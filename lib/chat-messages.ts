@@ -165,6 +165,30 @@ export type BotReply = {
   note?: string;
 };
 
+// Letters, spaces and the punctuation a short phrase can have. No digits, dots, "@" or ":",
+// so no link, address or number can get through.
+const PHRASE = /^\p{L}[\p{L} '’,&/-]*$/u;
+// Words of a note to the team: "Whether the customer...", "The articles don't say...".
+const NOTE_TO_THE_TEAM = /\b(whether|articles?|customers?)\b/i;
+
+/**
+ * What a partial answer doesn't cover, if the AI's words for it are fit to show the
+ * customer: a short phrase such as "changing the colour". Code decides; null otherwise.
+ */
+export function shownUncovered(unanswered: string | undefined): string | null {
+  const phrase = (unanswered ?? "").trim().replace(/\.$/, "");
+  if (phrase.length < 3 || phrase.length > 60 || phrase.split(/\s+/).length > 8) return null;
+  return PHRASE.test(phrase) && !NOTE_TO_THE_TEAM.test(phrase) ? phrase : null;
+}
+
+/** The offer under a partial answer: the approved sentence, naming the uncovered part when it can (Step 114). */
+function restNotFound(event: ChatEvent): string {
+  const phrase = shownUncovered(event.unanswered);
+  return phrase === null
+    ? WORDING.restNotFound
+    : WORDING.restNotFound.replace("your question", () => `your question (${phrase})`);
+}
+
 /** True if the quote has the sentence. A quote may leave out its final full stop. */
 const includesSentence = (quote: string, sentence: string) =>
   squash(quote).includes(sentence.replace(/[.!?]$/, ""));
@@ -204,14 +228,14 @@ export function replyFor(
     };
     // After No, the whole question has gone to the team, so there is nothing left to offer.
     if (passedOn) {
-      reply.offer = { text: WORDING.restNotFound };
+      reply.offer = { text: restNotFound(event) };
       reply.passed = {
         text: WORDING.handover,
         note: demoNote("handover", "partial_passed"),
         ...(event.typedYes ? { typed: event.typedYes } : {}),
       };
     } else if (event.offer_person && event.outcome === "answered") {
-      reply.offer = { text: WORDING.restNotFound, button: UI.passToTeam };
+      reply.offer = { text: restNotFound(event), button: UI.passToTeam };
     }
     if (event.feedback === "yes") {
       reply.followUp = { text: WORDING.afterYes, note: passedOn ? YES_PASSED_NOTE : YES_NOTE };

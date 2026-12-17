@@ -12,6 +12,8 @@ import { parseEvalArgs } from "../scripts/eval-runner";
 // The fingerprints versions 1 and 2 were counted with, copied by hand from their reports.
 const V1 = "b6cbcebee5df9b5846fc85e02423ecdc0c46b42ae5e23b47f68e4a6f8fd0c2e0";
 const V2 = "49833bd4efaff229d05d3c767a19bd5a7d7390a4afe8ef35a222100559cb96e9";
+// The fingerprint version 3 was counted with, copied by hand from its two reports.
+const V3 = "8cb888a6fec4916f15067b130795e140424197088bcb8689b93dbbbf1c1641a8";
 // Two invented ones for version 3.
 const V3A = "a".repeat(64);
 const V3B = "b".repeat(64);
@@ -61,7 +63,9 @@ describe("the version 3 labels", () => {
     expect(fingerprintConflict([...earlier, first], "v3-counted-2", V3A)).toBeNull();
   });
 
-  it("the reports committed in docs/evals refuse version 2's request and allow today's", () => {
+  // Until Step 114 (17 Dec) today's request was version 3's. Step 114 changed one line of the
+  // instructions, so a run with today's request must not be counted as a version 3 run.
+  it("the reports committed in docs/evals allow version 3's request, and refuse version 2's and today's", () => {
     // Read the way scripts/eval.ts reads them: every counted report in the folder.
     const dir = new URL("../docs/evals/", import.meta.url);
     const reports = readdirSync(dir)
@@ -72,7 +76,8 @@ describe("the version 3 labels", () => {
       });
     expect(fingerprintConflict(reports, "v3-counted-1", V1)).toMatch(/version 1's counted runs used/);
     expect(fingerprintConflict(reports, "v3-counted-1", V2)).toMatch(/version 2's counted runs used/);
-    expect(fingerprintConflict(reports, "v3-counted-1", REQUEST_FINGERPRINT)).toBeNull();
+    expect(fingerprintConflict(reports, "v3-counted-1", V3)).toBeNull();
+    expect(fingerprintConflict(reports, "v3-counted-1", REQUEST_FINGERPRINT)).toMatch(/version 3 counted runs must share one request fingerprint/);
   });
 
   it("the practice and held-out runs are not compared", () => {

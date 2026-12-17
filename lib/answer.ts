@@ -6,7 +6,7 @@ import { readHistory } from "./history";
 import { buildUserMessage, PROMPT, QUOTE_RETRY_LINE } from "./prompt";
 import { quotesPass, type Quote } from "./quote";
 import { matchingRules, matchRule } from "./rules";
-import { search } from "./search";
+import { articlesFor, search } from "./search";
 import { smallTalk } from "./smalltalk";
 import { urgency } from "./urgent";
 
@@ -129,7 +129,7 @@ export type AnswerResult =
       quotes: Quote[];
       /** Part of the question isn't covered: a person is offered for it (Step 83). Never false. */
       offer_person?: true;
-      /** What isn't covered, in the AI's words: for the team's ticket, never shown to the customer. */
+      /** What isn't covered, in the AI's words: for the team's ticket, and shown to the customer only if shownUncovered allows it. */
       unanswered?: string;
     }
   /** "Did you mean" from code (Step 83): up to 3 article ids. No AI call, no ticket, no bill. */
@@ -246,7 +246,7 @@ export async function answerQuestion(
   // d) Top 5 articles. The previous question (small talk skipped) counts as one
   // more part, so its best article has a place (Step 84).
   const previous = [...history].reverse().find((turn) => smallTalk(turn.question) === null)?.question;
-  const given = search(question, deps.articles, previous).map(
+  const given = articlesFor(question, deps.articles, previous).map(
     ({ id }) => deps.articles.find((a) => a.id === id)!,
   );
 
