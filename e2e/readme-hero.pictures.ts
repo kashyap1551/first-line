@@ -19,7 +19,7 @@ test("take the README's top picture", async ({ page }) => {
   for (const example of ["Answered", "Handed over", "Billing"]) {
     await expect(page.getByRole("heading", { level: 3, name: example, exact: true })).toBeVisible();
   }
-  await expect(page.getByLabel("Access code")).toBeVisible();
+  await expect(page.getByLabel("Access code", { exact: true })).toBeVisible();
   await expect(page.locator("footer").getByRole("link", { name: "Read the case study" })).toBeVisible();
 
   await page.evaluate(() => document.fonts.ready);

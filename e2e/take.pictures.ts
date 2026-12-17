@@ -3,7 +3,7 @@ import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { matchRule } from "../lib/rules";
 import { expect, test } from "./fixtures";
-import { ask, chatLog, enterCode, settled } from "./helpers";
+import { ask, chatLog, enterCode, settled, GATE_HEADING } from "./helpers";
 import { recorded } from "./recorded-replies";
 
 // The picture-taking run (Step 87). `npm run pictures`.
@@ -140,7 +140,7 @@ test("take the pictures", async ({ browser }) => {
   const visitor = await browser.newContext({ viewport: SIZE, colorScheme: "light", reducedMotion: "reduce" });
   const gate = await visitor.newPage();
   await gate.goto("/access");
-  await expect(gate.getByRole("heading", { name: "FirstLine: private demo" })).toBeVisible();
+  await expect(gate.getByRole("heading", { name: GATE_HEADING })).toBeVisible();
   await save(gate, OUT, "access-1280x800", { fullPage: true });
   await gate.setViewportSize(PHONE);
   await save(gate, OUT, "access-390x844", { fullPage: true });

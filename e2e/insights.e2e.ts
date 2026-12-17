@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "./fixtures";
-import { countAnswerRequests, enterCode, settled } from "./helpers";
+import { countAnswerRequests, enterCode, settled, GATE_HEADING } from "./helpers";
 
 // The team's Insights page in a real browser (Step 93). No AI: it shows the demo set.
 
@@ -9,7 +9,7 @@ const drafts: number = JSON.parse(readFileSync("content/insights/gap-drafts.json
 
 test("a visitor without the code opens /insights and sees the gate", async ({ page }) => {
   await page.goto("/insights");
-  await expect(page.getByRole("heading", { name: "FirstLine: private demo" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: GATE_HEADING })).toBeVisible();
   await expect(page.getByText("From question to confirmed")).toHaveCount(0);
 });
 

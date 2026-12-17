@@ -21,7 +21,7 @@ for (const { device, viewport } of SIZES) {
       await expect(headline).toHaveText("AI support that bills only when the customer says it helped");
       await expect(headline).toBeInViewport();
       expect(await page.evaluate(() => window.scrollY)).toBe(0);
-      await expect(page.getByLabel("Access code")).not.toBeFocused();
+      await expect(page.getByLabel("Access code", { exact: true })).not.toBeFocused();
       const tops: number[] = [];
       for (const part of [headline, page.locator("#preview"), page.locator("#code"), page.locator("footer")]) {
         tops.push((await part.boundingBox())!.y);
@@ -31,7 +31,7 @@ for (const { device, viewport } of SIZES) {
 
     test("after a wrong code the message is on screen, without scrolling for it", async ({ page }) => {
       await page.goto("/team");
-      await page.getByLabel("Access code").fill("invented-wrong-code-000000000");
+      await page.getByLabel("Access code", { exact: true }).fill("invented-wrong-code-000000000");
       await page.getByRole("button", { name: "Enter" }).click();
       const message = page.locator("main").getByRole("alert");
       await expect(message).toHaveText("That code didn't work. Check it and try again.");

@@ -1,7 +1,7 @@
 import type { Page, Response } from "@playwright/test";
 import { BASE_URL } from "./env";
 import { expect, test } from "./fixtures";
-import { enterCode, settled, SITE_PAGES } from "./helpers";
+import { enterCode, settled, SITE_PAGES, GATE_HEADING } from "./helpers";
 import { refusedFrameWording } from "./refused-frame";
 import { scriptNonceProblems } from "./script-nonces";
 
@@ -44,7 +44,7 @@ async function checkHeaders(page: Page, response: Response | null): Promise<{ no
 
 test("a visitor without the code opens the gate twice, and both loads carry the security headers with different nonces", async ({ page }) => {
   const first = await checkHeaders(page, await page.goto("/"));
-  await expect(page.getByRole("heading", { name: "FirstLine: private demo" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: GATE_HEADING })).toBeVisible();
   const second = await checkHeaders(page, await page.reload());
   expect(second.nonce).not.toBe(first.nonce);
 });

@@ -11,6 +11,11 @@ const seeOther = (location: string, setCookie?: string) =>
     headers: { location, "cache-control": "no-store", ...(setCookie ? { "set-cookie": setCookie } : {}) },
   });
 
+/** Opened directly (a refresh, a pasted link) there is nothing to show here, so it goes to the front door (Step 112). */
+export function GET() {
+  return seeOther("/access");
+}
+
 export async function POST(request: Request) {
   let given: unknown;
   let next: unknown;

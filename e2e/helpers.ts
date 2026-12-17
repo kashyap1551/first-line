@@ -2,13 +2,16 @@ import { expect } from "./fixtures";
 import type { Locator, Page } from "@playwright/test";
 import { E2E_ACCESS_CODE } from "./env";
 
+/** The heading of the open code box (Step 112): how a test knows the gate is showing. */
+export const GATE_HEADING = "To try FirstLine on your own questions, enter the access code.";
+
 /** Enters the access code on the gate, the way a visitor does, and waits for the asked-for page. */
 export async function enterCode(page: Page, path = "/", typed = E2E_ACCESS_CODE) {
   await page.goto(path);
-  await expect(page.getByRole("heading", { name: "FirstLine: private demo" })).toBeVisible();
-  await page.getByLabel("Access code").fill(typed);
+  await expect(page.getByRole("heading", { name: GATE_HEADING })).toBeVisible();
+  await page.getByLabel("Access code", { exact: true }).fill(typed);
   await page.getByRole("button", { name: "Enter" }).click();
-  await expect(page.getByRole("heading", { name: "FirstLine: private demo" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: GATE_HEADING })).toHaveCount(0);
 }
 
 /** What /api/answer sends back for an answered question (the real shape, lib/answer.ts AnswerResult). */

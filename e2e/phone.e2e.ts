@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { enterCode, settled, SITE_PAGES } from "./helpers";
+import { enterCode, settled, SITE_PAGES, GATE_HEADING } from "./helpers";
 
 // Phone width (375 × 667, an iPhone SE), Step 41: no page scrolls sideways, and the
 // footer's Impressum and Privacy links can be seen.
@@ -24,7 +24,7 @@ async function checkPhoneLayout(page: Page) {
 
 test("on a phone, a visitor without the code sees the gate without sideways scrolling, with the footer links", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "FirstLine: private demo" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: GATE_HEADING })).toBeVisible();
   await checkPhoneLayout(page);
 });
 

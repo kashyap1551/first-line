@@ -33,9 +33,11 @@ const SITE = "https://firstline.test";
 const cookieFor = (code: string) => createHmac("sha256", code).update("firstline_access v1").digest("base64url");
 const THIRTY_DAYS = 30 * 24 * 60 * 60; // 2,592,000 seconds
 
-// The gate wording, approved by Chinmay on 30 Nov, word for word.
+// The gate wording, approved by Chinmay on 30 Nov, word for word. TEXT, which is the open code box's
+// heading, was replaced in Step 112: approved by the reviewer (an AI), at the owner's request, 17 Dec 2026.
+// TITLE is the heading only while the site is closed.
 const TITLE = "FirstLine: private demo";
-const TEXT = "This is a private portfolio demo, shared by invitation. Enter the access code you were given.";
+const TEXT = "To try FirstLine on your own questions, enter the access code.";
 const LABEL = "Access code";
 const BUTTON = "Enter";
 const WRONG_MESSAGE = "That code didn't work. Check it and try again.";
@@ -43,7 +45,7 @@ const CLOSED = "The demo is closed right now.";
 // Step 110: under the code box. Approved by the reviewer (an AI), at the owner's request, 16 Dec 2026.
 const CONTACT = "The access code is on Chinmay's CV, or ask at contact@chinmaykashyap.com.";
 const FOOTER_TEXT =
-  "FirstLine is a portfolio project by Chinmay Ramesh Kashyap. Tallyfox is an invented company. Nothing on this site is for sale. Not affiliated with FIRST LINE (firstline.cc). Impressum · Privacy Built by Chinmay Kashyap · Read the case study";
+  "FirstLine is a portfolio project by Chinmay Ramesh Kashyap. Tallyfox is an invented company. Nothing on this site is for sale. Not affiliated with FIRST LINE (firstline.cc). Impressum · Privacy Built by Chinmay Kashyap · Read the case study Still being built: this is an early version, and more features are on the way.";
 
 const GATED_PAGES = ["/", "/demo", "/team", "/team/billing", "/how-it-works"];
 const OPEN_PAGES = ["/impressum", "/privacy", "/access", "/access/enter"];
@@ -136,8 +138,8 @@ afterEach(() => {
   fakeGroq.mockReset();
 });
 
-const OPEN_GATE = [TITLE, TEXT, LABEL, BUTTON, CONTACT];
-const WRONG_GATE = [TITLE, TEXT, WRONG_MESSAGE, LABEL, BUTTON, CONTACT];
+const OPEN_GATE = [TEXT, LABEL, BUTTON, CONTACT];
+const WRONG_GATE = [TEXT, WRONG_MESSAGE, LABEL, BUTTON, CONTACT];
 const CLOSED_GATE = [TITLE, CLOSED, CONTACT];
 
 describe("1. no DEMO_ACCESS_CODE: the site is closed to everyone", () => {
