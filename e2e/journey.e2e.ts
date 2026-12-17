@@ -57,14 +57,14 @@ test.afterAll(async () => {
 const log = () => page.getByRole("log", { name: "Conversation" });
 
 test("a customer asks a question, sees the answer, the cited article and the quote, then clicks Yes", async () => {
-  await expect(page.getByText("20 of 20 demo questions left today")).toBeVisible();
+  await expect(page.getByText("20 of 20 questions left today")).toBeVisible();
   const fake = await interceptAnswer(page, A06_REPLY);
   await ask(page, Q1);
   await expect(log().getByText("From the help centre:")).toBeVisible();
   await expect(log().locator("blockquote")).toHaveText(A06_QUOTE);
   await expect(log().getByRole("link", { name: "Cancel your subscription" })).toBeVisible();
   // The counter goes down when the reply arrives.
-  await expect(page.getByText("19 of 20 demo questions left today")).toBeVisible();
+  await expect(page.getByText("19 of 20 questions left today")).toBeVisible();
 
   await log().getByRole("button", { name: "Yes, this solved it" }).click();
   await expect(log().getByText("Great, glad that helped.")).toBeVisible();
@@ -77,7 +77,7 @@ test("a customer asks a second question and leaves the answer without Yes or No"
   const fake = await interceptAnswer(page, A04_REPLY);
   await ask(page, Q2);
   await expect(log().locator("blockquote").nth(1)).toHaveText(A04_QUOTE);
-  await expect(page.getByText("18 of 20 demo questions left today")).toBeVisible();
+  await expect(page.getByText("18 of 20 questions left today")).toBeVisible();
   expect(fake.caught()).toBe(1);
   await fake.stop();
 });
@@ -92,7 +92,7 @@ test("a customer asks for a refund and is handed to the team by the real server,
   await expect(
     log().getByText("Hard rule: billing disputes and refunds always go to a person (no AI used)."),
   ).toBeVisible();
-  await expect(page.getByText("17 of 20 demo questions left today")).toBeVisible();
+  await expect(page.getByText("17 of 20 questions left today")).toBeVisible();
 });
 
 test("a customer asks a normal question through the real server and gets the busy message, because the AI key is fake", async () => {
@@ -106,7 +106,7 @@ test("a customer asks a normal question through the real server and gets the bus
   // Still only the two intercepted answers: the real server gave no answer.
   await expect(log().locator("blockquote")).toHaveCount(2);
   await expect(log().getByText("Did this solve it?")).toHaveCount(2);
-  await expect(page.getByText("16 of 20 demo questions left today")).toBeVisible();
+  await expect(page.getByText("16 of 20 questions left today")).toBeVisible();
 });
 
 test("the support team opens /team and sees the busy ticket and the refund handover with their reasons", async () => {
@@ -155,14 +155,14 @@ test("the team opens /team/billing and sees the confirmed answer billed, and bot
   await expect(page.getByText(Q2)).toBeVisible();
 });
 
-test("a customer clicks Clear demo data, and the chat, the team inbox and the bill are empty", async () => {
+test("a customer clicks Clear this chat, and the chat, the team inbox and the bill are empty", async () => {
   await page.goto("/demo");
   await settled(page);
-  await page.getByRole("button", { name: "Clear demo data" }).click();
-  await page.getByRole("button", { name: "Yes, clear demo data" }).click();
+  await page.getByRole("button", { name: "Clear this chat" }).click();
+  await page.getByRole("button", { name: "Yes, clear this chat" }).click();
   await expect(log().getByText(/Ask anything about Tallyfox/)).toBeVisible();
   await expect(log().locator("blockquote")).toHaveCount(0);
-  await expect(page.getByText("20 of 20 demo questions left today")).toBeVisible();
+  await expect(page.getByText("20 of 20 questions left today")).toBeVisible();
 
   await page.goto("/team");
   await settled(page);

@@ -84,9 +84,9 @@ describe("bar 3: the code box's sentence", () => {
     expect(code.filter((f) => readFileSync(f, "utf8").includes(OLD))).toEqual([]);
   });
 
-  it("the line under the field is unchanged", () => {
+  it("the line under the field says where to get the code (Step 115)", () => {
     const lines = [...box(html).matchAll(/<p[^>]*>([\s\S]*?)<\/p>/g)].map((m) => plain(m[1]));
-    expect(lines.at(-1)).toBe("The access code is on Chinmay's CV, or ask at contact@chinmaykashyap.com.");
+    expect(lines.at(-1)).toBe("Needs an access code. Ask for one at contact@chinmaykashyap.com.");
   });
 });
 
@@ -96,7 +96,7 @@ describe("bar 4: in five seconds, which part is the demo and which is the real t
   });
 
   it("next to it, a link to the code box, with the approved sentence", () => {
-    expect(words(link(header(html), "#code"))).toBe(`Access code ${TRY}`);
+    expect(words(link(header(html), "#code"))).toBe(`Enter access code ${TRY}`);
   });
 
   it("the two come after the headline and the line on the idea, demo first", () => {

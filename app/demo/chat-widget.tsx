@@ -38,10 +38,10 @@ function openArticle(id: string) {
   if (el instanceof HTMLDetailsElement) el.open = true;
 }
 
-function DemoNote({ children }: { children: string }) {
+function HandledNote({ children }: { children: string }) {
   return (
     <p className="mt-2 text-xs text-ink-2">
-      <span className="font-medium">{UI.demoNote}:</span> {children}
+      <span className="font-medium">{UI.handledNote}:</span> {children}
     </p>
   );
 }
@@ -93,7 +93,7 @@ function BotMessage({
       {reply.passed.typed && <Bubble from="customer">{reply.passed.typed}</Bubble>}
       <Bubble from="bot">
         <p>{reply.passed.text}</p>
-        <DemoNote>{reply.passed.note}</DemoNote>
+        <HandledNote>{reply.passed.note}</HandledNote>
       </Bubble>
     </>
   );
@@ -196,14 +196,14 @@ function BotMessage({
           </div>
         )}
         {reply.passButton && <PassButton label={reply.passButton} onClick={onPass} />}
-        {reply.note && <DemoNote>{reply.note}</DemoNote>}
+        {reply.note && <HandledNote>{reply.note}</HandledNote>}
       </Bubble>
       {passedFirst && passed}
       {reply.followUp?.typed && <Bubble from="customer">{reply.followUp.typed}</Bubble>}
       {reply.followUp && (
         <Bubble from="bot">
           <p>{reply.followUp.text}</p>
-          <DemoNote>{reply.followUp.note}</DemoNote>
+          <HandledNote>{reply.followUp.note}</HandledNote>
         </Bubble>
       )}
       {!passedFirst && passed}
@@ -353,7 +353,7 @@ export function ChatWidget({
           {atCap && (
             <div role="status" className="mb-2 rounded-lg border border-line bg-bg px-3 py-2 text-sm text-ink">
               <p>{CAP_REACHED.text}</p>
-              <DemoNote>{CAP_REACHED.note}</DemoNote>
+              <HandledNote>{CAP_REACHED.note}</HandledNote>
             </div>
           )}
           <label htmlFor={inputId} className="sr-only">
@@ -396,7 +396,7 @@ export function ChatWidget({
                 <span>{UI.confirmClear}</span>
                 <button
                   type="button"
-                  aria-label="Yes, clear demo data"
+                  aria-label="Yes, clear this chat"
                   onClick={() => {
                     store.clearAll();
                     setConfirmingClear(false);

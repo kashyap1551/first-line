@@ -42,7 +42,7 @@ describe("notes", () => {
     expect(failing.load()).toEqual({ a: { note: "b", at: AT } });
   });
 
-  it("Clear demo data deletes the notes too", () => {
+  it("Clear this chat deletes the notes too", () => {
     const storage = memory();
     createNoteStore(() => storage).save("gap-C49", "no", AT);
     createEventStore(() => storage).clearAll();

@@ -218,12 +218,12 @@ describe("bar 9: the footer line (approved by the reviewer (an AI), at the owner
   });
 });
 
-describe("bar 10: the contact line (approved by the reviewer (an AI), at the owner's request, 16 Dec 2026)", () => {
+describe("bar 10: the contact line (approved by the reviewer (an AI), at the owner's request, 17 Dec 2026, Step 115)", () => {
   it("is word for word, right after the code box", () => {
     const section = between(html, 'id="code"', "</main>");
     const line = [...section.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/g)].map((m) => plain(m[1])).at(-1);
-    expect(line).toBe("The access code is on Chinmay's CV, or ask at contact@chinmaykashyap.com.");
-    expect(section.indexOf("</form>")).toBeLessThan(section.indexOf("The access code is on"));
+    expect(line).toBe("Needs an access code. Ask for one at contact@chinmaykashyap.com.");
+    expect(section.indexOf("</form>")).toBeLessThan(section.indexOf("Needs an access code."));
   });
 
   it("the address is a mail link, without the full stop", () => {

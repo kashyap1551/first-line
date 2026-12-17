@@ -265,10 +265,10 @@ describe("widget text", () => {
   it("fixed labels", () => {
     expect(UI.header).toBe("Tallyfox support · AI assistant");
     expect(UI.notice).toBe(
-      "Demo with a fictional company. Don't type personal information.",
+      "Real AI answers, using the help centre of an invented company (Tallyfox). Don't type personal information.",
     );
     expect(UI.waiting).toBe("Checking the help centre…");
-    expect(UI.clear).toBe("Clear demo data");
+    expect(UI.clear).toBe("Clear this chat");
     expect(UI.confirmClear).toBe("Are you sure?");
   });
 
@@ -279,9 +279,9 @@ describe("widget text", () => {
   });
 
   it("questions left today", () => {
-    expect(questionsLeftText(20)).toBe("20 of 20 demo questions left today");
-    expect(questionsLeftText(1)).toBe("1 of 20 demo questions left today");
-    expect(questionsLeftText(0)).toBe("0 of 20 demo questions left today");
+    expect(questionsLeftText(20)).toBe("20 of 20 questions left today");
+    expect(questionsLeftText(1)).toBe("1 of 20 questions left today");
+    expect(questionsLeftText(0)).toBe("0 of 20 questions left today");
   });
 });
 

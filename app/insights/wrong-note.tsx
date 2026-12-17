@@ -14,7 +14,7 @@ function subscribe(onChange: () => void) {
     if (e.key === NOTES_KEY || e.key === null) store.reload();
   };
   window.addEventListener("storage", onStorage);
-  // The page may have been left and visited again, after "Clear demo data".
+  // The page may have been left and visited again, after "Clear this chat".
   store.reload();
   return () => {
     unsubscribe();

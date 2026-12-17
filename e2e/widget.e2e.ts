@@ -127,7 +127,7 @@ test("a customer pastes 501 characters and can't send until it is 500", async ({
   expect(requests()).toBe(0);
 });
 
-test("a customer reaches the daily limit of 20, and Clear demo data resets it", async ({ page }) => {
+test("a customer reaches the daily limit of 20, and Clear this chat resets it", async ({ page }) => {
   // "I want a refund" is a hard rule: the real server answers at once, without the AI.
   for (let left = 19; left >= 0; left--) await askAndWait(page, "I want a refund", left);
 
@@ -139,8 +139,8 @@ test("a customer reaches the daily limit of 20, and Clear demo data resets it", 
     page.getByText("Daily demo limit: 20 questions per browser per day, counted in this browser (no AI used)."),
   ).toBeVisible();
 
-  await page.getByRole("button", { name: "Clear demo data" }).click();
-  await page.getByRole("button", { name: "Yes, clear demo data" }).click();
+  await page.getByRole("button", { name: "Clear this chat" }).click();
+  await page.getByRole("button", { name: "Yes, clear this chat" }).click();
   await expect(questionsLeft(page, 20)).toBeVisible();
   await expect(page.getByLabel("Your question")).toBeEnabled();
 });
@@ -162,10 +162,10 @@ test("a customer reloads the page, and the conversation, the counter and their Y
   await expect(questionsLeft(page, 19)).toBeVisible();
 });
 
-test("a customer clicks Clear demo data, then Cancel, and nothing is lost", async ({ page }) => {
+test("a customer clicks Clear this chat, then Cancel, and nothing is lost", async ({ page }) => {
   await interceptAnswer(page, A04_REPLY);
   await askAndWait(page, "Can I pay with PayPal?", 19);
-  await page.getByRole("button", { name: "Clear demo data" }).click();
+  await page.getByRole("button", { name: "Clear this chat" }).click();
   await expect(page.getByText("Are you sure?")).toBeVisible();
   await page.getByRole("button", { name: "Cancel" }).click();
   await expect(chatLog(page).getByText("Can I pay with PayPal?", { exact: true })).toBeVisible();
@@ -385,7 +385,7 @@ test("urgent handovers show what to do, and sit on top of the team inbox with an
 });
 
 test("a customer says Hi and gets the greeting from code: nothing for the team, nothing counted", async ({ page }) => {
-  const greeting = "Hi! I'm Tallyfox's help assistant. What can I help you with?";
+  const greeting = "I'm here to help with Tallyfox. What would you like to know?";
   const reply = page.waitForResponse("**/api/answer");
   await ask(page, "Hi");
   expect(await (await reply).json()).toEqual({ outcome: "smalltalk", message: greeting });
@@ -671,8 +671,8 @@ test("a customer's follow-ups carry the last 2 turns of the chat, each cut to 30
     [turn("and by card?"), turn("why?")],
   ]);
 
-  await page.getByRole("button", { name: "Clear demo data" }).click();
-  await page.getByRole("button", { name: "Yes, clear demo data" }).click();
+  await page.getByRole("button", { name: "Clear this chat" }).click();
+  await page.getByRole("button", { name: "Yes, clear this chat" }).click();
   await askAndWait(page, "Can I pay with PayPal?", 19);
   expect(sent.at(-1)?.history).toBeUndefined();
 });

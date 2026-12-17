@@ -127,8 +127,8 @@ test.describe("screens with data", () => {
     expect(await seriousViolations(page, "/demo with data")).toEqual([]);
   });
 
-  test("a customer opens the Clear demo data question, and axe finds no serious or critical problem on /demo", async () => {
-    await page.getByRole("button", { name: "Clear demo data" }).click();
+  test("a customer opens the Clear this chat question, and axe finds no serious or critical problem on /demo", async () => {
+    await page.getByRole("button", { name: "Clear this chat" }).click();
     await expect(page.getByText("Are you sure?")).toBeVisible();
     expect(await seriousViolations(page, "/demo, Are you sure?")).toEqual([]);
     await page.getByRole("button", { name: "Cancel" }).click();

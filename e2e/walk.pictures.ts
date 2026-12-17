@@ -91,7 +91,7 @@ async function measureTargets(page: Page) {
     ["Pass to the team", log.getByRole("button", { name: "Pass to the team", exact: true })],
     ["Did you mean: a title", log.getByRole("button", { name: "Invoice numbering" })],
     ["Minimise", page.getByRole("button", { name: "Minimise" })],
-    ["Clear demo data", page.getByRole("button", { name: "Clear demo data" })],
+    ["Clear this chat", page.getByRole("button", { name: "Clear this chat" })],
     ["Send", page.getByRole("button", { name: "Send", exact: true })],
     ["Menu link: Team inbox", page.getByRole("navigation", { name: "Demo pages" }).getByRole("link", { name: "Team inbox" })],
     ["Help article title", page.locator("summary").first()],

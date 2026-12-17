@@ -42,13 +42,13 @@ const LABEL = "Access code";
 const BUTTON = "Enter";
 const WRONG_MESSAGE = "That code didn't work. Check it and try again.";
 const CLOSED = "The demo is closed right now.";
-// Step 110: under the code box. Approved by the reviewer (an AI), at the owner's request, 16 Dec 2026.
-const CONTACT = "The access code is on Chinmay's CV, or ask at contact@chinmaykashyap.com.";
+// Under the code box. Approved by the reviewer (an AI), at the owner's request, 17 Dec 2026 (Step 115).
+const CONTACT = "Needs an access code. Ask for one at contact@chinmaykashyap.com.";
 const FOOTER_TEXT =
   "FirstLine is a portfolio project by Chinmay Ramesh Kashyap. Tallyfox is an invented company. Nothing on this site is for sale. Not affiliated with FIRST LINE (firstline.cc). Impressum · Privacy Built by Chinmay Kashyap · Read the case study Still being built: this is an early version, and more features are on the way.";
 
 const GATED_PAGES = ["/", "/demo", "/team", "/team/billing", "/how-it-works"];
-const OPEN_PAGES = ["/impressum", "/privacy", "/access", "/access/enter"];
+const OPEN_PAGES = ["/impressum", "/privacy", "/access", "/access/enter", "/access/forget"];
 
 const decode = (s: string) =>
   s.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">");

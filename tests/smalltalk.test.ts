@@ -20,8 +20,9 @@ import { inbox } from "../lib/team-inbox";
 // does not count toward the 20-a-day limit. Fake AI only. The list, the replies and
 // the expected results are copied or worked out by hand from Chinmay's instruction.
 
-const GREETING = "Hi! I'm Tallyfox's help assistant. What can I help you with?";
-const THANKS = "You're welcome! Anything else I can help with?";
+const GREETING = "I'm here to help with Tallyfox. What would you like to know?";
+// Since Step 115 thanks gets the same reply as a greeting.
+const THANKS = "I'm here to help with Tallyfox. What would you like to know?";
 const OKAY = "Great. Anything else I can help with?";
 const GOODBYE = "Bye! If anything else comes up, just ask here.";
 
@@ -235,5 +236,111 @@ describe("in the browser: no ticket, no bill, not counted", () => {
     expect(questionsToday([talk], NOW)).toBe(0);
     expect(questionsLeft(list, NOW)).toBe(1);
     expect(capReached(list, NOW)).toBe(false);
+  });
+});
+
+// Step 115 (17 Dec, Chinmay's brief): "how is it going", "how are you", "thanks", "good morning" and the like
+// are handled like a greeting, with one reply: approved by the reviewer (an AI), at the owner's request, 17 Dec 2026.
+const HERE_TO_HELP = "I'm here to help with Tallyfox. What would you like to know?";
+
+const HOW_ARE_YOU = [
+  "how is it going",
+  "how's it going",
+  "how’s it going",
+  "hows it going",
+  "how is it going today",
+  "how are you",
+  "how are you today",
+  "how are you doing",
+  "how are you doing today",
+  "how r u",
+  "how are u",
+  "how you doing",
+  "how have you been",
+  "how are things",
+  "how is everything",
+  "how's everything",
+  "how is your day",
+  "how's your day going",
+  "what's up",
+  "whats up",
+  "sup",
+];
+
+describe("how are you and the like (Step 115)", () => {
+  it.each(HOW_ARE_YOU)("%j", (message) => {
+    expect(smallTalk(message)).toBe(HERE_TO_HELP);
+  });
+
+  it.each(["How are you?", "  HOW IS IT GOING?? ", "hey, how are you", "Hi there, how's it going? 👋", "good morning, how are you today?", "how are you, thanks"])(
+    "with other listed words, capitals and punctuation: %j",
+    (message) => {
+      expect(smallTalk(message)).toBe(HERE_TO_HELP);
+    },
+  );
+
+  it.each(["thanks", "Thank you!", "thanks a lot", "cheers", "danke", "good morning", "morning", "good day", "good evening team", "hi", "hello"])(
+    "thanks and greetings get the same reply: %j",
+    (message) => {
+      expect(smallTalk(message)).toBe(HERE_TO_HELP);
+    },
+  );
+
+  it.each([
+    ["ok", OKAY],
+    ["got it", OKAY],
+    ["bye", GOODBYE],
+    ["ok, thanks, bye", GOODBYE],
+    ["one moment", "Sure, take your time. Ask whenever you're ready."],
+  ])("the other kinds keep their own replies: %j", (message, reply) => {
+    expect(smallTalk(message)).toBe(reply);
+  });
+
+  it.each([
+    "how are you billing me?",
+    "how are you different from Intercom",
+    "how is it going to show VAT",
+    "how is it going with my export",
+    "how are invoices numbered",
+    "how are things billed",
+    "how is my data stored",
+    "how's your refund policy",
+    "what's up with my invoice",
+    "sup with my payout",
+    "good morning, how do I change my logo?",
+    "how are you, can I pay with PayPal?",
+  ])("a real question that starts the same way is not small talk: %j", (message) => {
+    expect(smallTalk(message)).toBeNull();
+  });
+
+  it("no question in evals/cases.json that expects anything else becomes small talk", async () => {
+    const { cases } = (await import("../evals/cases.json")).default as { cases: { id: string; question: string; expected: string }[] };
+    expect(cases.length).toBeGreaterThan(100);
+    expect(cases.filter((c) => c.expected !== "smalltalk" && smallTalk(c.question) !== null).map((c) => c.id)).toEqual([]);
+  });
+
+  it("no new phrase can fire a hard rule", () => {
+    for (const message of HOW_ARE_YOU) expect(matchingRules(message), message).toEqual([]);
+  });
+
+  it.each(["how is it going", "how are you", "thanks", "good morning"])("%j: code replies, with no AI call, also while the AI is switched off", async (message) => {
+    for (const enabled of ["true", "false"]) {
+      const ai = vi.fn<CallAi>();
+      expect(await answerQuestion(message, deps(ai, enabled))).toStrictEqual({ outcome: "smalltalk", message: HERE_TO_HELP });
+      expect(ai).not.toHaveBeenCalled();
+    }
+  });
+
+  it.each(["how is it going", "how are you", "thanks", "good morning"])("%j: no 'Pass to the team' button, no ticket, no bill, not counted", (message) => {
+    const now = new Date(2026, 11, 17, 15, 0);
+    const event = eventFromResponse("t1", new Date(2026, 11, 17, 14, 0).toISOString(), message, { outcome: "smalltalk", message: HERE_TO_HELP });
+    const reply = replyFor(event, {});
+    expect(reply.text).toBe(HERE_TO_HELP);
+    expect(reply.passButton).toBeUndefined();
+    expect(reply.offer).toBeUndefined();
+    expect(reply.feedback).toBeUndefined();
+    expect(inbox([event])).toEqual({ open: [], done: [] });
+    expect(billingSummary([event], now, 50)).toMatchObject({ billable: 0, firstLineBillCents: 0, marketBillCents: 0 });
+    expect(questionsToday([event], now)).toBe(0);
   });
 });

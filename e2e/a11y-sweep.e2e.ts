@@ -101,7 +101,7 @@ for (const { device, viewport } of SIZES) {
         await askAndWait(page, "Can a client accept an estimate online?", 14);
         await fake.stop();
         await scan("/demo, a full chat");
-        await page.getByRole("button", { name: "Clear demo data" }).click();
+        await page.getByRole("button", { name: "Clear this chat" }).click();
         await expect(page.getByText("Are you sure?")).toBeVisible();
         await scan("/demo, Are you sure?");
         await page.getByRole("button", { name: "Cancel" }).click();

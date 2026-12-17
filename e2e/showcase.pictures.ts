@@ -45,7 +45,7 @@ test("take the three showcase pictures", async ({ browser }) => {
   await enterCode(phone.page, "/demo");
   await settled(phone.page);
   await ask(phone.page, reply.question);
-  await expect(phone.page.getByText("19 of 20 demo questions left today")).toBeVisible();
+  await expect(phone.page.getByText("19 of 20 questions left today")).toBeVisible();
   await expect(chatLog(phone.page).getByRole("button", { name: "Yes, this solved it" })).toBeVisible();
   // The chat scrolls down to a new answer by itself; the picture starts at the customer's question.
   await scrollAtRest(chatLog(phone.page));

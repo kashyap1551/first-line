@@ -17,7 +17,7 @@ export const MIN_CODE_LENGTH = 16;
 export const COOKIE_MAX_AGE = 30 * 24 * 60 * 60; // 30 days, in seconds
 
 /** The pages and routes that open without the code (besides Next.js's own files, see proxy.ts). */
-export const OPEN_PATHS: readonly string[] = ["/impressum", "/privacy", "/access", "/access/enter"];
+export const OPEN_PATHS: readonly string[] = ["/impressum", "/privacy", "/access", "/access/enter", "/access/forget"];
 
 /** The access code (trimmed at both ends), or null when the site must stay closed. */
 export function accessCode(fromEnv: string | undefined): string | null {
@@ -61,6 +61,11 @@ export function hasAccess(cookieHeader: string | null, codeFromEnv: string | und
 /** The Set-Cookie header after the right code. */
 export function accessCookieHeader(code: string, secure: boolean): string {
   return `${ACCESS_COOKIE}=${cookieValue(code)}; Path=/; Max-Age=${COOKIE_MAX_AGE}; HttpOnly; SameSite=Lax${secure ? "; Secure" : ""}`;
+}
+
+/** The Set-Cookie header that deletes that cookie again ("Forget the code", Step 115). */
+export function clearedAccessCookieHeader(secure: boolean): string {
+  return `${ACCESS_COOKIE}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax${secure ? "; Secure" : ""}`;
 }
 
 /**

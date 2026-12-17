@@ -16,7 +16,8 @@ import { inbox } from "../lib/team-inbox";
 // hand from his instruction; none is read from the code. Fake AI only.
 
 const WAIT = "Sure, take your time. Ask whenever you're ready.";
-const THANKS = "You're welcome! Anything else I can help with?";
+// Since Step 115 thanks gets the same reply as a greeting.
+const THANKS = "I'm here to help with Tallyfox. What would you like to know?";
 const OKAY = "Great. Anything else I can help with?";
 const GOODBYE = "Bye! If anything else comes up, just ask here.";
 

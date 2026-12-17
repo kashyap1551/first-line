@@ -6,7 +6,7 @@ import { contentSecurityPolicy, newNonce } from "@/lib/security-headers";
 // Step 37: PRD Q7). Without a valid firstline_access cookie a page shows the gate
 // (at the same address, so the visitor comes back to it), and /api/answer gives
 // 401 before any AI call. Open without the code: /impressum, /privacy, the gate
-// (/access, /access/enter) and Next.js's own and static files (see the matcher).
+// (/access, /access/enter, /access/forget) and Next.js's own and static files (see the matcher).
 // Logs nothing.
 //
 // Every response it passes on also gets the Content Security Policy with a fresh

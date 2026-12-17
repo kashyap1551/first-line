@@ -47,9 +47,11 @@ const WORDING = {
 
 export const UI = {
   header: "Tallyfox support · AI assistant",
-  notice: "Demo with a fictional company. Don't type personal information.",
+  // The chat is behind the access code. This line, the counter, "Clear this chat" and the note label:
+  // approved by the reviewer (an AI), at the owner's request, 17 Dec 2026 (Step 115).
+  notice: "Real AI answers, using the help centre of an invented company (Tallyfox). Don't type personal information.",
   waiting: "Checking the help centre…",
-  clear: "Clear demo data",
+  clear: "Clear this chat",
   confirmClear: "Are you sure?",
   inputLabel: "Your question",
   placeholder: "Ask a question about Tallyfox",
@@ -60,6 +62,8 @@ export const UI = {
   noLabel: "No, this didn't solve it",
   passToTeam: "Pass to the team",
   noneOfThese: "None of these: pass to the team",
+  handledNote: "How this was handled",
+  // Only on the front door's examples, which need no code.
   demoNote: "Demo note",
   loading: "Loading…",
 } as const;
@@ -335,7 +339,7 @@ export function historyToSend(events: ChatEvent[], titles: Record<string, string
 export const charCount = (text: string) => `${text.length}/${MAX_LENGTH}`;
 
 export const questionsLeftText = (left: number) =>
-  `${left} of ${DAILY_CAP} demo questions left today`;
+  `${left} of ${DAILY_CAP} questions left today`;
 
 /** Send is allowed for 1–500 characters (not only spaces), under the cap, when not waiting. */
 export function canSend(

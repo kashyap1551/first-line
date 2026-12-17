@@ -20,7 +20,7 @@ test.describe("a visitor without the code", () => {
   test("sees the examples and how to ask for the code", async ({ page }) => {
     await page.goto("/access#preview");
     await expect(page.getByRole("heading", { name: "No code? Here is what it does" })).toBeVisible();
-    await expect(page.getByText("The access code is on Chinmay's CV, or ask at contact@chinmaykashyap.com.")).toBeVisible();
+    await expect(page.getByText("Needs an access code. Ask for one at contact@chinmaykashyap.com.")).toBeVisible();
     await expect(page.getByRole("link", { name: "contact@chinmaykashyap.com" })).toHaveAttribute("href", "mailto:contact@chinmaykashyap.com");
   });
 
