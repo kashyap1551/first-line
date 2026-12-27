@@ -67,7 +67,7 @@ The plan says a 3 or 4 goes back to Part 5. The first time, the three open ones 
 
 **Repaired:** a ticket can be taken ("Who has it") and the customer is told; an urgent message says whether the team is in, and if not when it is next; after a changed email address the reset link is flagged as risky; a follow-up says there is nothing more to do from here; the chat says it stays after closing the page and that no email is sent; How it works gives the figures for the model that answers today.
 
-**Walked again** by the two people who raised them (head of support, account taken over), fresh helpers, pictures only, two rounds. The second round found that on a phone "A person on the team has taken this" was out of sight: repaired, with a browser test that failed first. That last repair and the two follow-up lines were checked by the test and by the builder looking at the picture, **not by another helper**. The other six people were not walked a third time.
+**Walked again** by the two people who raised them (head of support, account taken over), fresh helpers, pictures only, two rounds. The second round found that on a phone "A person on the team has taken this" was out of sight: repaired, with a browser test that failed first. The same round also found the office hours and the reset warning below the visible part of the first urgent answer, the warning after the step it warns about: both moved above the steps, with a browser test that failed first. These last two repairs and the follow-up lines were checked by tests and by the builder looking at the pictures, **not by another helper**. The other six people were not walked a third time.
 
 ## Open now: the bar "0 problems rated 3 or 4" is still not met, 6 are open
 
@@ -81,3 +81,5 @@ The plan says a 3 or 4 goes back to Part 5. The first time, the three open ones 
 | 3 (builder: 2) | The reason "Hard-rule topic marked by the AI (topic check)" is jargon | Approved wording; the summary under it says what the matter is |
 
 The count rose from 3 to 6 because the fresh helpers were stricter and saw more, not because something broke. **Who judged:** AI. No real person.
+
+**One unexplained browser-test stall.** `on a phone, what the team did is in view when the customer comes back` timed out in the Safari engine (webkit) twice: in one full run and in one repeat of its file. It stalled between the first and second question, with no line saying on which action. It then passed in several hundred repeats, alone and in company, and in the next full run. A suspected product fault (typing lost when a late answer arrives) was tested on its own and does not happen. The test was not changed. If it comes back, look here.

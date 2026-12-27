@@ -55,6 +55,7 @@ export function BotMessage({
   reply,
   status,
   lead,
+  urgentNow = [],
   facts,
   promises = [],
   source,
@@ -69,6 +70,8 @@ export function BotMessage({
   status: ReturnType<typeof statusOf>;
   /** A first sentence before the approved words (Step 120). */
   lead: string | null;
+  /** What an urgent matter needs to hear before anything else: kept above the steps. */
+  urgentNow?: string[];
   /** Reference and reply-by day, under the team line of a handover (Step 120). */
   facts: string | null;
   /** Said under the reference: where the team's reply will appear (Step 122). */
@@ -107,6 +110,11 @@ export function BotMessage({
           </p>
         )}
         {lead && <p className="mb-2">{lead}</p>}
+        {urgentNow.map((line) => (
+          <p key={line} className="mb-2">
+            {line}
+          </p>
+        ))}
         <p className="whitespace-pre-wrap">{reply.text}</p>
         {reply.steps && (
           <ul className="mt-2 list-disc pl-5">

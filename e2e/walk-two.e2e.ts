@@ -99,3 +99,31 @@ test("on a phone, what the team did is in view when the customer comes back", as
   await page.getByRole("link", { name: "Customer view" }).first().click();
   await expect(chat(page).getByText("A person on the team has taken this.")).toBeInViewport();
 });
+
+test("on a phone, an urgent answer says in view when the team is in, and warns before the reset step", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page);
+  await ask(page, "Someone logged into my account from another country.");
+  const office = chat(page).getByText(/^You wrote (during|outside) office hours/);
+  await expect(office).toBeInViewport();
+  const warning = await chat(page).getByText("If your email address was changed, a password reset link may go").boundingBox();
+  const step = await chat(page).getByText('click "Forgot password"').boundingBox();
+  expect(warning!.y).toBeLessThan(step!.y);
+});
+
+test("what is typed while an answer is on its way is still there when it arrives", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page);
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/api/answer", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await ask(page, "Someone logged into my account from another country.");
+  await page.getByLabel("Your question").fill("I think my password was stolen too");
+  release();
+  await expect(chat(page).getByText("Handed to the team")).toBeVisible();
+  await expect(page.getByLabel("Your question")).toHaveValue("I think my password was stolen too");
+  await expect(page.getByRole("button", { name: "Send", exact: true })).toBeEnabled();
+});

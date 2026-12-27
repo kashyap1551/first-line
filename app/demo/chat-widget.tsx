@@ -255,6 +255,15 @@ export function ChatWidget({
                             ? CHAT.sorry
                             : null
                   }
+                  urgentNow={
+                    handedOver && !event.teamReply
+                      ? [
+                          moreOfUrgent ? URGENT.nothingMore : null,
+                          event.urgent || moreOfUrgent ? officeLine(event.at) : null,
+                          event.safety_steps ? URGENT.resetWarning : null,
+                        ].filter((line) => line !== null)
+                      : []
+                  }
                   facts={
                     !handedOver
                       ? null
@@ -265,9 +274,6 @@ export function ChatWidget({
                   promises={
                     handedOver && !event.teamReply
                       ? [
-                          moreOfUrgent ? URGENT.nothingMore : null,
-                          event.safety_steps ? URGENT.resetWarning : null,
-                          event.urgent || moreOfUrgent ? officeLine(event.at) : null,
                           CHAT.replyComesHere,
                           URGENT.stays,
                         ].filter((line) => line !== null)
