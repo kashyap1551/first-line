@@ -24,7 +24,7 @@ Found on `origin/main` at `0bb4dea`, before any repair. **Who judged:** AI (a fr
 | 14 | Bill | p5 10 | P5 | 2 | "Handed over" shows reasons, not which questions, and doesn't say they cost nothing. | repaired: "Handed over, not billed" lists them |
 | 15 | Bill | p5 10 | P5 | 2 | "This month" names no month. "Not counted: Invalid input" is unexplained. | month repaired; "Invalid input" left as approved wording |
 | 16 | Bill, phone | p5 01 (390) | P5 | 2 | The first screen on a phone is all counts: no amount of money until a screen further down. | repaired: the amount is the second line |
-| 17 | Front door, no code | p6 04, 07 | P1, P6 | 4 | Without a code nothing can be tried. The "demo" is three still pictures with the Yes already pressed. The product (chat, inbox, bill) is never seen working. This is Part 6. | Part 6 |
+| 17 | Front door, no code | p6 04, 07 | P1, P6 | 4 | Without a code nothing can be tried. The "demo" is three still pictures with the Yes already pressed. The product (chat, inbox, bill) is never seen working. This is Part 6. | repaired in Step 121: a guided try at /try |
 | 18 | Privacy and Impressum without a code | p6 08 | P6 | 2 | The menu offers "Customer view, Team inbox, Billing, Insights", which all lead back to the code box. | left: the menu is shared and pinned; hiding it needs the legal pages to check the code |
 | 19 | Front door | p6 02–05 | P6 | 2 | "Still being built … more features are on the way" twice on one screen. (Approved wording and places, Step 112: left, and written for the owner.) | left: owner's approved words |
 | 20 | Front door | p6 05 | P6 | 2 | What the candidate did is one small footer link. (Owner's words and layout: left, and written for the owner.) | left: owner's words and layout |

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { accessCode, safeNext } from "@/lib/access";
 import { FOOTER, GATE, LANDING, PREVIEW } from "@/lib/site-copy";
+import { TRY } from "@/lib/try-copy";
 import { SiteFooter } from "../components/site-footer";
 import { SiteNav } from "../components/site-nav";
 import { FrontDoorExamples } from "./front-door";
@@ -88,6 +89,14 @@ export async function AccessGate({
               </li>
             )}
           </ul>
+          {/* Step 121: the guided try, for anyone without the code. Under the two doors, which
+              already fill a small phone's first screen. */}
+          {!signedIn && (
+            <Link href="/try" className={`${DOOR} mt-3 items-center border-accent bg-surface text-center text-ink hover:bg-bg`}>
+              <span className="text-lg font-semibold text-accent">{TRY.door}</span>
+              <span className="mt-1 text-sm text-ink-2">{TRY.doorText}</span>
+            </Link>
+          )}
           {signedIn && (
             <form method="post" action="/access/forget" className="mt-4">
               <button type="submit" className={SMALL_LINK}>
@@ -102,6 +111,11 @@ export async function AccessGate({
           <h2 id="preview-heading" className="mt-1.5 text-xl font-semibold tracking-tight">
             {PREVIEW.heading}
           </h2>
+          {!signedIn && (
+            <Link href="/try" className={`${LINK} mt-2 inline-block py-2`}>
+              {TRY.door}
+            </Link>
+          )}
           <FrontDoorExamples />
           <p className="mt-12 text-center text-sm text-ink-2">{FOOTER.stillBeingBuilt}</p>
         </section>

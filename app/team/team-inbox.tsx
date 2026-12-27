@@ -45,7 +45,18 @@ function Turns({ label, turns }: { label: string; turns: ChatEvent[] }) {
   );
 }
 
-function Card({ event, events, now }: { event: ChatEvent; events: ChatEvent[]; now: Date }) {
+export function Card({
+  event,
+  events,
+  now,
+  onDone = () => store.save(markDone(store.load(), event.id)),
+}: {
+  event: ChatEvent;
+  events: ChatEvent[];
+  now: Date;
+  /** What "Mark done" does: by default it changes the stored record. */
+  onDone?: () => void;
+}) {
   const about = aboutLine(event);
   const followUp = followsUrgent(events, event.id);
   const around = chatAround(events, event.id);
@@ -111,7 +122,7 @@ function Card({ event, events, now }: { event: ChatEvent; events: ChatEvent[]; n
         ) : (
           <button
             type="button"
-            onClick={() => store.save(markDone(store.load(), event.id))}
+            onClick={onDone}
             className="rounded-lg bg-accent px-3 py-1.5 max-lg:min-h-11 text-sm font-semibold text-on-accent hover:bg-accent/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             Mark done

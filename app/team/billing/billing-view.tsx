@@ -57,6 +57,11 @@ function Chat({ chat, children }: { chat: ChatEvent; children: React.ReactNode }
   );
 }
 
+/** The line about chats nobody confirmed, also shown in the guided try (Step 121). */
+export function UnverifiedNote({ children }: { children: React.ReactNode }) {
+  return <p className="mt-2 text-sm text-unverified">{children}</p>;
+}
+
 export function BillingView() {
   const events = useEvents();
   const [priceText, setPriceText] = useState("0.50");
@@ -211,7 +216,7 @@ export function BillingView() {
               <p className="mt-1 font-mono text-3xl font-semibold">{formatEuro(bill.cents)}</p>
               <p className="mt-1 font-mono text-xs text-ink-2">{bill.formula}</p>
               {bill.rule === "market" && (
-                <p className="mt-2 text-sm text-unverified">{unverifiedLine(s)}</p>
+                <UnverifiedNote>{unverifiedLine(s)}</UnverifiedNote>
               )}
             </div>
           ))}

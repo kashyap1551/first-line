@@ -58,3 +58,19 @@ Month · To pay so far · Nothing is billed yet. Ask a question in the customer 
 ## New: a shared link
 
 Title: FirstLine: AI support that bills only when the customer says it helped. In the picture: the same headline, and "A portfolio demo. Tallyfox, the company in it, is invented."
+
+## The guided try (Step 121), all DRAFT
+
+| Where | Words |
+|---|---|
+| Front door, new door | Try it without a code |
+| Under it | Press an invented customer's questions and watch the team's inbox and the bill. |
+| Page title | Try FirstLine without a code |
+| Under it | Tallyfox is an invented company. Press a question as its customer. The answers were saved from a test run; no AI runs here, there is nowhere to type, and nothing is stored. |
+| Link back | Back to FirstLine |
+| Before the first press | Press a question below. You are the customer. |
+| All pressed | That was all of them. |
+| Button | Start again |
+| Panels | Team inbox · Nothing for the team yet. · The bill · It changes only when you press Yes under an answer. |
+| Under an answer | Saved answer from a test run with Claude Sonnet 5.5, 15 Dec 2026. / Decided by code, no AI. / In the test run this followed a question about what the Solo plan costs. |
+| The thanks button | Thanks, that helped! |
