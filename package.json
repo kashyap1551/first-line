@@ -19,7 +19,8 @@
     "eval": "node --env-file=.env.local -e \"import('vite').then(v => v.runnerImport('./scripts/eval.ts', { configFile: false, logLevel: 'error' })).catch(e => { console.error(e.message); process.exit(1) })\" --",
     "cost-model": "node -e \"import('vite').then(v => v.runnerImport('./scripts/cost-model.ts', { configFile: false, logLevel: 'error' })).catch(e => { console.error(e.message); process.exit(1) })\" --",
     "heldout": "node --env-file-if-exists=.env.local -e \"import('vite').then(v => v.runnerImport('./scripts/heldout.ts', { configFile: false, logLevel: 'error' })).catch(e => { console.error('The held-out runner could not start.'); process.exit(1) })\" --",
-    "ai:round": "node --env-file-if-exists=.env.local -e \"import('vite').then(v => v.runnerImport('./scripts/step93.ts', { configFile: false, logLevel: 'error' })).catch(e => { console.error(e.message); process.exit(1) })\" --"
+    "ai:round": "node --env-file-if-exists=.env.local -e \"import('vite').then(v => v.runnerImport('./scripts/step93.ts', { configFile: false, logLevel: 'error' })).catch(e => { console.error(e.message); process.exit(1) })\" --",
+    "own-test": "node -e \"import('vite').then(v => v.runnerImport('./scripts/own-test.ts', { configFile: false, logLevel: 'error' })).catch(() => { console.error('The test runner could not start.'); process.exit(1) })\" --"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.20.0",
