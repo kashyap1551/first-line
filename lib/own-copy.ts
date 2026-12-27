@@ -1,0 +1,65 @@
+// Step 124: the words of "Try it with your own articles". All DRAFT (docs/WORDS-1228.md):
+// written by the builder (an AI), not yet read by the reviewer or approved by the owner.
+
+export const OWN = {
+  nav: "Your articles",
+  title: "Try it with your own articles",
+  intro: "Paste your own help texts and ask them questions, to see how FirstLine does with your words instead of the invented company's.",
+  /** What happens to the text, said before anything can be pasted. Two sentences. */
+  privacy:
+    "Your text stays in this tab of your browser and is gone when you close the tab (if your browser reopens a closed tab, the text can come back: \"Remove everything\" deletes it for good). With each question, only the few articles picked for it go to our server and on to the AI service that writes the answer: our server doesn't save or log them, but that service may keep them for a while.",
+  noSecrets: "Don't paste anything personal or secret.",
+  always: "Refunds, account security, personal data and legal matters always go to a person, whatever your articles say.",
+
+  addTitle: "1. Add your articles",
+  limits: "Up to 20 articles and 40,000 characters in all. One article longer than 4,000 characters is split into parts.",
+  pasteLabel: "Paste your help text",
+  pasteHint: "Headings, or a question on its own line, split it into articles.",
+  add: "Add these",
+  files: "Or choose files (.txt, .md, .csv)",
+  filesHint: "In a .csv file, one row is one article: a title column and a text column.",
+  example: "Use an example",
+  exampleHint: "Eight short articles of Fernwick Bikes, an invented bike shop.",
+  used: (characters: number, articles: number) =>
+    `${characters.toLocaleString("en-GB")} of 40,000 characters and ${articles} of 20 articles used.`,
+  inBox: (characters: number) => `The text in the box has ${characters.toLocaleString("en-GB")} characters.`,
+  tooMuch: "That is more than there is room for: whole articles that don't fit will be left out, and named.",
+  added: (n: number) => (n === 0 ? "Nothing was added." : n === 1 ? "1 article added." : `${n} articles added.`),
+  goAsk: "Ask your questions",
+
+  listTitle: "2. Check your articles",
+  listHint: "Open one to rename or correct it. List markers and Markdown bold or links are taken out, so that quotes read cleanly.",
+  listEmpty: "No articles yet. Paste a text, choose a file or use the example.",
+  titleLabel: "Title",
+  bodyLabel: "Text",
+  characters: (n: number) => `${n.toLocaleString("en-GB")} characters`,
+  save: "Save changes",
+  saved: "Saved.",
+  remove: "Remove",
+  removeNamed: (title: string) => `Remove "${title}"`,
+  removeAll: "Remove everything",
+  removeAllAsk: "This removes the articles, the chat, the tickets and the bill on this page. Are you sure?",
+  removeAllYes: "Yes, remove everything",
+  cancel: "Cancel",
+  needTitle: "Give the article a title of up to 120 characters.",
+  needBody: "The text must be between 1 and 4,000 characters.",
+  noRoom: (over: number) => `That is ${over.toLocaleString("en-GB")} characters more than the 40,000 in all.`,
+  notKept: "Your browser isn't saving this page: the articles are lost if you reload it.",
+
+  askTitle: "3. Ask, as your customer would",
+  chatHeader: "Your support · AI assistant",
+  chatNotice: "Real AI answers from your articles only. Don't type personal information.",
+  chatPlaceholder: "Ask a question about your articles",
+  chatHint: "Ask something your articles should answer, then something they don't.",
+  chatBlocked: "Add an article first.",
+  teamName: "Team",
+  stays: "It stays in this tab until you close it. No email is sent.",
+  clearTakes: "This removes the chat, the tickets and the bill on this page. Your articles stay.",
+  removeYourself: 'To remove your articles too, press "Remove everything".',
+  switchedOff: "This try-out has been switched off, so nothing was sent.",
+
+  teamTitle: "What reaches your team",
+  teamEmpty: "Nothing yet. Ask something your articles don't cover, or ask for a person.",
+  billTitle: "What you would pay",
+  billEmpty: "Nothing is billed yet. Ask a question above and choose Yes under the answer.",
+} as const;

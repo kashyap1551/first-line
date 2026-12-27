@@ -8,7 +8,7 @@ import { quotesPass, type Quote } from "./quote";
 import { matchingRules, matchRule } from "./rules";
 import { articlesFor, search } from "./search";
 import { openerReply } from "./openers";
-import { smallTalk } from "./smalltalk";
+import { previousQuestion, smallTalk } from "./smalltalk";
 import { urgency } from "./urgent";
 
 export type AiRequest = {
@@ -31,6 +31,11 @@ export type AnswerDeps = {
    * an article's title, which is then asked normally even if it is very short.
    */
   fromTitle?: boolean;
+  /**
+   * The article ids for each of the AI's two looks, when the browser already searched: a visitor's
+   * own articles (Step 124), where `articles` holds only the ones picked. Without it, search here.
+   */
+  chosen?: { first: string[]; second: string[] };
   /**
    * The last turns of the same chat, as the browser sent them (Step 84). Checked
    * here: anything but at most 2 turns of plain text is invalid input.
@@ -252,14 +257,15 @@ export async function answerQuestion(
 
   // d) Top 5 articles. The previous question (small talk skipped) counts as one
   // more part, so its best article has a place (Step 84).
-  const previous = [...history].reverse().find((turn) => smallTalk(turn.question) === null)?.question;
-  const articleOf = ({ id }: { id: string }) => deps.articles.find((a) => a.id === id)!;
-  const given = search(question, deps.articles, previous).map(articleOf);
+  const previous = previousQuestion(history);
+  const articleOf = (id: string) => deps.articles.find((a) => a.id === id)!;
+  const ids = (found: { id: string }[]) => found.map((r) => r.id);
+  const given = (deps.chosen?.first ?? ids(search(question, deps.articles, previous))).map(articleOf);
   const first = { articles: given, user: buildUserMessage(question, given, history) };
 
   // For a second look, if the AI can't answer from those (Step 114): the five a search
   // that weighs rare words finds, and which of them the AI won't have seen yet.
-  const others = articlesFor(question, deps.articles, previous).map(articleOf);
+  const others = (deps.chosen?.second ?? ids(articlesFor(question, deps.articles, previous))).map(articleOf);
   const unseen = new Set(others.filter((a) => !given.includes(a)).map((a) => a.id));
 
   /** One AI call with these articles, and every check on its reply. */

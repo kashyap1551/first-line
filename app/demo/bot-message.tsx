@@ -60,6 +60,7 @@ export function BotMessage({
   promises = [],
   source,
   articleLinks = true,
+  anchor = "",
   canPick,
   onFeedback,
   onPass,
@@ -80,6 +81,8 @@ export function BotMessage({
   source?: string;
   /** False where the page has no help articles to jump to: the titles are then plain words. */
   articleLinks?: boolean;
+  /** Before an article's id in a link to it: /own's list uses its own names (Step 124). */
+  anchor?: string;
   /** A picked title is a new question: not while waiting or at the daily limit. */
   canPick: boolean;
   onFeedback: (feedback: "yes" | "no") => void;
@@ -139,8 +142,8 @@ export function BotMessage({
                       <span className="font-mono text-ink">{s.id}</span>
                       {articleLinks ? (
                         <a
-                          href={`#${s.id}`}
-                          onClick={() => openArticle(s.id)}
+                          href={`#${anchor}${s.id}`}
+                          onClick={() => openArticle(`${anchor}${s.id}`)}
                           className="inline-block py-1 text-accent underline underline-offset-2 hover:text-ink"
                         >
                           {s.title}

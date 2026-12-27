@@ -7,6 +7,9 @@ export const SITE_PAGES = ["/", "/demo", "/team", "/team/billing", "/insights", 
 /** The pages a visitor without the code can open. */
 export const OPEN_PAGES = ["/access", "/try", "/impressum", "/privacy"] as const;
 
+/** Behind the gate and only with OWN_ARTICLES_ENABLED on (Step 124): scanned by e2e/own.e2e.ts, on its own server. */
+export const OWN_PAGES = ["/own"] as const;
+
 /** The sizes every page is scanned at. */
 export const SIZES = [
   { device: "computer", viewport: { width: 1280, height: 800 } },

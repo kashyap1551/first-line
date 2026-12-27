@@ -1,0 +1,303 @@
+"use client";
+
+import { useId, useMemo, useState, useSyncExternalStore } from "react";
+import { createEventStore } from "@/lib/chat-store";
+import type { Article } from "@/lib/content";
+import { priceNotesById, titlesById } from "@/lib/help-page";
+import { addArticles, articlesFromFile, articlesFromText, LIMITS, size, type OwnArticle, type Parsed } from "@/lib/own-articles";
+import { OWN } from "@/lib/own-copy";
+import { EXAMPLE_TEXT } from "@/lib/own-example";
+import { OWN_CATEGORY } from "@/lib/own-request";
+import { createArticleStore } from "@/lib/own-store";
+import { ChatWidget } from "../demo/chat-widget";
+import { TeamInbox } from "../team/team-inbox";
+import { BillingView } from "../team/billing/billing-view";
+import { OwnContext, StoreContext } from "../components/chat-source";
+
+// The decisions are in lib/ (tested). This file only draws them. Everything the visitor adds is
+// kept in this tab's sessionStorage, and nothing here sends it anywhere: only the chat does, and
+// only the articles picked for a question.
+
+const articleStore = createArticleStore(() => window.sessionStorage);
+/** The chat, tickets and bill about the visitor's articles, apart from the demo's. */
+const events = createEventStore(() => window.sessionStorage);
+
+const PRIMARY =
+  "rounded-lg bg-accent px-4 py-1.5 max-lg:min-h-11 text-sm font-semibold text-on-accent hover:bg-accent/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:bg-line disabled:text-ink-2";
+const SECONDARY =
+  "rounded-lg border border-accent px-3 py-1.5 max-lg:min-h-11 text-sm font-semibold text-accent hover:bg-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+const QUIET = "py-1 max-lg:min-h-11 text-sm text-ink-2 underline underline-offset-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent";
+const FIELD =
+  "w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm text-ink focus:border-accent focus:outline-2 focus:outline-accent aria-invalid:border-danger";
+const CARD = "rounded-card border border-line bg-surface p-4 shadow-sm dark:shadow-none";
+
+type Report = { added: number; problems: string[] };
+
+/** Splits, adds what fits, and says what happened. */
+function addParsed(parsed: Parsed[]): Report & { allFit: boolean } {
+  const drafts = parsed.flatMap((p) => p.articles);
+  const result = addArticles(articleStore.load(), drafts);
+  articleStore.save(result.set);
+  return { added: result.added, problems: [...parsed.flatMap((p) => p.problems), ...result.problems], allFit: result.problems.length === 0 };
+}
+
+function AddPanel({ articles }: { articles: OwnArticle[] }) {
+  const [text, setText] = useState(() => articleStore.draft());
+  const [report, setReport] = useState<Report | null>(null);
+  const boxId = useId();
+  const hintId = useId();
+  const fileId = useId();
+  const used = size(articles);
+
+  function keep(value: string) {
+    setText(value);
+    articleStore.saveDraft(value);
+  }
+
+  async function chooseFiles(input: HTMLInputElement) {
+    const files = [...(input.files ?? [])];
+    input.value = "";
+    // Never more than one byte past the limit is read, however big the file is.
+    const parsed = await Promise.all(
+      files.map(async (file) => {
+        try {
+          return articlesFromFile(file.name, new Uint8Array(await file.slice(0, LIMITS.fileBytes + 1).arrayBuffer()));
+        } catch {
+          return { articles: [], problems: [`"${file.name}" was not used: it could not be read.`] };
+        }
+      }),
+    );
+    if (files.length > 0) setReport(addParsed(parsed));
+  }
+
+  return (
+    <section aria-labelledby="add-heading" className={CARD}>
+      <h2 id="add-heading" className="text-lg font-semibold">
+        {OWN.addTitle}
+      </h2>
+      <p className="mt-1 text-sm text-ink-2">{OWN.limits}</p>
+
+      <label htmlFor={boxId} className="mt-4 block text-sm font-medium">
+        {OWN.pasteLabel}
+      </label>
+      <p id={hintId} className="text-xs text-ink-2">
+        {OWN.pasteHint}
+      </p>
+      <textarea id={boxId} value={text} rows={7} aria-describedby={hintId} onChange={(e) => keep(e.target.value)} className={`mt-1 ${FIELD}`} />
+      {text !== "" && (
+        <p className="text-xs text-ink-2" role="status">
+          {OWN.inBox(text.length)}
+          {text.length > LIMITS.characters - used && <span className="block font-semibold text-danger">{OWN.tooMuch}</span>}
+        </p>
+      )}
+      <div className="mt-2 flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          disabled={text.trim() === ""}
+          className={PRIMARY}
+          onClick={() => {
+            const done = addParsed([articlesFromText(text)]);
+            setReport(done);
+            // The box keeps the text unless all of it went in.
+            if (done.added > 0 && done.allFit) keep("");
+          }}
+        >
+          {OWN.add}
+        </button>
+        <button type="button" className={SECONDARY} onClick={() => setReport(addParsed([articlesFromText(EXAMPLE_TEXT)]))}>
+          {OWN.example}
+        </button>
+      </div>
+      <p className="mt-1 text-xs text-ink-2">{OWN.exampleHint}</p>
+
+      <label htmlFor={fileId} className="mt-4 block text-sm font-medium">
+        {OWN.files}
+      </label>
+      <p id={`${fileId}-hint`} className="text-xs text-ink-2">
+        {OWN.filesHint}
+      </p>
+      <input
+        id={fileId}
+        type="file"
+        multiple
+        accept=".txt,.md,.markdown,.csv"
+        aria-describedby={`${fileId}-hint`}
+        onChange={(e) => void chooseFiles(e.target)}
+        className="mt-1 block w-full max-lg:min-h-11 text-sm text-ink-2 file:mr-3 file:cursor-pointer file:rounded-lg file:border file:border-line file:bg-bg file:px-3 file:py-2 file:text-sm file:text-ink focus-visible:outline-2 focus-visible:outline-accent"
+      />
+
+      <p className="mt-4 text-sm text-ink-2">{OWN.used(used, articles.length)}</p>
+      {report && (
+        <div role="status" className="mt-2 rounded-lg border border-line bg-bg px-3 py-2 text-sm text-ink wrap-anywhere">
+          <p className="font-semibold">{OWN.added(report.added)}</p>
+          {report.problems.length > 0 && (
+            <ul className="mt-1 list-disc pl-5">
+              {report.problems.map((problem, i) => (
+                <li key={i}>{problem}</li>
+              ))}
+            </ul>
+          )}
+          {articles.length > 0 && (
+            <a href="#ask" className="mt-1 inline-block py-1 text-accent underline underline-offset-2 hover:text-ink lg:hidden">
+              {OWN.goAsk}
+            </a>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function ArticleItem({ article, others }: { article: OwnArticle; others: number }) {
+  const [title, setTitle] = useState(article.title);
+  const [body, setBody] = useState(article.body);
+  const [said, setSaid] = useState<{ text: string; bad: "title" | "body" | null } | null>(null);
+  const titleId = useId();
+  const bodyId = useId();
+  const saidId = useId();
+
+  function save() {
+    const next = { title: title.trim(), body: body.trim() };
+    if (next.title === "" || next.title.length > LIMITS.title) return setSaid({ text: OWN.needTitle, bad: "title" });
+    if (next.body === "" || next.body.length > LIMITS.article) return setSaid({ text: OWN.needBody, bad: "body" });
+    const over = others + size([next]) - LIMITS.characters;
+    if (over > 0) return setSaid({ text: OWN.noRoom(over), bad: "body" });
+    const set = articleStore.load();
+    articleStore.save({ ...set, articles: set.articles.map((a) => (a.id === article.id ? { ...a, ...next } : a)) });
+    setSaid({ text: OWN.saved, bad: null });
+  }
+
+  return (
+    <details id={`own-${article.id}`} className="group scroll-mt-4">
+      <summary className="cursor-pointer list-none px-4 py-3 hover:bg-bg focus-visible:outline-2 focus-visible:outline-accent">
+        <span aria-hidden className="mr-2 inline-block text-ink-2 transition-transform group-open:rotate-90">
+          ›
+        </span>
+        <span className="mr-2 font-mono text-xs text-ink-2">{article.id}</span>
+        <span className="font-medium wrap-anywhere">{article.title}</span>
+        <span className="ml-2 text-xs text-ink-2">{OWN.characters(article.body.length)}</span>
+      </summary>
+      <div className="flex flex-col gap-2 px-4 pb-4">
+        <label htmlFor={titleId} className="text-xs font-medium text-ink-2">
+          {OWN.titleLabel}
+        </label>
+        <input id={titleId} value={title} aria-invalid={said?.bad === "title"} aria-describedby={saidId} onChange={(e) => setTitle(e.target.value)} className={`max-lg:min-h-11 ${FIELD}`} />
+        <label htmlFor={bodyId} className="text-xs font-medium text-ink-2">
+          {OWN.bodyLabel}
+        </label>
+        <textarea id={bodyId} value={body} rows={6} aria-invalid={said?.bad === "body"} aria-describedby={saidId} onChange={(e) => setBody(e.target.value)} className={FIELD} />
+        <p id={saidId} role="status" className={`text-sm ${said?.bad ? "text-danger" : "text-accent"}`}>
+          {said?.text}
+        </p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <button type="button" className={SECONDARY} onClick={save}>
+            {OWN.save}
+          </button>
+          <button
+            type="button"
+            aria-label={OWN.removeNamed(article.title)}
+            className={QUIET}
+            onClick={() => {
+              const set = articleStore.load();
+              articleStore.save({ ...set, articles: set.articles.filter((a) => a.id !== article.id) });
+            }}
+          >
+            {OWN.remove}
+          </button>
+        </div>
+      </div>
+    </details>
+  );
+}
+
+function ArticleList({ articles }: { articles: OwnArticle[] }) {
+  const [asking, setAsking] = useState(false);
+  const total = size(articles);
+  return (
+    <section aria-labelledby="list-heading">
+      <h2 id="list-heading" className="text-lg font-semibold">
+        {OWN.listTitle}
+      </h2>
+      {articles.length === 0 ? (
+        <p className="mt-1 rounded-card border border-dashed border-line bg-surface p-4 text-sm text-ink-2">{OWN.listEmpty}</p>
+      ) : (
+        <>
+          <p className="mt-1 mb-2 text-sm text-ink-2">{OWN.listHint}</p>
+          <div className="divide-y divide-line rounded-card border border-line bg-surface shadow-sm dark:shadow-none">
+            {articles.map((article) => (
+              <ArticleItem key={article.id} article={article} others={total - size([article])} />
+            ))}
+          </div>
+          <div className="mt-2">
+            {asking ? (
+              <div role="group" aria-label={OWN.removeAll} className="flex flex-wrap items-center gap-3 text-sm">
+                <span>{OWN.removeAllAsk}</span>
+                <button
+                  type="button"
+                  className={QUIET}
+                  onClick={() => {
+                    articleStore.clearAll();
+                    events.clearAll();
+                    setAsking(false);
+                  }}
+                >
+                  {OWN.removeAllYes}
+                </button>
+                <button type="button" className={QUIET} onClick={() => setAsking(false)}>
+                  {OWN.cancel}
+                </button>
+              </div>
+            ) : (
+              <button type="button" className={QUIET} onClick={() => setAsking(true)}>
+                {OWN.removeAll}
+              </button>
+            )}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+export function OwnView() {
+  const set = useSyncExternalStore(articleStore.subscribe, articleStore.load, () => null);
+  const articles: Article[] = useMemo(() => (set?.articles ?? []).map((a) => ({ ...a, category: OWN_CATEGORY })), [set]);
+
+  if (set === null) return <p className="min-h-screen text-sm text-ink-2">Loading…</p>;
+
+  return (
+    <OwnContext value={articles}>
+      <StoreContext value={events}>
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
+          <div className="flex min-w-0 flex-col gap-6">
+            <AddPanel articles={set.articles} />
+            {!articleStore.kept() && (
+              <p role="status" className="text-sm text-ink-2">
+                {OWN.notKept}
+              </p>
+            )}
+            <ArticleList articles={set.articles} />
+          </div>
+          <section id="ask" aria-labelledby="ask-heading" className="min-w-0 scroll-mt-4 lg:sticky lg:top-6 lg:self-start">
+            <h2 id="ask-heading" className="mb-2 text-lg font-semibold">
+              {OWN.askTitle}
+            </h2>
+            <ChatWidget titles={titlesById(articles)} priceNotes={priceNotesById(articles)} />
+          </section>
+        </div>
+        <section id="team" aria-labelledby="team-heading" className="mt-10 max-w-3xl scroll-mt-4">
+          <h2 id="team-heading" className="mb-3 text-lg font-semibold">
+            {OWN.teamTitle}
+          </h2>
+          <TeamInbox />
+        </section>
+        <section aria-labelledby="own-bill-heading" className="mt-10 max-w-3xl">
+          <h2 id="own-bill-heading" className="mb-3 text-lg font-semibold">
+            {OWN.billTitle}
+          </h2>
+          <BillingView />
+        </section>
+      </StoreContext>
+    </OwnContext>
+  );
+}

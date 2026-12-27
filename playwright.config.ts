@@ -1,5 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
-import { BASE_URL, E2E_SERVER_ENV, INTERNAL_PORT, PORT } from "./e2e/env";
+import { BASE_URL, E2E_SERVER_ENV, INTERNAL_PORT, OWN_BASE_URL, OWN_INTERNAL_PORT, OWN_PORT, PORT } from "./e2e/env";
 
 // npm run e2e: the end-to-end suite (Step 41). Builds the site, starts it with
 // `next start` with invented values (e2e/env.ts) behind a test-only https front
@@ -42,16 +42,23 @@ export default defineConfig({
     },
     { name: "webkit", use: { ...devices["Desktop Safari"] } },
   ],
-  webServer: {
-    command: `npm run build && node e2e/https-server.mjs ${PORT} ${INTERNAL_PORT}`,
-    url: `${BASE_URL}/impressum`,
+  // Started one after the other: the first builds, the second serves the same build with
+  // OWN_ARTICLES_ENABLED on (Step 124).
+  webServer: [
+    { command: `npm run build && node e2e/https-server.mjs ${PORT} ${INTERNAL_PORT}`, url: `${BASE_URL}/impressum`, env: { ...E2E_SERVER_ENV } },
+    {
+      command: `node e2e/https-server.mjs ${OWN_PORT} ${OWN_INTERNAL_PORT}`,
+      url: `${OWN_BASE_URL}/impressum`,
+      env: { ...E2E_SERVER_ENV, OWN_ARTICLES_ENABLED: "true" },
+    },
+  ].map((server) => ({
+    ...server,
     ignoreHTTPSErrors: true,
     // Never reuse a server that is already running: it could have the real key.
     reuseExistingServer: false,
     timeout: 240_000,
     // Set in the server's own environment, so they win over .env.local. Never printed.
-    env: { ...E2E_SERVER_ENV },
-    stdout: "ignore",
-    stderr: "pipe",
-  },
+    stdout: "ignore" as const,
+    stderr: "pipe" as const,
+  })),
 });

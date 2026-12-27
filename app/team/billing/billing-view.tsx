@@ -18,9 +18,11 @@ import {
 import { quoteTexts, type ChatEvent, type Reason } from "@/lib/chat-store";
 import { BILL } from "@/lib/chat-states";
 import { reference } from "@/lib/handover-info";
+import { OWN } from "@/lib/own-copy";
 import Link from "next/link";
 import { teamReason } from "@/lib/team-inbox";
 import { Status } from "../../components/status";
+import { useOwnArticles } from "../../components/chat-source";
 import { formatTime, useEvents } from "../../components/use-events";
 
 // The numbers and wording live in lib/ (tested). This file only draws them.
@@ -66,6 +68,7 @@ export function UnverifiedNote({ children }: { children: React.ReactNode }) {
 
 export function BillingView() {
   const events = useEvents();
+  const own = useOwnArticles();
   const [priceText, setPriceText] = useState("0.50");
   const [priceCents, setPriceCents] = useState(DEFAULT_PRICE_CENTS);
   const [rule, setRule] = useState<Rule>("confirmed");
@@ -104,7 +107,8 @@ export function BillingView() {
       <div className="-mb-4 text-sm">
         <p className="text-ink-2">{`${BILL.month}: ${monthName(now)}`}</p>
         <p className="font-medium text-ink">{`${BILL.toPay}: ${formatEuro(s.firstLineBillCents)}`}</p>
-        {billed.length === 0 && (
+        {billed.length === 0 && own && <p className="mt-1 text-ink-2">{OWN.billEmpty}</p>}
+        {billed.length === 0 && !own && (
           <p className="mt-1 text-ink-2">
             Nothing is billed yet. Ask a question in the{" "}
             <Link href="/demo" className="inline-block py-1 text-accent underline underline-offset-2 hover:text-ink">

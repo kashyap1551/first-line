@@ -5,9 +5,12 @@ import { addReply, AGENTS, markDone, quoteTexts, REPLY_MAX, setTakenBy, untaken,
 import { INBOX_REPLY, INBOX_TAKEN } from "@/lib/chat-states";
 import { replyFor } from "@/lib/chat-messages";
 import { aboutLine, factsLine } from "@/lib/handover-info";
+import { OWN } from "@/lib/own-copy";
+import { ownFacts, ownReply } from "@/lib/own-voice";
 import { chatAround, followsUrgent, INBOX, inbox, teamReason, teamReasonHint, waitingText } from "@/lib/team-inbox";
 import { StatusDot } from "../components/status";
-import { formatTime, store, useEvents } from "../components/use-events";
+import { useOwnArticles } from "../components/chat-source";
+import { formatTime, useEvents, useStore } from "../components/use-events";
 
 // The decisions and wording live in lib/ (tested). This file only draws them.
 
@@ -23,6 +26,7 @@ function useNow() {
 
 /** Other messages of the same chat: what the customer wrote and, shortened to its first words, the reply. */
 function Turns({ label, turns }: { label: string; turns: ChatEvent[] }) {
+  const own = useOwnArticles();
   if (turns.length === 0) return null;
   return (
     <div className="mt-3 border-l-2 border-line pl-3 text-sm">
@@ -37,7 +41,7 @@ function Turns({ label, turns }: { label: string; turns: ChatEvent[] }) {
             </p>
             <p className="text-ink-2">
               <span>FirstLine: </span>
-              <span>{turn.answer ?? replyFor(turn, {}).text}</span>
+              <span>{turn.answer ?? (own ? ownReply(replyFor(turn, {})) : replyFor(turn, {})).text}</span>
             </p>
           </div>
         ))}
@@ -119,7 +123,7 @@ export function Card({
   event,
   events,
   now,
-  onDone = () => store.save(markDone(store.load(), event.id)),
+  onDone,
   onReply,
   onTake,
 }: {
@@ -133,6 +137,9 @@ export function Card({
   /** Gives the ticket to one of the team. Without it there is no choice (the guided try). */
   onTake?: (name: string | null) => void;
 }) {
+  const store = useStore();
+  const own = useOwnArticles();
+  const done = onDone ?? (() => store.save(markDone(store.load(), event.id)));
   const about = aboutLine(event);
   const followUp = followsUrgent(events, event.id);
   const around = chatAround(events, event.id);
@@ -165,7 +172,7 @@ export function Card({
       <p className="mt-1 text-xs text-ink-2">
         {about && <span className="font-semibold text-ink">{about}</span>}
         {about && " · "}
-        <span>{factsLine(event)}</span>
+        <span>{own ? ownFacts(event) : factsLine(event)}</span>
       </p>
       {followUp && <p className="mt-1 text-xs font-semibold text-danger">Follows an urgent message</p>}
       <Turns label="Earlier in this chat" turns={around.before} />
@@ -212,7 +219,7 @@ export function Card({
         ) : (
           <button
             type="button"
-            onClick={onDone}
+            onClick={done}
             className="rounded-lg bg-accent px-3 py-1.5 max-lg:min-h-11 text-sm font-semibold text-on-accent hover:bg-accent/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             Mark done
@@ -225,6 +232,8 @@ export function Card({
 
 export function TeamInbox() {
   const events = useEvents();
+  const store = useStore();
+  const own = useOwnArticles();
   const [show, setShow] = useState<"open" | "done">("open");
   const now = useNow();
 
@@ -232,7 +241,7 @@ export function TeamInbox() {
 
   const { open, done } = inbox(events);
   if (open.length + done.length === 0) {
-    return <p className="rounded-card border border-dashed border-line bg-surface p-6 text-ink-2">{INBOX.empty}</p>;
+    return <p className="rounded-card border border-dashed border-line bg-surface p-6 text-ink-2">{own ? OWN.teamEmpty : INBOX.empty}</p>;
   }
   const shown = show === "open" ? open : done;
 

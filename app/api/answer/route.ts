@@ -2,10 +2,14 @@ import { accessNeededResponse, hasAccess } from "@/lib/access";
 import { answerCall } from "@/lib/ai-provider";
 import { answerQuestion } from "@/lib/answer";
 import { articles } from "@/lib/help-centre";
+import { readOwn, type OwnSelection } from "@/lib/own-request";
+import { ownArticlesOn } from "@/lib/own-setting";
 import { requestLimit } from "@/lib/request-limit";
 
 /** The largest honest request (500 characters and two earlier turns) is well under this. */
 const MAX_BODY_BYTES = 20_000;
+/** With a visitor's own articles (Step 124): at most 40,000 characters of them, plus the rest. */
+const MAX_OWN_BODY_BYTES = 200_000;
 /** Far above what people send; it stops a script from asking without end. */
 const take = requestLimit(300, 60_000);
 
@@ -20,14 +24,20 @@ export async function POST(request: Request) {
 
   if (!take()) return Response.json({ error: "too_many_requests" }, { status: 429 });
   const tooLarge = () => Response.json({ error: "request_too_large" }, { status: 413 });
-  if (Number(request.headers.get("content-length")) > MAX_BODY_BYTES) return tooLarge();
+  // Own articles are off unless OWN_ARTICLES_ENABLED says exactly "true" (Step 124).
+  const ownOn = ownArticlesOn(process.env.OWN_ARTICLES_ENABLED);
+  const most = ownOn ? MAX_OWN_BODY_BYTES : MAX_BODY_BYTES;
+  if (Number(request.headers.get("content-length")) > most) return tooLarge();
 
   let question: unknown;
   let history: unknown;
   let fromTitle = false;
+  let ownSent: unknown;
+  let bytes = 0;
   try {
     const text = await request.text();
-    if (new TextEncoder().encode(text).length > MAX_BODY_BYTES) return tooLarge();
+    bytes = new TextEncoder().encode(text).length;
+    if (bytes > most) return tooLarge();
     const body: unknown = JSON.parse(text);
     if (typeof body === "object" && body !== null) {
       question = "question" in body ? body.question : undefined;
@@ -35,19 +45,35 @@ export async function POST(request: Request) {
       history = "history" in body ? body.history : undefined;
       // A title picked from "Did you mean" (Step 83).
       fromTitle = "from_title" in body && body.from_title === true;
+      // A visitor's own articles (Step 124): used for this one request, never kept or logged.
+      ownSent = "own" in body ? body.own : undefined;
     }
   } catch {
     question = undefined;
   }
 
+  // Only a request that carries articles may be larger than the demo's.
+  let own: OwnSelection | null = null;
+  if (ownSent === undefined) {
+    if (bytes > MAX_BODY_BYTES) return tooLarge();
+  } else {
+    // Never answered from the invented company's articles instead.
+    if (!ownOn) return Response.json({ error: "own_articles_off" }, { status: 403 });
+    own = readOwn(ownSent);
+    if (!own) return Response.json({ outcome: "rejected", message: "Invalid input." }, { status: 400 });
+  }
+
   const result = await answerQuestion(question, {
     // Groq unless AI_PROVIDER says anthropic (Step 93).
     callAi: answerCall(process.env.AI_PROVIDER),
-    articles,
+    articles: own?.articles ?? articles,
+    ...(own ? { chosen: own } : {}),
     aiEnabled: process.env.AI_ENABLED,
     fromTitle,
     history,
   });
+  // The security steps are the invented company's own: wrong for anyone else's product.
+  if (own && result.outcome === "handover") delete result.safety_steps;
   return Response.json(result, {
     status: result.outcome === "rejected" ? 400 : 200,
   });

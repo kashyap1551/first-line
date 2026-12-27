@@ -20,7 +20,8 @@ const MAX_LENGTH = 500;
 const TEAM =
   "I've passed your question to the Tallyfox team. They reply Monday to Friday, 9:00–17:00 CET, within 1 business day.";
 
-const WORDING = {
+/** Exported for the own-articles try-out, which says these without the invented company (lib/own-voice.ts). */
+export const WORDING = {
   fromHelpCentre: "From the help centre:",
   askFeedback: "Did this solve it?",
   afterYes: "Great, glad that helped.",
@@ -327,9 +328,14 @@ function replyText(reply: BotReply): string {
 }
 
 /** What goes with a new question (Step 84): the last 2 turns of this browser's chat. */
-export function historyToSend(events: ChatEvent[], titles: Record<string, string>): Turn[] {
+export function historyToSend(
+  events: ChatEvent[],
+  titles: Record<string, string>,
+  /** The words as the customer read them, where they differ (Step 124). */
+  voice: (reply: BotReply) => BotReply = (reply) => reply,
+): Turn[] {
   return events.slice(-HISTORY_TURNS).map((event) => {
-    const reply = replyFor(event, titles);
+    const reply = voice(replyFor(event, titles));
     return {
       question: forHistory(event.question),
       reply: forHistory(replyText(reply)),

@@ -186,3 +186,7 @@ export const needsAi = (question: string, history: readonly { answered: boolean 
   smallTalk(question) === null &&
   openerReply(question, { followsAnswer: history.some((turn) => turn.answered) }) === null &&
   (!isShort(question) || history.some((turn) => turn.answered));
+
+/** The chat's last question that isn't small talk: the search counts it as one more part (Step 84). */
+export const previousQuestion = (history: readonly { question: string }[]) =>
+  [...history].reverse().find((turn) => smallTalk(turn.question) === null)?.question;

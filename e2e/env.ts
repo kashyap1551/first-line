@@ -16,6 +16,14 @@ export const PORT = 3917;
 export const BASE_URL = `https://localhost:${PORT}`;
 export const INTERNAL_PORT = 3918;
 
+/**
+ * A second copy of the same build with OWN_ARTICLES_ENABLED on (Step 124), for e2e/own.e2e.ts. The
+ * first server keeps it off, so every other test sees the site as it is without the setting.
+ */
+export const OWN_PORT = 3919;
+export const OWN_INTERNAL_PORT = 3920;
+export const OWN_BASE_URL = `https://localhost:${OWN_PORT}`;
+
 /** An invented access code for the E2E server only (36 characters). */
 export const E2E_ACCESS_CODE = "e2e-invented-gate-code-not-real-7319";
 
@@ -25,4 +33,5 @@ export const E2E_SERVER_ENV = {
   AI_PROVIDER: "groq",
   ANTHROPIC_API_KEY: "fake-e2e-key-not-real",
   AI_ENABLED: "true",
+  OWN_ARTICLES_ENABLED: "false",
 } as const;

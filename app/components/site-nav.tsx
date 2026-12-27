@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { OWN } from "@/lib/own-copy";
+import { ownArticlesOn } from "@/lib/own-setting";
 import { TRY } from "@/lib/try-copy";
 
 const LINKS = [
@@ -10,7 +12,9 @@ const LINKS = [
 ] as const;
 
 /** current is left out on pages that aren't in the nav (/impressum, /privacy). */
-export function SiteNav({ current, tryLink }: { current?: (typeof LINKS)[number]["href"]; tryLink?: boolean }) {
+export function SiteNav({ current, tryLink }: { current?: (typeof LINKS)[number]["href"] | "/own"; tryLink?: boolean }) {
+  // Only while the setting is on (Step 124): otherwise no visitor sees a trace of the page.
+  const links = ownArticlesOn(process.env.OWN_ARTICLES_ENABLED) ? [LINKS[0], { href: "/own", label: OWN.nav }, ...LINKS.slice(1)] : LINKS;
   // The "·" between two links belongs to the link after it and hangs 12px to its left. The row is pulled
   // 12px to the left inside a box that cuts off what sticks out, so the "·" of the first link on any
   // line (the menu wraps on a phone) is cut off and a line never starts with one. The 4px of padding
@@ -20,7 +24,7 @@ export function SiteNav({ current, tryLink }: { current?: (typeof LINKS)[number]
       <div className="mx-auto max-w-6xl px-4 py-2">
         <div className="-m-1 overflow-hidden p-1">
           <div className="-ml-3 flex flex-wrap items-center gap-y-1">
-            {LINKS.map((link, i) => (
+            {links.map((link, i) => (
               <span key={link.href} className="relative pl-3">
                 {i > 0 && (
                   <span aria-hidden className="absolute inset-y-0 left-0 flex w-3 items-center justify-center">

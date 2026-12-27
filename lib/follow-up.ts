@@ -40,25 +40,32 @@ const list = (words: string[]) => (words.length < 2 ? words.join("") : `${words.
 export const isFromRecord = (reply: string) => /\(references? FL-/.test(reply);
 
 /** Where the open handovers stand, in words. Every reference is named, so none drops away. */
-function standing(tickets: ChatEvent[]): string {
+function standing(tickets: ChatEvent[], own: boolean): string {
   const waiting = tickets.filter((t) => !t.teamReply);
   if (waiting.length === 0) return `The team has replied above (reference ${list(tickets.map((t) => reference(t.id)))}).`;
   const one = waiting.length === 1;
   const urgent = waiting.some((t) => t.urgent);
-  const day = replyByDay(waiting.at(-1)!.at);
+  // A visitor's own company (Step 124): its team's name, hours and reply times are unknown.
+  const day = own ? null : replyByDay(waiting.at(-1)!.at);
   return [
-    `Your ${one ? "message is" : "messages are"} with the Tallyfox team (${one ? "reference" : "references"} ${list(waiting.map((t) => reference(t.id)))})`,
+    `Your ${one ? "message is" : "messages are"} with the ${own ? "team" : "Tallyfox team"} (${one ? "reference" : "references"} ${list(waiting.map((t) => reference(t.id)))})`,
     urgent ? ", marked urgent" : "",
     `. You don't need to send ${one ? "it" : "them"} again.`,
-    urgent ? " The team works Monday to Friday, 9:00 to 17:00 CET." : "",
+    urgent && !own ? " The team works Monday to Friday, 9:00 to 17:00 CET." : "",
     day ? ` Expect a reply by ${day}.` : "",
   ].join("");
 }
 
 /** The record with the status reply added, or null when the message is to be sent as usual. */
-export function followUpAfterHandover(events: ChatEvent[], message: string, now: Date, id: string): ChatEvent[] | null {
+export function followUpAfterHandover(
+  events: ChatEvent[],
+  message: string,
+  now: Date,
+  id: string,
+  { own = false } = {},
+): ChatEvent[] | null {
   const tickets = openHandovers(events, now);
   if (tickets.length === 0 || !asksAfter(message)) return null;
-  const status = standing(tickets);
+  const status = standing(tickets, own);
   return [...events, { id, at: now.toISOString(), question: message, outcome: "smalltalk", message: status, feedback: null }];
 }

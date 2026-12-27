@@ -26,9 +26,13 @@ import { CHAT, INBOX_TAKEN, URGENT, asksToDelete, DATA_NOTES } from "@/lib/chat-
 import { followUpAfterHandover, isFromRecord, openHandover, openHandovers } from "@/lib/follow-up";
 import { openerKind } from "@/lib/openers";
 import { factsLine, handoverLead, officeLine, reference } from "@/lib/handover-info";
+import { OWN } from "@/lib/own-copy";
+import { chooseArticles } from "@/lib/own-request";
+import { finishOwnEvent, ownFacts, ownReply } from "@/lib/own-voice";
 import { followsUrgent } from "@/lib/team-inbox";
 import { statusOf } from "@/lib/status-label";
-import { store, useEvents } from "../components/use-events";
+import { useOwnArticles } from "../components/chat-source";
+import { useEvents, useStore } from "../components/use-events";
 import { BotMessage, Bubble, HandledNote } from "./bot-message";
 
 // The decisions and wording live in lib/ (tested). This file only draws them.
@@ -51,6 +55,10 @@ export function ChatWidget({
   priceNotes: Record<string, string>;
 }) {
   const events = useEvents();
+  const store = useStore();
+  // On /own the same chat is about the visitor's articles (Step 124); null in the demo.
+  const own = useOwnArticles();
+  const blocked = own !== null && own.length === 0;
   const [text, setText] = useState("");
   const [pending, setPending] = useState<string | null>(null);
   const [confirmingClear, setConfirmingClear] = useState(false);
@@ -72,7 +80,7 @@ export function ChatWidget({
   const left = now ? questionsLeft(list, now) : null;
   const atCap = now ? capReached(list, now) : false;
   const waiting = pending !== null;
-  const sendable = loaded && canSend(text, { capReached: atCap, waiting });
+  const sendable = loaded && !blocked && canSend(text, { capReached: atCap, waiting });
 
   // A typed yes adds messages to the last question, not a new one.
   const typedYes = list.at(-1)?.typedYes;
@@ -114,7 +122,7 @@ export function ChatWidget({
     const check = () => setSaving(store.canSave());
     check();
     return store.subscribe(check);
-  }, []);
+  }, [store]);
 
   // Still waiting after 8 seconds: say so.
   useEffect(() => {
@@ -135,7 +143,7 @@ export function ChatWidget({
     return () => window.removeEventListener("beforeunload", ask);
   }, [unsaved]);
 
-  const canPick = loaded && !atCap && !waiting;
+  const canPick = loaded && !blocked && !atCap && !waiting;
 
   /** Sends one question, with the last turns of the chat, and keeps what comes back. */
   /** A question that was not sent goes back into the box, with the reason. */
@@ -150,7 +158,7 @@ export function ChatWidget({
     setNotice(null);
     setText("");
     setPending(question);
-    const history = historyToSend(store.load(), titles);
+    const history = historyToSend(store.load(), titles, own ? ownReply : undefined);
     let body: unknown = null;
     const stop = new AbortController();
     // The server itself gives up after at most 30 s, so this long without a word means none is coming.
@@ -163,11 +171,14 @@ export function ChatWidget({
           question,
           ...(fromTitle ? { from_title: true } : {}),
           ...(history.length > 0 ? { history } : {}),
+          // Only the articles this question needs; none when code answers it.
+          ...(own ? { own: chooseArticles(question, own, history, fromTitle) } : {}),
         }),
         signal: stop.signal,
       });
       if (response.status === 401) return keep(question, CHAT.accessEnded);
       if (response.status === 429) return keep(question, CHAT.tooMany);
+      if (response.status === 403 && own) return keep(question, OWN.switchedOff);
       body = await response.json().catch(() => null);
     } catch {
       if (!navigator.onLine) return keep(question, CHAT.offline);
@@ -175,7 +186,8 @@ export function ChatWidget({
     } finally {
       clearTimeout(giveUp);
     }
-    const event = eventFromResponse(newId(), new Date().toISOString(), question, body);
+    const received = eventFromResponse(newId(), new Date().toISOString(), question, body);
+    const event = own ? finishOwnEvent(received, own) : received;
     store.save(addEvent(store.load(), event));
     if (event.urgent && event.safety_steps) setJustUrgent(event.id);
     setPending(null);
@@ -185,7 +197,7 @@ export function ChatWidget({
     if (!sendable) return;
     const question = text.trim();
     // A message that only asks after an open handover is answered from the record (Step 120).
-    const followed = followUpAfterHandover(store.load(), question, new Date(), newId());
+    const followed = followUpAfterHandover(store.load(), question, new Date(), newId(), { own: own !== null });
     if (followed) {
       setText("");
       setNotice(null);
@@ -204,13 +216,13 @@ export function ChatWidget({
 
   return (
     <section
-      aria-label={UI.header}
+      aria-label={own ? OWN.chatHeader : UI.header}
       className="flex flex-col overflow-hidden rounded-card border border-line bg-bg shadow-sm lg:max-h-[calc(100vh-3rem)] dark:shadow-none"
     >
       <header className="flex items-start justify-between gap-3 border-b border-line bg-surface px-4 py-3">
         <div className="min-w-0 wrap-anywhere">
-          <h2 className="font-semibold text-ink">{UI.header}</h2>
-          <p className="text-xs text-ink-2">{UI.notice}</p>
+          <h2 className="font-semibold text-ink">{own ? OWN.chatHeader : UI.header}</h2>
+          <p className="text-xs text-ink-2">{own ? OWN.chatNotice : UI.notice}</p>
         </div>
         <button
           type="button"
@@ -239,7 +251,9 @@ export function ChatWidget({
           {list.length === 0 && !waiting && (
             <div className="text-sm text-ink-2">
               {cleared && <p className="mb-2 font-medium">{DATA_NOTES.cleared}</p>}
-              <p>Ask anything about Tallyfox, for example &quot;Can I pay with PayPal?&quot;</p>
+              <p>
+                {own === null ? <>Ask anything about Tallyfox, for example &quot;Can I pay with PayPal?&quot;</> : blocked ? OWN.chatBlocked : OWN.chatHint}
+              </p>
               <p className="mt-1">{CHAT.humanHint}</p>
             </div>
           )}
@@ -262,7 +276,7 @@ export function ChatWidget({
               <div data-turn={event.id} className="flex flex-col gap-3 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent">
                 <Bubble from="customer">{event.question}</Bubble>
                 <BotMessage
-                  reply={replyFor(event, titles, priceNotes)}
+                  reply={own ? ownReply(replyFor(event, titles, priceNotes)) : replyFor(event, titles, priceNotes)}
                   status={statusOf(event)}
                   lead={
                     handedOver
@@ -270,7 +284,7 @@ export function ChatWidget({
                       : waitsOnTeam
                         ? CHAT.teamHasEarlier
                         : aboutUrgent
-                          ? `${URGENT.nothingMore} ${officeLine(event.at) ?? ""}`.trim()
+                          ? `${URGENT.nothingMore} ${(own ? null : officeLine(event.at)) ?? ""}`.trim()
                           : isFromRecord(event.message ?? "") && openerKind(event.question) === "frustration"
                             ? CHAT.sorry
                             : null
@@ -278,7 +292,7 @@ export function ChatWidget({
                   urgentNow={(handedOver && !event.teamReply
                     ? [
                         moreOfUrgent ? URGENT.nothingMore : null,
-                        event.urgent || moreOfUrgent ? officeLine(event.at) : null,
+                        !own && (event.urgent || moreOfUrgent) ? officeLine(event.at) : null,
                         event.safety_steps ? URGENT.resetWarning : null,
                         stepsStand ? URGENT.stepsStand : null,
                       ]
@@ -289,17 +303,20 @@ export function ChatWidget({
                       ? null
                       : event.teamReply
                         ? `Reference ${reference(event.id)}.`
-                        : factsLine(event)
+                        : own
+                          ? ownFacts(event)
+                          : factsLine(event)
                   }
                   promises={
                     handedOver && !event.teamReply
                       ? [
-                          asksToDelete(event.question) ? DATA_NOTES.removeYourself : null,
+                          asksToDelete(event.question) ? (own ? OWN.removeYourself : DATA_NOTES.removeYourself) : null,
                           CHAT.replyComesHere,
-                          URGENT.stays,
+                          own ? OWN.stays : URGENT.stays,
                         ].filter((line) => line !== null)
                       : []
                   }
+                  anchor={own ? "own-" : undefined}
                   canPick={canPick}
                   onPick={(title) => void submit(title, true)}
                   onFeedback={(fb) => {
@@ -320,7 +337,7 @@ export function ChatWidget({
                   className="max-w-[92%] self-start rounded-card border border-accent bg-surface px-4 py-3"
                 >
                   <p className="text-xs font-semibold text-accent">
-                    {CHAT.teamName} · {reference(ticket.id)}
+                    {own ? OWN.teamName : CHAT.teamName} · {reference(ticket.id)}
                   </p>
                   <p className="whitespace-pre-wrap text-sm text-ink wrap-anywhere">{ticket.teamReply!.text}</p>
                 </div>
@@ -382,8 +399,8 @@ export function ChatWidget({
             id={inputId}
             value={text}
             rows={3}
-            disabled={!loaded || atCap}
-            placeholder={UI.placeholder}
+            disabled={!loaded || atCap || blocked}
+            placeholder={own ? (blocked ? OWN.chatBlocked : OWN.chatPlaceholder) : UI.placeholder}
             aria-describedby={counterId}
             onChange={(e) => {
               setText(e.target.value);
@@ -416,7 +433,7 @@ export function ChatWidget({
             {confirmingClear ? (
               <span ref={intoView} role="group" aria-label={UI.clear} className="flex scroll-mb-4 items-center gap-2">
                 <span>
-                  {DATA_NOTES.clearTakes} {UI.confirmClear}
+                  {own ? OWN.clearTakes : DATA_NOTES.clearTakes} {UI.confirmClear}
                 </span>
                 <button
                   type="button"
@@ -449,7 +466,7 @@ export function ChatWidget({
             )}
             {/* Below the box, not inside the conversation, so Shift+Tab from the box still reaches the conversation. */}
             {list.some((e) => e.outcome === "handover") && (
-              <Link href="/team" className="inline-block py-1 text-accent underline underline-offset-2 hover:text-ink">
+              <Link href={own ? "#team" : "/team"} className="inline-block py-1 text-accent underline underline-offset-2 hover:text-ink">
                 {CHAT.teamLink}
               </Link>
             )}

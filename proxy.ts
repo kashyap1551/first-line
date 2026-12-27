@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { accessNeededResponse, hasAccess, OPEN_PATHS } from "@/lib/access";
+import { ownArticlesOn } from "@/lib/own-setting";
 import { contentSecurityPolicy, newNonce } from "@/lib/security-headers";
 
 // The access gate in front of every page and /api/answer (owner decision 30 Nov,
@@ -26,6 +27,11 @@ export function proxy(request: NextRequest) {
   };
 
   if (OPEN_PATHS.includes(pathname) || hasAccess(request.headers.get("cookie"), process.env.DEMO_ACCESS_CODE)) {
+    // Switched off, /own (Step 124) is an address that doesn't exist. Decided here, before the page
+    // starts to be sent, so that the answer is a real 404.
+    if (pathname === "/own" && !ownArticlesOn(process.env.OWN_ARTICLES_ENABLED)) {
+      return withPolicy(NextResponse.rewrite(new URL("/no-such-page", request.url), { request: { headers: requestHeaders } }));
+    }
     return withPolicy(NextResponse.next({ request: { headers: requestHeaders } }));
   }
   if (pathname === "/api" || pathname.startsWith("/api/")) return accessNeededResponse();

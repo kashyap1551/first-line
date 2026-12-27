@@ -1,5 +1,5 @@
 import { test as base, expect, type BrowserContext, type Page } from "@playwright/test";
-import { BASE_URL } from "./env";
+import { BASE_URL, OWN_BASE_URL } from "./env";
 import { isWebKitPreloadCancel, uncaughtErrorText } from "./page-errors";
 
 // The shared `test` for every E2E file (Step 42): a test fails when any page in its
@@ -17,10 +17,12 @@ import { isWebKitPreloadCancel, uncaughtErrorText } from "./page-errors";
 export async function watchErrors(context: BrowserContext): Promise<{ take: () => string[] }> {
   let errors: string[] = [];
   const browser = context.browser()?.browserType().name() ?? "unknown";
-  const siteOrigin = new URL(BASE_URL).origin;
+  // Both test servers are this site (Step 124 added the second).
+  const siteOrigins = [BASE_URL, OWN_BASE_URL].map((url) => new URL(url).origin);
   const watch = (page: Page) => {
     page.on("pageerror", (error) => {
-      if (isWebKitPreloadCancel({ browser, kind: "uncaught", text: uncaughtErrorText(error) }, siteOrigin)) return;
+      const problem = { browser, kind: "uncaught" as const, text: uncaughtErrorText(error) };
+      if (siteOrigins.some((origin) => isWebKitPreloadCancel(problem, origin))) return;
       errors.push(`${page.url()} · uncaught error: ${error.message}`);
     });
     page.on("console", (message) => {
