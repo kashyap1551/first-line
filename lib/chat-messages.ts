@@ -1,3 +1,5 @@
+import { CHAT } from "./chat-states";
+import { isFromRecord } from "./follow-up";
 import {
   DAILY_CAP,
   type ChatEvent,
@@ -293,7 +295,8 @@ export function replyFor(
     case "clarify":
       return { ...asked, passButton: options.length > 0 ? UI.noneOfThese : UI.passToTeam, note };
     case "smalltalk":
-      return { text: event.message ?? "", note };
+      // A status read from the chat's own record is not small talk (Step 122).
+      return { text: event.message ?? "", note: isFromRecord(event.message ?? "") ? CHAT.fromRecordNote : note };
     case "paused":
       return { text: WORDING.paused, note };
     case "rejected":

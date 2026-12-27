@@ -52,7 +52,7 @@ describe("reference and reply-by day", () => {
 
 describe("a first sentence that fits what was passed on", () => {
   it.each([
-    [{ reason: "billing_dispute" }, "This is about money, so a person checks it. I can't see your account or change a charge."],
+    [{ reason: "billing_dispute" }, "I'm sorry about that. This is about money, so a person checks it. I can't see your account or change a charge."],
     [{ reason: "privacy_request" }, "This is a privacy request, so a person handles it."],
     [{ reason: "legal_complaint" }, "A complaint like this goes to a person."],
     [{ reason: "asked_for_human", question: "are you a real person?" }, "No, I'm an AI assistant, not a person."],
@@ -71,7 +71,7 @@ describe("a first sentence that fits what was passed on", () => {
 
   it("an urgent security handover also says what to do if the steps can't work", () => {
     expect(handoverLead(ticket({ reason: "security", urgent: true, safety_steps: ["x"] }))).toBe(
-      "If you can't sign in or your email address was changed, these steps may not help. The team has your message marked urgent.",
+      "I can't lock the account from here. If you can't sign in or your email address was changed, the steps below may not help. The team has your message marked urgent.",
     );
   });
 

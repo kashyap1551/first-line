@@ -129,7 +129,7 @@ test.describe("after a handover", () => {
   test("4, 5, 10: a fitting first sentence, a reference, a day, and the note marked as for the demo only", async ({ page }) => {
     await askAndWait(page, "I was charged twice", 19);
     const log = chatLog(page);
-    await expect(log.getByText("This is about money, so a person checks it. I can't see your account or change a charge.")).toBeVisible();
+    await expect(log.getByText("I'm sorry about that. This is about money, so a person checks it. I can't see your account or change a charge.")).toBeVisible();
     await expect(log.getByText(/^Reference FL-[0-9A-Z]{6} · expect a reply by \w+ \d{1,2} \w+\.$/)).toBeVisible();
     await expect(log.getByText("Demo only", { exact: true })).toBeVisible();
     await page.getByRole("link", { name: "See what the team sees" }).click();
@@ -210,6 +210,9 @@ test.describe("layout and reach", () => {
   test("25: the chat comes before the articles for the keyboard and a screen reader, and stays on the right on a computer", async ({ page }) => {
     await enterCode(page, "/demo");
     await settled(page);
+    // Both have to be on the page before their order can be read.
+    await expect(page.locator('section[aria-label^="Tallyfox support"]')).toBeVisible();
+    await expect(page.locator("main details").first()).toBeVisible();
     const chatFirst = await page.evaluate(() => {
       const chat = document.querySelector('section[aria-label^="Tallyfox support"]')!;
       const article = document.querySelector("main details")!;
@@ -268,6 +271,16 @@ test.describe("layout and reach", () => {
           if (!entry.hadRecentInput) w.shift += entry.value;
         }
       }).observe({ type: "layout-shift", buffered: true });
+    });
+    // With a history to load: an empty record moves nothing and would hide a jump (Step 122).
+    await page.addInitScript(() => {
+      const at = new Date().toISOString();
+      const long = "You can change the number of your next invoice in the settings, and add a logo to every invoice you send. ".repeat(2);
+      const record = ["a", "b", "c", "d"].flatMap((id) => [
+        { id: `${id}1`, at, question: `How do I send invoice ${id}?`, outcome: "answered", answer: long, cited_ids: [], quotes: [], feedback: null },
+        { id: `${id}2`, at, question: `I was charged twice for ${id}`, outcome: "handover", reason: "billing_dispute", summary: long, feedback: null },
+      ]);
+      window.localStorage.setItem("firstline:v1:events", JSON.stringify(record));
     });
     await enterCode(page, "/team/billing");
     for (const width of [390, 1280]) {

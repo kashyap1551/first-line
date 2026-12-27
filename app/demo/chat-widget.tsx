@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useRef, useState } from "react";
 import {
   CAP_REACHED,
   UI,
@@ -17,13 +17,16 @@ import {
   eventFromResponse,
   passToTeam,
   questionsLeft,
+  repliesAfter,
   setFeedback,
   yesToOffer,
   type ChatEvent,
 } from "@/lib/chat-store";
 import { CHAT } from "@/lib/chat-states";
-import { followUpAfterHandover, openHandover } from "@/lib/follow-up";
-import { factsLine, handoverLead } from "@/lib/handover-info";
+import { followUpAfterHandover, isFromRecord, openHandover } from "@/lib/follow-up";
+import { openerKind } from "@/lib/openers";
+import { factsLine, handoverLead, reference } from "@/lib/handover-info";
+import { followsUrgent } from "@/lib/team-inbox";
 import { statusOf } from "@/lib/status-label";
 import { store, useEvents } from "../components/use-events";
 import { BotMessage, Bubble, HandledNote } from "./bot-message";
@@ -75,6 +78,9 @@ export function ChatWidget({
     const newest = [...log.querySelectorAll<HTMLElement>("[data-turn]")].at(-1);
     const start = newest ? newest.getBoundingClientRect().top - log.getBoundingClientRect().top + log.scrollTop - 8 : end;
     log.scrollTop = typedYes ? end : Math.min(end, start);
+    // The chat itself may be partly above the screen: bring the new question down to it.
+    const above = typedYes || !newest ? 0 : newest.getBoundingClientRect().top;
+    if (above < 0) window.scrollBy(0, above - 8);
   }, [list.length, pending, typedYes]);
 
   /** After a click that adds a message, brings its end into view. */
@@ -208,7 +214,7 @@ export function ChatWidget({
           aria-live="polite"
           // Reachable with Tab, so a keyboard user can scroll a long conversation (Step 42b).
           tabIndex={0}
-          className="flex min-h-48 flex-1 flex-col gap-3 overflow-y-auto p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent max-lg:max-h-[60vh]"
+          className="flex min-h-48 flex-1 flex-col gap-3 overflow-y-auto p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent max-lg:h-[45vh] max-lg:flex-none"
         >
           {!loaded && <p className="sr-only">{UI.loading}</p>}
           {/* Drawn by the server too, so a first visit has its words at once and nothing moves (Step 120). */}
@@ -224,13 +230,29 @@ export function ChatWidget({
               openHandover(list.slice(0, index), new Date(event.at)) !== null;
             const handedOver = event.outcome === "handover";
             return (
-              <div key={event.id} data-turn={event.id} className="flex flex-col gap-3">
+              <Fragment key={event.id}>
+              <div data-turn={event.id} className="flex flex-col gap-3">
                 <Bubble from="customer">{event.question}</Bubble>
                 <BotMessage
                   reply={replyFor(event, titles, priceNotes)}
                   status={statusOf(event)}
-                  lead={handedOver ? handoverLead(event) : waitsOnTeam ? CHAT.teamHasEarlier : null}
-                  facts={handedOver ? factsLine(event) : null}
+                  lead={
+                    handedOver
+                      ? (handoverLead(event) ?? (followsUrgent(list.slice(0, index + 1), event.id) ? CHAT.withUrgent : null))
+                      : waitsOnTeam
+                        ? CHAT.teamHasEarlier
+                        : isFromRecord(event.message ?? "") && openerKind(event.question) === "frustration"
+                          ? CHAT.sorry
+                          : null
+                  }
+                  facts={
+                    !handedOver
+                      ? null
+                      : event.teamReply
+                        ? `Reference ${reference(event.id)}.`
+                        : factsLine(event)
+                  }
+                  promise={handedOver && !event.teamReply ? CHAT.replyComesHere : undefined}
                   canPick={canPick}
                   onPick={(title) => void submit(title, true)}
                   onFeedback={(fb) => {
@@ -243,6 +265,20 @@ export function ChatWidget({
                   }}
                 />
               </div>
+              {/* What the team wrote back, at the time it was written (Step 122). */}
+              {repliesAfter(list, index).map((ticket) => (
+                <div
+                  key={`reply-${ticket.id}`}
+                  data-turn={`reply-${ticket.id}`}
+                  className="max-w-[92%] self-start rounded-card border border-accent bg-surface px-4 py-3"
+                >
+                  <p className="text-xs font-semibold text-accent">
+                    {CHAT.teamName} · {reference(ticket.id)}
+                  </p>
+                  <p className="whitespace-pre-wrap text-sm text-ink wrap-anywhere">{ticket.teamReply!.text}</p>
+                </div>
+              ))}
+              </Fragment>
             );
           })}
           {pending !== null && (

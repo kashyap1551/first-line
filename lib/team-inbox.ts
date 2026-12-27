@@ -64,11 +64,14 @@ export function followsUrgent(events: ChatEvent[], id: string): boolean {
   });
 }
 
-/** The chat around one message: the three before it and everything after, so the team needn't ask again. */
+/**
+ * The chat around one message, so the team needn't ask again: the three before it and the five
+ * after. A fixed number, or a long history would make the inbox too heavy to open.
+ */
 export function chatAround(events: ChatEvent[], id: string): { before: ChatEvent[]; after: ChatEvent[] } {
   const index = events.findIndex((e) => e.id === id);
   if (index < 0) return { before: [], after: [] };
-  return { before: events.slice(Math.max(0, index - 3), index), after: events.slice(index + 1) };
+  return { before: events.slice(Math.max(0, index - 3), index), after: events.slice(index + 1, index + 6) };
 }
 
 /** Handovers only: urgent first, then the rest, each newest first; split into open and done. */

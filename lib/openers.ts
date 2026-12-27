@@ -9,6 +9,8 @@ const REPLIES = {
     "I'm an AI assistant for Tallyfox support, not a person. I answer from the Tallyfox help centre and pass the rest to the team. Type \"human\" at any time to reach them.",
   opener: "Of course. Tell me in a sentence what you were trying to do and what happened, for example \"My invoice won't send.\"",
   frustration: "I'm sorry, that's frustrating. Tell me what went wrong, or type \"human\" and a person will take it.",
+  data:
+    "This chat is kept in your browser, not on our server, until you click \"Clear this chat\". Questions the AI answers are sent to an AI service, which may keep them for a while. The Privacy page has the details.",
   followUp: "Which part do you mean? Say it in a few words, for example \"the logo\" or \"the price\".",
 } as const;
 export type OpenerKind = keyof typeof REPLIES;
@@ -25,6 +27,11 @@ const PHRASES: Record<OpenerKind, readonly string[]> = {
     "it doesn t work", "it doesnt work", "it s not working", "its not working", "it is not working",
   ],
   frustration: ["this is useless", "useless", "you re stupid", "youre stupid", "you re useless", "youre useless", "wtf", "this is ridiculous"],
+  data: [
+    "where do you keep what i write here", "where do you keep what i write", "what do you keep", "what do you save",
+    "do you store this", "do you store what i write", "do you save my messages", "is this saved", "is this stored",
+    "where is my data stored", "what happens to what i type", "who can see this", "who reads this",
+  ],
   followUp: ["and that", "and this", "what about that", "and that one", "what about it"],
 };
 

@@ -17,6 +17,7 @@ import {
 } from "@/lib/billing";
 import { quoteTexts, type ChatEvent, type Reason } from "@/lib/chat-store";
 import { BILL } from "@/lib/chat-states";
+import { reference } from "@/lib/handover-info";
 import Link from "next/link";
 import { teamReason } from "@/lib/team-inbox";
 import { Status } from "../../components/status";
@@ -42,9 +43,10 @@ function Chat({ chat, children }: { chat: ChatEvent; children: React.ReactNode }
     <li className="rounded-card border border-line bg-surface p-4 text-sm shadow-sm wrap-anywhere dark:shadow-none">
       <div className="flex flex-wrap items-center justify-between gap-2">
         {children}
-        <time dateTime={chat.at} className="text-xs text-ink-2">
-          {formatTime(chat.at)}
-        </time>
+        {/* The customer's own reference, so a complaint can be matched to its line (Step 122). */}
+        <p className="text-xs text-ink-2">
+          {reference(chat.id)} · <time dateTime={chat.at}>{formatTime(chat.at)}</time>
+        </p>
       </div>
       <p className="mt-1 font-medium text-ink">{chat.question}</p>
       {chat.answer !== undefined && <p className="mt-1 text-ink-2">{chat.answer}</p>}

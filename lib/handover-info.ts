@@ -58,11 +58,11 @@ const ASKS_WHAT_WE_ARE = /\b(are you|am i (talking|speaking|chatting) (to|with))
 /** A first sentence that fits what was passed on, before the approved words; null if there is none. */
 export function handoverLead(event: ChatEvent): string | null {
   if (event.urgent && event.safety_steps) {
-    return "If you can't sign in or your email address was changed, these steps may not help. The team has your message marked urgent.";
+    return "I can't lock the account from here. If you can't sign in or your email address was changed, the steps below may not help. The team has your message marked urgent.";
   }
   switch (event.reason) {
     case "billing_dispute":
-      return "This is about money, so a person checks it. I can't see your account or change a charge.";
+      return "I'm sorry about that. This is about money, so a person checks it. I can't see your account or change a charge.";
     case "privacy_request":
       return "This is a privacy request, so a person handles it.";
     case "legal_complaint":

@@ -27,6 +27,10 @@ import { Card } from "../team/team-inbox";
 const newId = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
 const PANEL = "rounded-card border border-line bg-surface p-4 shadow-sm dark:shadow-none";
+const JUMP =
+  "inline-flex min-h-11 items-center rounded-full border border-accent px-3 text-sm font-medium text-accent hover:bg-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+const TARGET = "scroll-mt-4 rounded-card focus:outline-2 focus:outline-offset-4 focus:outline-accent";
+const BACK = "mt-2 inline-block py-2 text-sm text-accent underline underline-offset-2 hover:text-ink";
 const QUESTION =
   "min-h-11 rounded-full border border-line bg-surface px-4 py-2 text-left text-sm hover:border-accent focus-visible:outline-2 focus-visible:outline-accent";
 
@@ -126,12 +130,11 @@ export function GuidedTry({
 
         <div className="rounded-b-card border-t border-line bg-surface p-3">
           <div className="mb-2 flex min-h-11 flex-wrap items-center justify-between gap-x-4 text-xs text-ink-2">
-          <p>
-            <a href="#try-inbox" className="inline-block py-1 underline underline-offset-2 hover:text-ink">
+          <p className="flex flex-wrap gap-2">
+            <a href="#try-inbox" className={JUMP}>
               {`${TRY.inbox}: ${tickets.open.length} open`}
             </a>
-            {" · "}
-            <a href="#try-bill" className="inline-block py-1 underline underline-offset-2 hover:text-ink">
+            <a href="#try-bill" className={JUMP}>
               {`${TRY.bill}: ${formatEuro(bill.firstLineBillCents)}`}
             </a>
           </p>
@@ -141,7 +144,8 @@ export function GuidedTry({
               </button>
             )}
           </div>
-          <div ref={choicesRef} role="group" aria-label={TRY.choose} className="flex flex-wrap gap-2 p-1 lg:max-h-36 lg:overflow-y-auto">
+          {left.length > 0 && <p className="px-1 text-xs font-medium text-ink-2">{TRY.left(left.length)}</p>}
+          <div ref={choicesRef} id="try-choices" tabIndex={-1} role="group" aria-label={TRY.choose} className="flex flex-wrap gap-2 p-1 lg:max-h-36 lg:overflow-y-auto">
             {left.map((step, i) => (
               <button key={step.id} type="button" onClick={() => choose(step, i)} className={QUESTION}>
                 {step.question}
@@ -153,7 +157,7 @@ export function GuidedTry({
       </section>
 
       <div className="flex min-w-0 flex-col gap-6">
-        <section id="try-inbox" aria-labelledby="try-inbox-heading" className="scroll-mt-4">
+        <section id="try-inbox" tabIndex={-1} aria-labelledby="try-inbox-heading" className={TARGET}>
           <h2 id="try-inbox-heading" className="mb-2 text-lg font-semibold">
             {TRY.inbox}
           </h2>
@@ -188,9 +192,12 @@ export function GuidedTry({
               </ul>
             </>
           )}
+          <a href="#try-choices" className={BACK}>
+            {TRY.toChoices}
+          </a>
         </section>
 
-        <section id="try-bill" aria-labelledby="try-bill-heading" className="scroll-mt-4">
+        <section id="try-bill" tabIndex={-1} aria-labelledby="try-bill-heading" className={TARGET}>
           <h2 id="try-bill-heading" className="mb-2 text-lg font-semibold">
             {TRY.bill}
           </h2>
@@ -207,8 +214,15 @@ export function GuidedTry({
             </p>
             <p className="mt-1 font-mono text-3xl font-semibold">{formatEuro(bill.marketBillCents)}</p>
             <p className="mt-1 font-mono text-xs text-ink-2">{marketFormula(bill, DEFAULT_PRICE_CENTS)}</p>
-            {bill.unconfirmed > 0 && <UnverifiedNote>{unverifiedLine(bill)}</UnverifiedNote>}
+            {bill.unconfirmed > 0 ? (
+              <UnverifiedNote>{unverifiedLine(bill)}</UnverifiedNote>
+            ) : (
+              <p className="mt-2 text-sm text-ink-2">{TRY.difference}</p>
+            )}
           </div>
+          <a href="#try-choices" className={BACK}>
+            {TRY.toChoices}
+          </a>
         </section>
       </div>
     </div>

@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { markDone, quoteTexts, type ChatEvent } from "@/lib/chat-store";
+import { useEffect, useId, useState } from "react";
+import { addReply, REPLY_MAX, markDone, quoteTexts, type ChatEvent } from "@/lib/chat-store";
+import { INBOX_REPLY } from "@/lib/chat-states";
 import { replyFor } from "@/lib/chat-messages";
 import { aboutLine, factsLine } from "@/lib/handover-info";
 import { chatAround, followsUrgent, INBOX, inbox, teamReason, waitingText } from "@/lib/team-inbox";
@@ -45,17 +46,60 @@ function Turns({ label, turns }: { label: string; turns: ChatEvent[] }) {
   );
 }
 
+/** Writes one reply to the customer. It stays in this browser. */
+function ReplyForm({ onReply }: { onReply: (text: string) => void }) {
+  const [text, setText] = useState("");
+  const id = useId();
+  return (
+    <form
+      className="mt-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        onReply(text);
+      }}
+    >
+      <label htmlFor={id} className="text-xs font-medium text-ink-2">
+        {INBOX_REPLY.label}
+      </label>
+      <textarea
+        id={id}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        maxLength={REPLY_MAX}
+        rows={2}
+        aria-describedby={`${id}-hint`}
+        className="mt-1 w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-accent"
+      />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p id={`${id}-hint`} className="text-xs text-ink-2">
+          {INBOX_REPLY.hint}
+        </p>
+        <button
+          type="submit"
+          disabled={!text.trim()}
+          className="rounded-lg border border-accent px-3 py-1.5 max-lg:min-h-11 text-sm font-semibold text-accent hover:bg-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:border-line disabled:text-ink-2"
+        >
+          {INBOX_REPLY.send}
+        </button>
+      </div>
+    </form>
+  );
+}
+
 export function Card({
   event,
   events,
   now,
   onDone = () => store.save(markDone(store.load(), event.id)),
+  onReply,
 }: {
   event: ChatEvent;
   events: ChatEvent[];
   now: Date;
   /** What "Mark done" does: by default it changes the stored record. */
   onDone?: () => void;
+  /** Keeps a reply to the customer. Without it there is no reply box (the guided try). */
+  onReply?: (text: string) => void;
 }) {
   const about = aboutLine(event);
   const followUp = followsUrgent(events, event.id);
@@ -116,6 +160,16 @@ export function Card({
         </div>
       )}
       <Turns label="Written after this" turns={after} />
+      {event.teamReply ? (
+        <div className="mt-3 rounded-lg border border-accent p-3 text-sm">
+          <p className="text-xs font-medium text-ink-2">
+            Your reply · <time dateTime={event.teamReply.at}>{formatTime(event.teamReply.at)}</time>
+          </p>
+          <p className="whitespace-pre-wrap text-ink wrap-anywhere">{event.teamReply.text}</p>
+        </div>
+      ) : (
+        onReply && !event.done && <ReplyForm onReply={onReply} />
+      )}
       <div className="mt-3">
         {event.done ? (
           <p className="text-sm text-accent">Done</p>
@@ -177,7 +231,13 @@ export function TeamInbox() {
       ) : (
         <ul className="flex flex-col gap-3">
           {shown.map((event) => (
-            <Card key={event.id} event={event} events={events} now={now} />
+            <Card
+              key={event.id}
+              event={event}
+              events={events}
+              now={now}
+              onReply={(text) => store.save(addReply(store.load(), event.id, text, new Date().toISOString()))}
+            />
           ))}
         </ul>
       )}

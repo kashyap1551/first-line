@@ -56,6 +56,7 @@ export function BotMessage({
   status,
   lead,
   facts,
+  promise,
   source,
   articleLinks = true,
   canPick,
@@ -70,6 +71,8 @@ export function BotMessage({
   lead: string | null;
   /** Reference and reply-by day, under the team line of a handover (Step 120). */
   facts: string | null;
+  /** Said under the reference: where the team's reply will appear (Step 122). */
+  promise?: string;
   /** Who wrote a saved reply, in the guided try (Step 121). */
   source?: string;
   /** False where the page has no help articles to jump to: the titles are then plain words. */
@@ -86,6 +89,7 @@ export function BotMessage({
       <Bubble from="bot">
         <p>{reply.passed.text}</p>
         {facts && <p className="mt-1 text-ink-2">{facts}</p>}
+        {facts && promise && <p className="text-ink-2">{promise}</p>}
         <HandledNote>{reply.passed.note}</HandledNote>
       </Bubble>
     </>
@@ -113,6 +117,7 @@ export function BotMessage({
         )}
         {reply.after && <p className="mt-2">{reply.after}</p>}
         {factsHere && <p className="mt-2 text-ink-2">{factsHere}</p>}
+        {factsHere && promise && <p className="text-ink-2">{promise}</p>}
         {reply.evidence && (
           <div className="mt-3">
             <p className="text-xs font-semibold text-ink-2">{reply.evidence.label}</p>
@@ -206,6 +211,7 @@ export function BotMessage({
         <Bubble from="bot">
           <p>{reply.followUp.text}</p>
           {!reply.passed && facts && <p className="mt-1 text-ink-2">{facts}</p>}
+          {!reply.passed && facts && promise && <p className="text-ink-2">{promise}</p>}
           <HandledNote>{reply.followUp.note}</HandledNote>
         </Bubble>
       )}

@@ -89,7 +89,12 @@ export type ChatEvent = {
   feedback: Feedback;
   /** The team marked this handover as handled. Missing on older records. */
   done?: boolean;
+  /** What the team wrote back (Step 122). Shown in the chat; never sent anywhere. */
+  teamReply?: { text: string; at: string };
 };
+
+/** The longest reply the team can write. */
+export const REPLY_MAX = 500;
 
 const OUTCOMES = [
   "answered",
@@ -150,6 +155,7 @@ const StoredEventSchema = z.object({
   safety_steps: z.array(z.string()).optional(),
   feedback: z.union([z.null(), z.literal("yes"), z.literal("no")]),
   done: z.boolean().optional(),
+  teamReply: z.object({ text: z.string().max(REPLY_MAX), at: z.string() }).optional(),
 });
 
 /**
@@ -199,6 +205,26 @@ export function eventFromResponse(
 export function quoteTexts(event: ChatEvent): string[] {
   if (event.quotes) return event.quotes.map((q) => q.quote);
   return event.quote ? [event.quote] : [];
+}
+
+/** Keeps the team's reply on a handover: one each, trimmed, not empty. Otherwise the same list comes back. */
+export function addReply(events: ChatEvent[], id: string, text: string, at: string): ChatEvent[] {
+  const target = events.find((e) => e.id === id);
+  const words = text.trim();
+  if (!target || target.outcome !== "handover" || target.teamReply || !words || words.length > REPLY_MAX) return events;
+  return events.map((e) => (e === target ? { ...target, teamReply: { text: words, at } } : e));
+}
+
+/**
+ * The tickets whose reply is shown after the chat's message number `index`: each reply sits at the
+ * time it was written, so a new one is at the end. Replies come oldest first.
+ */
+export function repliesAfter(events: ChatEvent[], index: number): ChatEvent[] {
+  const from = index === 0 ? "" : events[index].at;
+  const to = events[index + 1]?.at;
+  return events
+    .filter((e) => e.teamReply && e.teamReply.at >= from && (to === undefined || e.teamReply.at < to))
+    .sort((a, b) => a.teamReply!.at.localeCompare(b.teamReply!.at));
 }
 
 export function addEvent(events: ChatEvent[], event: ChatEvent): ChatEvent[] {

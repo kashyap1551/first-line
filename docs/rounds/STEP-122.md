@@ -1,0 +1,62 @@
+# Step 122: the second walk (night of 27 Dec 2026)
+
+Part 7 of the night plan: the same six people with fresh helpers, and two new ones.
+
+**Who judged:** AI. A fresh AI helper per person, from pictures only, and the builder (an AI). No real person used it. This is not a user test. Where the AI of the product would answer, answers were written by hand; the test server has no AI, so anything else that needs one shows "The demo is busy".
+
+## Pass bars (written before the walk)
+
+1. P1 to P6 as in [STEP-117.md](STEP-117.md), plus:
+   - **P7**, a freelancer who guards their privacy: can say what is kept, where, and how to get rid of it.
+   - **P8**, keyboard only and text twice as large, no code: can always see where the keyboard is and what each press did.
+2. Every finding rated 3 or 4 is repaired, or listed as open with the reason. No bar is moved.
+3. Every repair of behaviour has a test.
+
+## What they found, and what happened
+
+The helper's rating is in "Bad"; where the builder rates it lower, both are shown with the reason.
+
+| Who | Bad | What | What happened |
+|---|---|---|---|
+| P1, P2, P4, P7 | 4 | A reply is promised; nothing can send one, and nothing says where it would appear | Repaired: the team writes a reply in the inbox, it shows in the customer's chat, and the handover says so |
+| P1 | 4 | The inbox has no reply box | Repaired (same) |
+| P3 | 4 | No way to lock the account or reach someone now; the steps may not help; nobody asks which account (one problem, three findings) | **Open.** FirstLine has no lock, no accounts and no emergency line, and the help centre names none. It now says "I can't lock the account from here" instead of leaving it unsaid |
+| P8 | 4 | After jumping to the bill, the next Tab leaves the demo for the footer | Repaired: a link back to the questions under the inbox and the bill |
+| P1 | 3 | No "I've got this", no shared queue: three agents can't work from it | **Open.** Needs a server with accounts that stores customers' messages; the demo stores none. Also no name on a ticket, for the same reason |
+| P3 | 3 | An urgent matter gets the same "within 1 business day" | **Open.** The promise is the owner's approved sentence; a faster one is the owner's decision |
+| P2 | 3 | "How long" opens a second ticket and reference; later replies quote only one; the team's top card is "how long" | Repaired: answered from the record, naming every open reference |
+| P2 | 3, builder 2 | Nothing on what happens next with the money | An apology and "a person checks it" are said, and where the reply appears. No source gives a refund time, so none is promised |
+| P3 | 3 | "I can't log in now" after a takeover reads as routine | Repaired: "The team has this with your urgent message" |
+| P3 | 3 | "hello??" doesn't say urgent or that nobody is there now | Repaired: says urgent and the office hours |
+| P4 | 3 | "and that?" goes to the team without asking what is meant | Fault of the walk script (it answered for the server). The real server asks "Which part do you mean?" |
+| P4 | 3 | The quote doesn't show where the logo goes | The hand-written answer of the walk, not the product |
+| P4 | 3 | On a phone the answer starts above the screen | Repaired: the page brings the new question into view |
+| P4 | 3, builder 2 | "Unverified" reads as "might be wrong" | Left: it is the product's central word, approved by the owner. Suggestion on the morning page |
+| P1 | 3, builder 2 | "Hard-rule topic marked by the AI (topic check)" is jargon | Left: approved wording; the summary under it says what the matter is |
+| P6 | 3 | Nothing near the top says who built it | Repaired: the footer's line and case-study link also under the doors |
+| P6 | 3 | On a phone the inbox and the bill are far away, behind tiny links | Repaired: two clear buttons, and a link back |
+| P6 | 3 | On the obvious path both bills show the same | Repaired: a sentence says how to make them differ |
+| P7 | 3 | "Where do you keep what I write?" gets a ticket | Repaired for that and a few like phrases: answered by code |
+| P7 | 3, builder 2 | "Delete all my personal data" got "demo is busy" and a ticket | The busy line is the test server without AI. The phrase is not one of the owner's hard-rule forms: proposed in `private/PROPOSALS-1227.md` |
+| P8 | 3 | Enter on "The bill" shows no ring | Repaired: the panel takes the keyboard and is outlined |
+| P8 | 3 | A menu link on the privacy page lands on the front page with no word why | Repaired: "That page needs the access code", with a link to the try |
+
+**Small ones repaired on the way:** a status reply is no longer called small talk; a fed-up message is answered with sorry first; bill lines carry the customer's reference; the guided try counts the questions left; "these steps" became "the steps below".
+
+**Small ones left:** newest ticket first; drafts of help articles can't be edited; the accuracy table is of the model it names; "Not counted: Invalid input"; no time zone on bill times; "Send" can sit below a phone's screen after a long answer; the "Demo only" boxes take room; "Are you sure?" doesn't say what goes; the privacy page is long; faint button outlines; two dates of test runs; "Still being built" twice.
+
+## Open after this walk
+
+**The bar "0 problems rated 3 or 4" is not met: 3 are open** (one rated 4, two rated 3): no emergency route for a taken-over account; no shared queue for a team; no faster promise for urgent matters. None of them can be repaired by plain code without a decision, accounts or a new promise.
+
+## Measured after the repairs (one computer, so a comparison, not a promise)
+
+- Slow phone, middle of 5: largest content 1.50 to 1.56 s, layout jumps 0.011 or less, slowest reaction 48 ms or less, on all seven pages measured. Before tonight the bill jumped 0.948 and the chat 0.153.
+- Accessibility scan: 0 findings. Keyboard walk: every stop shows a focus ring and is in view. Nothing sticks out at 320 to 1920 or at 200% text.
+- Found by trying to break it again: with 2,000 saved messages the team inbox took 43 seconds to open. Step 120's "show everything written after" caused it. A ticket now shows the five messages after it: 2 seconds.
+- Found while re-reading the reply flow: a team reply sat under the old ticket, out of sight if more had been written since. It now appears at the time it was written, with its reference.
+- All of the above was judged by AI helpers and scripts. No person has used it.
+
+## Checks
+
+`npm run check` and `npm run e2e` after the last change of code: in STEP-123.

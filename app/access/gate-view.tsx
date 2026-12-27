@@ -46,6 +46,8 @@ export async function AccessGate({
   const wrong = first(params.error) === "wrong";
   const next = safeNext(first(params.next));
   const { idea } = LANDING;
+  // Someone sent here from a locked page is told why (Step 122).
+  const sentHere = !signedIn && next !== "/";
 
   return (
     <div className="theme-dark relative flex min-h-screen flex-col overflow-hidden bg-bg text-ink">
@@ -59,6 +61,14 @@ export async function AccessGate({
         <header className="mx-auto max-w-3xl text-center">
           <h1 className="text-3xl font-semibold tracking-tight text-balance sm:text-5xl">{LANDING.headline}</h1>
           {signedIn && <p className="mt-4 font-medium text-accent">{GATE.saved.notice}</p>}
+          {sentHere && (
+            <p className="mt-4 font-medium text-ink">
+              {TRY.locked}{" "}
+              <Link href="/try" className={LINK}>
+                {TRY.lockedLink}
+              </Link>
+            </p>
+          )}
           <p className="mx-auto mt-5 max-w-2xl text-lg leading-8 text-pretty text-ink">
             {idea.text}
             <a href={idea.link.href} className={LINK}>
@@ -105,6 +115,16 @@ export async function AccessGate({
             </form>
           )}
         </header>
+
+        {/* Step 122: who built it, near the top as well as in the footer. */}
+        {!signedIn && (
+          <p className="mt-4 text-center text-sm text-ink-2">
+            {FOOTER.builtBy} ·{" "}
+            <a href={FOOTER.caseStudy.href} className={`${LINK} inline-block py-1`}>
+              {FOOTER.caseStudy.label}
+            </a>
+          </p>
+        )}
 
         <section id="preview" aria-labelledby="preview-heading" className="mt-14 scroll-mt-8 sm:mt-20">
           <p className="text-xs font-semibold text-accent">{LANDING.demoLabel}</p>
