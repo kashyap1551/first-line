@@ -117,3 +117,15 @@ Title: FirstLine: AI support that bills only when the customer says it helped. I
 | Chat, asking after an urgent ticket | I can't do anything more from here: the team has to act. |
 | Inbox, added to the line at the top | The demo keeps no name or email, so a ticket shows what was written, not who wrote it. |
 | How it works | On the same 125 questions Claude Sonnet 5.5 gave 1 wrong answer (none among the 40 test questions), answered 27 of the 27 that the help articles cover and handed over all 6 requests that must go to a person. It missed one of the nine version 3 groups: different words, 4 of 6. |
+| Inbox, under "Hard-rule topic marked by the AI (topic check)" | The AI saw a subject only a person may handle: a billing dispute, account security, a legal or personal-data matter, or a request for a person. |
+
+## The walk of all eight on the final code, DRAFT
+
+| Where | Words |
+|---|---|
+| Chat, asking again about an urgent matter | The two steps above are still what you can do yourself. |
+| Chat, under a request to delete data | To remove what this browser holds, press "Clear this chat" under the chat. |
+| Chat, before clearing | This removes the chat, the team's tickets, the bill and your notes from this browser. |
+| Front door without a code | Chinmay Ramesh Kashyap set the product direction, made the decisions and directed an AI coding assistant (Claude Code); a separate AI reviewer looked at the work. |
+| Impressum and Privacy, in the menu | Try it without a code |
+| Chat, after "Clear this chat" | This chat was cleared. |

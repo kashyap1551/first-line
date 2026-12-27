@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { TRY } from "@/lib/try-copy";
 
 const LINKS = [
   { href: "/demo", label: "Customer view" },
@@ -9,7 +10,7 @@ const LINKS = [
 ] as const;
 
 /** current is left out on pages that aren't in the nav (/impressum, /privacy). */
-export function SiteNav({ current }: { current?: (typeof LINKS)[number]["href"] }) {
+export function SiteNav({ current, tryLink }: { current?: (typeof LINKS)[number]["href"]; tryLink?: boolean }) {
   // The "·" between two links belongs to the link after it and hangs 12px to its left. The row is pulled
   // 12px to the left inside a box that cuts off what sticks out, so the "·" of the first link on any
   // line (the menu wraps on a phone) is cut off and a line never starts with one. The 4px of padding
@@ -37,7 +38,15 @@ export function SiteNav({ current }: { current?: (typeof LINKS)[number]["href"] 
                 </Link>
               </span>
             ))}
-            <span className="ml-auto pl-3">
+            {/* On the legal pages, which anyone can open: the one demo that needs no code. */}
+            {tryLink && (
+              <span className="ml-auto pl-3">
+                <Link href="/try" className="rounded px-2 py-1 text-accent underline underline-offset-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent">
+                  {TRY.door}
+                </Link>
+              </span>
+            )}
+            <span className={`pl-3 ${tryLink ? "" : "ml-auto"}`}>
               <Link href="/" className="rounded px-2 py-1 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent">
                 About FirstLine
               </Link>

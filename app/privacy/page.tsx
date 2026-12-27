@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 export default function PrivacyPage() {
   return (
     <div className="flex min-h-screen flex-col bg-bg text-ink">
-      <SiteNav />
+      <SiteNav tryLink />
       <main className="mx-auto w-full max-w-3xl px-4 py-8 leading-7">
         <h1 className="text-2xl font-semibold tracking-tight">{PRIVACY.title}</h1>
         <p className="mt-4">{PRIVACY.intro}</p>

@@ -127,3 +127,19 @@ test("what is typed while an answer is on its way is still there when it arrives
   await expect(page.getByLabel("Your question")).toHaveValue("I think my password was stolen too");
   await expect(page.getByRole("button", { name: "Send", exact: true })).toBeEnabled();
 });
+
+test("a topic the AI marked is explained to the team in plain words", async ({ page }) => {
+  await open(page);
+  await page.route("**/api/answer", (route) =>
+    route.fulfill({ json: { outcome: "handover", reason: "ai_topic", summary: "Card charged after cancelling" } }),
+  );
+  await ask(page, "my card was charged for a plan i cancelled");
+  await expect(chat(page).getByText("Handed to the team")).toBeVisible();
+  await page.getByRole("link", { name: "See what the team sees" }).click();
+  await expect(page.getByText("Hard-rule topic marked by the AI (topic check)")).toBeVisible();
+  await expect(
+    page.getByText(
+      "The AI saw a subject only a person may handle: a billing dispute, account security, a legal or personal-data matter, or a request for a person.",
+    ),
+  ).toBeVisible();
+});

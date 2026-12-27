@@ -22,7 +22,7 @@ import {
   yesToOffer,
   type ChatEvent,
 } from "@/lib/chat-store";
-import { CHAT, INBOX_TAKEN, URGENT } from "@/lib/chat-states";
+import { CHAT, INBOX_TAKEN, URGENT, asksToDelete, DATA_NOTES } from "@/lib/chat-states";
 import { followUpAfterHandover, isFromRecord, openHandover, openHandovers } from "@/lib/follow-up";
 import { openerKind } from "@/lib/openers";
 import { factsLine, handoverLead, officeLine, reference } from "@/lib/handover-info";
@@ -34,6 +34,11 @@ import { BotMessage, Bubble, HandledNote } from "./bot-message";
 // The decisions and wording live in lib/ (tested). This file only draws them.
 
 // crypto.randomUUID only exists on https and localhost.
+/** A line that opens below the screen, such as a question before deleting, is brought into view. */
+const intoView = (el: HTMLElement | null) => {
+  el?.scrollIntoView({ block: "nearest" });
+};
+
 const newId = () =>
   globalThis.crypto?.randomUUID?.() ??
   `${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -49,12 +54,14 @@ export function ChatWidget({
   const [text, setText] = useState("");
   const [pending, setPending] = useState<string | null>(null);
   const [confirmingClear, setConfirmingClear] = useState(false);
+  const [cleared, setCleared] = useState(false);
   const [open, setOpen] = useState(true);
   /** Why the last question was not sent, if it wasn't (Step 120). */
   const [notice, setNotice] = useState<string | null>(null);
   const [slow, setSlow] = useState(false);
   const [saving, setSaving] = useState(true);
   const logRef = useRef<HTMLDivElement>(null);
+  const [justUrgent, setJustUrgent] = useState<string | null>(null);
   const inputId = useId();
   const counterId = useId();
   const bodyId = useId();
@@ -71,6 +78,8 @@ export function ChatWidget({
   const typedYes = list.at(-1)?.typedYes;
 
   // The end of the conversation, but never past the start of the newest question (Step 120, finding 11).
+  // Only for an urgent answer that arrived now: resizing a loaded page would move it under the reader.
+  const urgentOpen = list.some((e) => e.id === justUrgent && !e.done && !e.teamReply);
   const fromTeam = list.filter((e) => e.teamReply).length + list.filter((e) => e.takenBy).length;
 
   useEffect(() => {
@@ -86,12 +95,16 @@ export function ChatWidget({
     // What the team did (a reply, a ticket taken) adds to the chat too.
   }, [list.length, pending, typedYes, fromTeam]);
 
-  /** After a click that adds a message, brings its end into view. */
+  /** After a click that adds a message, brings its end into view. The pressed button is gone, so the keyboard stays on that answer. */
   function showEndOf(id: string) {
     setTimeout(() => {
       const log = logRef.current;
       const turn = log?.querySelector<HTMLElement>(`[data-turn="${CSS.escape(id)}"]`);
       if (!log || !turn) return;
+      // Focusable only while it holds the keyboard, so a click still lands on the conversation.
+      turn.tabIndex = -1;
+      turn.addEventListener("blur", () => turn.removeAttribute("tabindex"), { once: true });
+      turn.focus({ preventScroll: true });
       const below = turn.getBoundingClientRect().bottom - log.getBoundingClientRect().bottom;
       if (below > 0) log.scrollTop += below + 8;
     });
@@ -164,6 +177,7 @@ export function ChatWidget({
     }
     const event = eventFromResponse(newId(), new Date().toISOString(), question, body);
     store.save(addEvent(store.load(), event));
+    if (event.urgent && event.safety_steps) setJustUrgent(event.id);
     setPending(null);
   }
 
@@ -217,12 +231,14 @@ export function ChatWidget({
           aria-live="polite"
           // Reachable with Tab, so a keyboard user can scroll a long conversation (Step 42b).
           tabIndex={0}
-          className="flex min-h-48 flex-1 flex-col gap-3 overflow-y-auto p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent max-lg:h-[45vh] max-lg:flex-none"
+          // On a phone the chat grows while an urgent matter is open, so its steps are not cut off.
+          className={`flex min-h-48 flex-1 flex-col gap-3 overflow-y-auto p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent max-lg:flex-none ${urgentOpen ? "max-lg:h-[65vh]" : "max-lg:h-[45vh]"}`}
         >
           {!loaded && <p className="sr-only">{UI.loading}</p>}
           {/* Drawn by the server too, so a first visit has its words at once and nothing moves (Step 120). */}
           {list.length === 0 && !waiting && (
             <div className="text-sm text-ink-2">
+              {cleared && <p className="mb-2 font-medium">{DATA_NOTES.cleared}</p>}
               <p>Ask anything about Tallyfox, for example &quot;Can I pay with PayPal?&quot;</p>
               <p className="mt-1">{CHAT.humanHint}</p>
             </div>
@@ -237,9 +253,13 @@ export function ChatWidget({
               handedOver &&
               (followsUrgent(list.slice(0, index + 1), event.id) ||
                 (event.urgent === true && list.slice(0, index).some((e) => e.urgent && !e.done)));
+            const aboutUrgent = isFromRecord(event.message ?? "") && event.message?.includes("marked urgent");
+            const stepsStand =
+              ((moreOfUrgent && !event.safety_steps) || aboutUrgent) &&
+              list.slice(0, index).some((e) => e.urgent && e.safety_steps && !e.done);
             return (
               <Fragment key={event.id}>
-              <div data-turn={event.id} className="flex flex-col gap-3">
+              <div data-turn={event.id} className="flex flex-col gap-3 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent">
                 <Bubble from="customer">{event.question}</Bubble>
                 <BotMessage
                   reply={replyFor(event, titles, priceNotes)}
@@ -249,21 +269,21 @@ export function ChatWidget({
                       ? (handoverLead(event) ?? (followsUrgent(list.slice(0, index + 1), event.id) ? CHAT.withUrgent : null))
                       : waitsOnTeam
                         ? CHAT.teamHasEarlier
-                        : isFromRecord(event.message ?? "") && event.message?.includes("marked urgent")
+                        : aboutUrgent
                           ? `${URGENT.nothingMore} ${officeLine(event.at) ?? ""}`.trim()
                           : isFromRecord(event.message ?? "") && openerKind(event.question) === "frustration"
                             ? CHAT.sorry
                             : null
                   }
-                  urgentNow={
-                    handedOver && !event.teamReply
-                      ? [
-                          moreOfUrgent ? URGENT.nothingMore : null,
-                          event.urgent || moreOfUrgent ? officeLine(event.at) : null,
-                          event.safety_steps ? URGENT.resetWarning : null,
-                        ].filter((line) => line !== null)
-                      : []
-                  }
+                  urgentNow={(handedOver && !event.teamReply
+                    ? [
+                        moreOfUrgent ? URGENT.nothingMore : null,
+                        event.urgent || moreOfUrgent ? officeLine(event.at) : null,
+                        event.safety_steps ? URGENT.resetWarning : null,
+                        stepsStand ? URGENT.stepsStand : null,
+                      ]
+                    : [stepsStand ? URGENT.stepsStand : null]
+                  ).filter((line) => line !== null)}
                   facts={
                     !handedOver
                       ? null
@@ -274,6 +294,7 @@ export function ChatWidget({
                   promises={
                     handedOver && !event.teamReply
                       ? [
+                          asksToDelete(event.question) ? DATA_NOTES.removeYourself : null,
                           CHAT.replyComesHere,
                           URGENT.stays,
                         ].filter((line) => line !== null)
@@ -393,14 +414,17 @@ export function ChatWidget({
           </div>
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-2">
             {confirmingClear ? (
-              <span role="group" aria-label={UI.clear} className="flex items-center gap-2">
-                <span>{UI.confirmClear}</span>
+              <span ref={intoView} role="group" aria-label={UI.clear} className="flex scroll-mb-4 items-center gap-2">
+                <span>
+                  {DATA_NOTES.clearTakes} {UI.confirmClear}
+                </span>
                 <button
                   type="button"
                   aria-label="Yes, clear this chat"
                   onClick={() => {
                     store.clearAll();
                     setConfirmingClear(false);
+                    setCleared(true);
                   }}
                   className="py-1 underline underline-offset-2 hover:text-ink"
                 >

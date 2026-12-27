@@ -125,6 +125,7 @@ export async function AccessGate({
             </a>
           </p>
         )}
+        {!signedIn && <p className="mx-auto mt-2 max-w-xl px-4 text-center text-sm text-ink-2">{FOOTER.whoDidWhat}</p>}
 
         <section id="preview" aria-labelledby="preview-heading" className="mt-14 scroll-mt-8 sm:mt-20">
           <p className="text-xs font-semibold text-accent">{LANDING.demoLabel}</p>

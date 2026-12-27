@@ -26,6 +26,7 @@ export const URGENT = {
   resetWarning: "If your email address was changed, a password reset link may go to the new address.",
   stays: "It stays in this browser if you close the page. No email is sent.",
   nothingMore: "I can't do anything more from here: the team has to act.",
+  stepsStand: "The two steps above are still what you can do yourself.",
 } as const;
 
 export const INBOX_TAKEN = {
@@ -61,3 +62,12 @@ export const BILL = {
   handedOver: "Handed over, not billed",
   handedOverHint: "These went to a person. They cost nothing.",
 } as const;
+
+/** What clearing takes away, and what to do when someone asks to have their data deleted. */
+export const DATA_NOTES = {
+  cleared: "This chat was cleared.",
+  clearTakes: "This removes the chat, the team's tickets, the bill and your notes from this browser.",
+  removeYourself: 'To remove what this browser holds, press "Clear this chat" under the chat.',
+} as const;
+
+export const asksToDelete = (question: string) => /\b(delete|erase|remove)\b.*\b(data|information)\b/i.test(question);

@@ -56,32 +56,34 @@ export function GuidedTry({
   const shown = show === "open" ? tickets.open : tickets.done;
   const bill = billingSummary(events, now, DEFAULT_PRICE_CENTS);
 
-  // Wide screens: the chat has its own height, so it scrolls inside and the questions stay put.
-  // Narrow screens: it grows like any chat, the questions follow the last reply, and the page
-  // goes to the new question. The keyboard goes where the eye goes.
-  const wide = () => window.matchMedia("(min-width: 64rem)").matches;
-  const pressed = useRef(0);
-
+  // Where there is room for two columns (lg, measured in the visitor's own text size), the chat
+  // has its own height, so it scrolls inside and the questions stay put. Otherwise it grows like
+  // any chat, the questions follow the last reply, and the page goes to the new question. The
+  // keyboard goes to the new reply on both: left on a question, one more press of Enter would send
+  // one nobody chose.
   useEffect(() => {
     const log = logRef.current;
     const newest = log && [...log.querySelectorAll<HTMLElement>("[data-turn]")].at(-1);
     if (!log || !newest) return;
-    if (wide()) {
+    newest.focus({ preventScroll: true });
+    // The chat has its own scrolling box only in the two-column layout.
+    if (getComputedStyle(log).overflowY === "auto") {
       const start = newest.getBoundingClientRect().top - log.getBoundingClientRect().top + log.scrollTop - 8;
       log.scrollTop = Math.min(log.scrollHeight - log.clientHeight, start);
-      // The pressed button is gone: the keyboard is put on the one that took its place.
-      const buttons = choicesRef.current?.querySelectorAll("button");
-      if (buttons?.length) buttons[Math.min(pressed.current, buttons.length - 1)].focus({ preventScroll: true });
     } else {
-      newest.focus({ preventScroll: true });
       newest.scrollIntoView({ block: "start" });
     }
   }, [asked.length]);
 
-  function choose(step: GuidedStep, index: number) {
-    pressed.current = index;
+  function choose(step: GuidedStep) {
     setEvents(addEvent(events, eventFromResponse(newId(), new Date().toISOString(), step.question, step.body)));
     setAsked([...asked, step.id]);
+  }
+
+  /** Yes, No and pass take their own button away: the keyboard stays on that answer. */
+  function change(next: ChatEvent[], id: string) {
+    setEvents(next);
+    setTimeout(() => logRef.current?.querySelector<HTMLElement>(`[data-turn="${CSS.escape(id)}"]`)?.focus({ preventScroll: true }));
   }
 
   function startAgain() {
@@ -91,8 +93,9 @@ export function GuidedTry({
   }
 
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)] lg:items-start">
-      <section aria-label={UI.header} className="min-w-0 rounded-card border border-line bg-bg shadow-sm lg:sticky lg:top-4 dark:shadow-none">
+    <div className="@container">
+    <div className="grid grid-cols-1 gap-6 @min-[60rem]:grid-cols-[minmax(0,1fr)_minmax(0,420px)] @min-[60rem]:items-start">
+      <section aria-label={UI.header} className="min-w-0 rounded-card border border-line bg-bg shadow-sm @min-[60rem]:sticky @min-[60rem]:top-4 @min-[60rem]:max-h-[calc(100vh-2rem)] @min-[60rem]:overflow-y-auto dark:shadow-none">
         <header className="rounded-t-card border-b border-line bg-surface px-4 py-3">
           <h2 className="font-semibold text-ink">{UI.header}</h2>
         </header>
@@ -102,14 +105,14 @@ export function GuidedTry({
           aria-label="Conversation"
           aria-live="polite"
           tabIndex={0}
-          className="flex min-h-40 flex-col gap-3 p-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent lg:h-[60vh] lg:min-h-56 lg:overflow-y-auto"
+          className="flex min-h-40 flex-col gap-3 p-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent @min-[60rem]:h-[60vh] @min-[60rem]:min-h-56 @min-[60rem]:overflow-y-auto"
         >
           {events.length === 0 && <p className="text-sm text-ink-2">{TRY.start}</p>}
           {events.map((event, i) => {
             const step = steps.find((s) => s.id === asked[i]);
             const handedOver = event.outcome === "handover";
             return (
-              <div key={event.id} data-turn={event.id} tabIndex={-1} className="flex scroll-mt-2 flex-col gap-3 outline-none">
+              <div key={event.id} data-turn={event.id} tabIndex={-1} className="flex scroll-mt-2 flex-col gap-3 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent">
                 <Bubble from="customer">{event.question}</Bubble>
                 <BotMessage
                   reply={replyFor(event, titles, priceNotes)}
@@ -120,8 +123,8 @@ export function GuidedTry({
                   articleLinks={false}
                   canPick={false}
                   onPick={() => {}}
-                  onFeedback={(feedback) => setEvents(setFeedback(events, event.id, feedback))}
-                  onPass={() => setEvents(passToTeam(events, event.id))}
+                  onFeedback={(feedback) => change(setFeedback(events, event.id, feedback), event.id)}
+                  onPass={() => change(passToTeam(events, event.id), event.id)}
                 />
               </div>
             );
@@ -145,9 +148,9 @@ export function GuidedTry({
             )}
           </div>
           {left.length > 0 && <p className="px-1 text-xs font-medium text-ink-2">{TRY.left(left.length)}</p>}
-          <div ref={choicesRef} id="try-choices" tabIndex={-1} role="group" aria-label={TRY.choose} className="flex flex-wrap gap-2 p-1 lg:max-h-36 lg:overflow-y-auto">
-            {left.map((step, i) => (
-              <button key={step.id} type="button" onClick={() => choose(step, i)} className={QUESTION}>
+          <div ref={choicesRef} id="try-choices" tabIndex={-1} role="group" aria-label={TRY.choose} className="flex flex-wrap gap-2 p-1 @min-[60rem]:max-h-36 @min-[60rem]:overflow-y-auto">
+            {left.map((step) => (
+              <button key={step.id} type="button" onClick={() => choose(step)} className={QUESTION}>
                 {step.question}
               </button>
             ))}
@@ -225,6 +228,7 @@ export function GuidedTry({
           </a>
         </section>
       </div>
+    </div>
     </div>
   );
 }

@@ -22,6 +22,9 @@ export const FOOTER = {
     { href: "/privacy", label: "Privacy" },
   ],
   builtBy: "Built by Chinmay Kashyap",
+  // From the README's "How it was built". Shown to a visitor without the code. DRAFT.
+  whoDidWhat:
+    "Chinmay Ramesh Kashyap set the product direction, made the decisions and directed an AI coding assistant (Claude Code); a separate AI reviewer looked at the work.",
   caseStudy: { href: "https://chinmaykashyap.com/work/firstline/case-study", label: "Read the case study" },
   stillBeingBuilt: "Still being built: this is an early version, and more features are on the way.",
 } as const;

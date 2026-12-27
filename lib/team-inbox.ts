@@ -38,6 +38,12 @@ const TEAM_REASONS: Record<Reason, string> = {
 
 export const teamReason = (reason: Reason) => TEAM_REASONS[reason];
 
+/** A plain line under a label that says too little by itself. The label stays as approved. */
+export const teamReasonHint = (reason: Reason) =>
+  reason === "ai_topic"
+    ? "The AI saw a subject only a person may handle: a billing dispute, account security, a legal or personal-data matter, or a request for a person."
+    : null;
+
 /** "Waiting 5 min" under an hour, then whole hours: "Waiting 2 h". Rounded down, never below 0. */
 export function waitingText(at: string, now: Date): string {
   const minutes = Math.max(0, Math.floor((now.getTime() - Date.parse(at)) / 60_000));

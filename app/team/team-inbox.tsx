@@ -5,7 +5,7 @@ import { addReply, AGENTS, markDone, quoteTexts, REPLY_MAX, setTakenBy, untaken,
 import { INBOX_REPLY, INBOX_TAKEN } from "@/lib/chat-states";
 import { replyFor } from "@/lib/chat-messages";
 import { aboutLine, factsLine } from "@/lib/handover-info";
-import { chatAround, followsUrgent, INBOX, inbox, teamReason, waitingText } from "@/lib/team-inbox";
+import { chatAround, followsUrgent, INBOX, inbox, teamReason, teamReasonHint, waitingText } from "@/lib/team-inbox";
 import { StatusDot } from "../components/status";
 import { formatTime, store, useEvents } from "../components/use-events";
 
@@ -153,6 +153,9 @@ export function Card({
             <StatusDot kind="handover" />
             {event.reason ? teamReason(event.reason) : "Handed over"}
           </p>
+          {event.reason && teamReasonHint(event.reason) && (
+            <p className="w-full text-xs text-ink-2">{teamReasonHint(event.reason)}</p>
+          )}
         </div>
         <p className="text-xs text-ink-2">
           <span className="font-medium">{waitingText(event.at, now)}</span> ·{" "}
