@@ -14,7 +14,7 @@
 | Number | Source |
 |---|---|
 | 2,810 automated tests | `npm run check`, 27 Dec |
-| 287 browser tests, 574 runs, 573 pass, 1 skipped | `npx playwright test --list` and `npm run e2e`, 27 Dec |
+| 289 browser tests, 578 runs, 577 pass, 1 skipped | `npx playwright test --list` and `npm run e2e`, 27 Dec |
 | 1 wrong answer of 125, 27 of 27, 6 of 6, different words 4 of 6 | `docs/step-93/comparison.md` |
 | 12 prepared questions, run of 15 Dec | `lib/guided-try.ts`, `docs/step-93/compare-sonnet.json` |
 | Fin's 48 hours | its pricing help page, linked in the README, read 27 Dec |
