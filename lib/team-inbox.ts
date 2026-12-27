@@ -44,10 +44,38 @@ export function waitingText(at: string, now: Date): string {
   return minutes < 60 ? `Waiting ${minutes} min` : `Waiting ${Math.floor(minutes / 60)} h`;
 }
 
+/** How long after an urgent message a further one still belongs to it. */
+const FOLLOW_UP_MS = 30 * 60_000;
+
+/** Reasons that name a matter of their own, so the message is not more of the urgent one. */
+const OWN_TOPIC: readonly (Reason | undefined)[] = ["billing_dispute", "privacy_request", "legal_complaint"];
+
+/**
+ * A handover written shortly after an urgent one the team hasn't finished, with no topic of its own
+ * ("I can't log in now", "get me a person"): it counts as urgent too.
+ */
+export function followsUrgent(events: ChatEvent[], id: string): boolean {
+  const index = events.findIndex((e) => e.id === id);
+  const event = events[index];
+  if (!event || event.outcome !== "handover" || event.urgent || OWN_TOPIC.includes(event.reason)) return false;
+  return events.slice(0, index).some((earlier) => {
+    const gap = Date.parse(event.at) - Date.parse(earlier.at);
+    return earlier.outcome === "handover" && earlier.urgent === true && earlier.done !== true && gap >= 0 && gap < FOLLOW_UP_MS;
+  });
+}
+
+/** The chat around one message: the three before it and everything after, so the team needn't ask again. */
+export function chatAround(events: ChatEvent[], id: string): { before: ChatEvent[]; after: ChatEvent[] } {
+  const index = events.findIndex((e) => e.id === id);
+  if (index < 0) return { before: [], after: [] };
+  return { before: events.slice(Math.max(0, index - 3), index), after: events.slice(index + 1) };
+}
+
 /** Handovers only: urgent first, then the rest, each newest first; split into open and done. */
 export function inbox(events: ChatEvent[]): { open: ChatEvent[]; done: ChatEvent[] } {
   const newest = newestFirst(events.filter((e) => e.outcome === "handover"));
-  const handovers = [...newest.filter((e) => e.urgent), ...newest.filter((e) => !e.urgent)];
+  const first = (e: ChatEvent) => e.urgent === true || followsUrgent(events, e.id);
+  const handovers = [...newest.filter(first), ...newest.filter((e) => !first(e))];
   return {
     open: handovers.filter((e) => e.done !== true),
     done: handovers.filter((e) => e.done === true),

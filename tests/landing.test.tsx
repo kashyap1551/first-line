@@ -46,7 +46,7 @@ afterEach(() => vi.unstubAllEnvs());
 
 describe("bar 1: the order of the front door", () => {
   it("headline, the line on the idea, the three examples, the code box, then the footer", () => {
-    const at = ["<h1", "goes quiet for 24 hours", 'id="preview"', 'id="code"', 'id="access-code"', "<footer"].map((mark) =>
+    const at = ["<h1", "asks for no more help within 48 hours", 'id="preview"', 'id="code"', 'id="access-code"', "<footer"].map((mark) =>
       html.indexOf(mark),
     );
     expect(at.every((i) => i > -1)).toBe(true);
@@ -79,9 +79,9 @@ describe("bar 1: the order of the front door", () => {
 
 describe("bar 2: the line on the idea", () => {
   it("says the four things, word for word", () => {
-    const line = [...html.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/g)].map((m) => plain(m[1])).find((text) => text.includes("24 hours as resolved"));
+    const line = [...html.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/g)].map((m) => plain(m[1])).find((text) => text.includes("48 hours of its first answer as resolved"));
     expect(line).toBe(
-      "FirstLine answers from your help articles, hands hard cases to a person, and bills only when the customer clicks Yes. Intercom's Fin counts a customer who goes quiet for 24 hours as resolved (Fin's pricing help page).",
+      "FirstLine answers from your help articles, hands hard cases to a person, and bills only when the customer clicks Yes. Intercom's Fin counts a customer who asks for no more help within 48 hours of its first answer as resolved (Fin's pricing help page).",
     );
   });
 
@@ -161,7 +161,7 @@ describe("bar 5: one month, billed both ways", () => {
     ["confirmed only", "Confirmed only (FirstLine) €18.00 36 resolved × €0.50"],
     [
       "silence counts too",
-      "Silence counts too (the rule Intercom's Fin uses: a chat counts as resolved after 24 hours of silence) €26.50 (36 resolved + 17 unverified) × €0.50",
+      "Silence counts too (the rule Intercom's Fin uses: a chat counts as resolved if no more help is asked for within 48 hours) €26.50 (36 resolved + 17 unverified) × €0.50",
     ],
     ["the gap", "€8.50 of this bill (32%) is for chats nobody confirmed."],
     [

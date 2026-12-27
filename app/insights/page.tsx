@@ -104,7 +104,7 @@ export default function InsightsPage() {
                   ))}
                 </ul>
                 <details className="mt-3">
-                  <summary className="cursor-pointer text-sm font-medium">{INSIGHTS.topics.each}</summary>
+                  <summary className="cursor-pointer py-1 text-sm font-medium">{INSIGHTS.topics.each}</summary>
                   <ul className="mt-2 flex flex-col gap-3">
                     {DEMO_CONVERSATIONS.map((c) => (
                       <li key={c.id} className="text-sm">

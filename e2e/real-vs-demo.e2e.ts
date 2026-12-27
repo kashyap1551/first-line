@@ -45,7 +45,7 @@ for (const { device, viewport } of SIZES) {
       await expect(notice).toBeVisible();
       const headline = (await page.getByRole("heading", { level: 1 }).boundingBox())!;
       const said = (await notice.boundingBox())!;
-      const idea = (await page.locator("main header p", { hasText: "24 hours as resolved" }).boundingBox())!;
+      const idea = (await page.locator("main header p", { hasText: "48 hours of its first answer as resolved" }).boundingBox())!;
       expect(said.y).toBeGreaterThanOrEqual(headline.y + headline.height);
       expect(said.y).toBeLessThan(idea.y);
       await expect(page.getByLabel("Access code", { exact: true })).toHaveCount(0);

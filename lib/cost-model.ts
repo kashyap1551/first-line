@@ -6,7 +6,7 @@ import { costUsd } from "./ai-config";
 
 type Model = Parameters<typeof costUsd>[0];
 
-/** Fin's price, as its pricing page states it: per resolution (confirmed, or assumed after 24 hours of silence). */
+/** Fin's price, as its pricing page states it: per resolution (confirmed, or assumed when no more help is asked for within 48 hours). */
 export const FIN_USD_PER_RESOLUTION = 0.99;
 /** Not measured (there are no real customers yet): the demo's invented clicks, 6 Yes in every 10 answers. */
 export const BASE_CONFIRM_RATE = 0.6;
@@ -195,7 +195,7 @@ export function renderReport(o: Observed): string {
     `3. **The handover rate is the lever.** Of the conversations not handed over, the split stays as measured: ${answered.questions} answered to ${other.questions} other. Cost of one conversation = rate × mean cost of a handover + (1 − rate) × (answered share × mean cost of an answer + other share × mean cost of an "other").`,
     `4. **The confirm rate is an assumption, not a measurement.** There are no real customers. The base case, ${pct(base)}, is the invented clicks of the demo's Insights page (6 Yes in every 10 answers).`,
     "5. **Cost per confirmed resolution** divides the AI cost of *all* the conversations (handovers and small talk included) by the confirmed resolutions: what it costs to produce one billable result.",
-    "6. **Fin's bill** counts every answered conversation as a resolution (confirmed, or assumed after a customer goes quiet for 24 hours), at $0.99. It is an upper bound: a handed-over conversation is not a resolution.",
+    "6. **Fin's bill** counts every answered conversation as a resolution (confirmed, or assumed when a customer asks for no more help within 48 hours), at $0.99. It is an upper bound: a handed-over conversation is not a resolution.",
     "7. **Only the answer step's AI cost.** Not hosting, not development, not support, not the Insights labels (run once on saved data). Fin's $0.99 pays for a whole product; this table compares the AI cost of producing a result, nothing more.",
     "8. **Not modelled:** prompt caching (the saved run had none; the instructions are the same every call, so it could lower the input cost), the cheaper Haiku 5.5 (it failed one bar in the 15 Dec comparison), and price changes.",
     "9. **One saved run of 125 questions** is the whole basis. The mix of real questions will differ.",

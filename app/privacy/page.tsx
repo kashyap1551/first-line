@@ -3,8 +3,10 @@ import type { Metadata } from "next";
 import { PRIVACY } from "@/lib/site-copy";
 import { SiteFooter } from "../components/site-footer";
 import { SiteNav } from "../components/site-nav";
+import { SHARE } from "../share-metadata";
 
 export const metadata: Metadata = {
+  ...SHARE,
   title: "Privacy · FirstLine demo",
 };
 

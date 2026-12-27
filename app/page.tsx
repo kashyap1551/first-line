@@ -1,12 +1,16 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { HeroCard } from "./components/hero-card";
 import { SiteFooter } from "./components/site-footer";
+import { SHARE } from "./share-metadata";
 
 // The home page (Step 87): always dark, a soft green glow behind the hero card, a fade at
 // the bottom of the hero. The headline and lines are the approved ones, unchanged.
 
 const LINK =
   "font-medium text-accent underline underline-offset-4 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+
+export const metadata: Metadata = SHARE;
 
 export default function Home() {
   return (

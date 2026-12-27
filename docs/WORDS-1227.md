@@ -1,0 +1,60 @@
+# New and changed words for visitors, night of 27 December 2026
+
+Every line here is **DRAFT**: written by the builder (an AI), not yet read by the reviewer or approved by the owner. The approved words from before are unchanged, except the four in the first table.
+
+## Changed: Fin's rule (Fin's own pages changed)
+
+| Where | Before | Now (DRAFT) |
+|---|---|---|
+| Front door, first paragraph | Intercom's Fin counts a customer who goes quiet for 24 hours as resolved | Intercom's Fin counts a customer who asks for no more help within 48 hours of its first answer as resolved |
+| Bill, under "Silence counts too" | (the rule Intercom's Fin uses: a chat counts as resolved after 24 hours of silence) | (the rule Intercom's Fin uses: a chat counts as resolved if no more help is asked for within 48 hours) |
+| Bill, under the rule switch | …doesn't ask for more help within 24 hours. | …doesn't ask for more help within 48 hours of Fin's first answer. |
+| README and PRD | the quote with "24 hours" | the sentence the page has today, with "48 hours", and the date it was read |
+
+## New: replies to things that are not a question yet (lib/openers.ts)
+
+| When the customer writes | FirstLine replies |
+|---|---|
+| "is anyone there", "u there??" | Yes, I'm here. What do you need help with? |
+| "are you a bot?", "what can you do?" | I'm an AI assistant for Tallyfox support, not a person. I answer from the Tallyfox help centre and pass the rest to the team. Type "human" at any time to reach them. |
+| "i need help", "i have a question", "it doesn't work" | Of course. Tell me in a sentence what you were trying to do and what happened, for example "My invoice won't send." |
+| "this is useless", "wtf" | I'm sorry, that's frustrating. Tell me what went wrong, or type "human" and a person will take it. |
+| "and that?" | Which part do you mean? Say it in a few words, for example "the logo" or "the price". |
+
+## New: after a handover
+
+| Where | Words |
+|---|---|
+| Before the approved words, money | This is about money, so a person checks it. I can't see your account or change a charge. |
+| …personal data | This is a privacy request, so a person handles it. |
+| …legal complaint | A complaint like this goes to a person. |
+| …"are you a real person?" | No, I'm an AI assistant, not a person. |
+| …account security | If you can't sign in or your email address was changed, these steps may not help. The team has your message marked urgent. |
+| Under the approved words | Reference FL-3F9A2C · expect a reply by Monday 28 December. |
+| "how long", "HELLO??" after a handover | Your message is with the Tallyfox team (reference FL-…). You don't need to send it again. Expect a reply by … |
+| Off-topic or unclear message after a handover | The team already has your earlier message. |
+
+## New: the chat (lib/chat-states.ts)
+
+| When | Words |
+|---|---|
+| Always, under each demo note | Demo only · See what the team sees |
+| Empty chat | Type "human" at any time to reach a person. |
+| 8 seconds without an answer | Still checking. This is taking longer than usual. |
+| Offline | You're offline, so nothing was sent. Your question is still in the box: send it when you're back online. |
+| Access code no longer valid | Your access has ended, so nothing was sent. Copy your question, reload the page and enter the code again. |
+| Too many requests | Too many questions are coming in at once, so this one wasn't sent. It's still in the box: try again in a minute. |
+| Over 500 characters | That's longer than 500 characters. Shorten it to send it. |
+| Browser can't save | Your browser isn't saving this demo. The chat, inbox and bill are lost when you close or reload the page. |
+
+## New: team inbox
+
+Customer: · FirstLine: · Earlier in this chat · Written after this · Follows an urgent message · Charge or refund · Account security · Can't get into the account · Personal data · Complaint · Wants a person
+
+## New: bill
+
+Month · To pay so far · Nothing is billed yet. Ask a question in the customer view and choose Yes under the answer: it appears here. · Billed chats · The customer clicked Yes on these. They are all that FirstLine bills. · Handed over, not billed · These went to a person. They cost nothing.
+
+## New: a shared link
+
+Title: FirstLine: AI support that bills only when the customer says it helped. In the picture: the same headline, and "A portfolio demo. Tallyfox, the company in it, is invented."

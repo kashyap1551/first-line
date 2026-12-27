@@ -131,7 +131,8 @@ const ResponseSchema = z.discriminatedUnion("outcome", [
 
 const StoredEventSchema = z.object({
   id: z.string(),
-  at: z.string(),
+  // A time nothing can read would show as "Invalid Date" (Step 120, finding 45).
+  at: z.string().refine((time) => !Number.isNaN(Date.parse(time))),
   question: z.string(),
   outcome: z.enum(OUTCOMES),
   reason: z.enum([...HANDOVER_REASONS, ...BROWSER_REASONS]).optional(),
@@ -350,6 +351,18 @@ export function createEventStore(getStorage: () => StorageLike | undefined) {
     load(): ChatEvent[] {
       memory ??= read();
       return memory;
+    },
+    /** Whether this browser can keep the record. False when its storage is full or switched off. */
+    canSave(): boolean {
+      try {
+        const storage = getStorage();
+        if (!storage) return false;
+        storage.setItem(`${STORAGE_KEY}:probe`, "1");
+        storage.removeItem(`${STORAGE_KEY}:probe`);
+        return true;
+      } catch {
+        return false;
+      }
     },
     save(events: ChatEvent[]) {
       memory = events;

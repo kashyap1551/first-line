@@ -223,7 +223,7 @@ export const PREVIEW = {
 export const LANDING = {
   headline: "AI support that bills only when the customer says it helped",
   idea: {
-    text: "FirstLine answers from your help articles, hands hard cases to a person, and bills only when the customer clicks Yes. Intercom's Fin counts a customer who goes quiet for 24 hours as resolved (",
+    text: "FirstLine answers from your help articles, hands hard cases to a person, and bills only when the customer clicks Yes. Intercom's Fin counts a customer who asks for no more help within 48 hours of its first answer as resolved (",
     link: { label: "Fin's pricing help page", href: "https://fin.ai/help/en/articles/13975800", after: ")." },
   },
   demoLabel: "The demo",

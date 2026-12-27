@@ -6,6 +6,7 @@ import { newestFirst, type ChatEvent, type Reason } from "./chat-store";
 export const DEFAULT_PRICE_CENTS = 50;
 
 // Billing page wording approved by Chinmay on 2026-11-28; Intercom's rule named on 2026-12-08.
+// 27 Dec 2026 (Step 120): Fin's pages now say 48 hours of Fin's first answer, not 24 hours of silence. DRAFT.
 export const BILLING = {
   title: "Billing: this month",
   subtitle: "Tallyfox (fictional) · from this browser's demo data",
@@ -24,9 +25,9 @@ export const BILLING = {
   confirmedOnly: "Confirmed only (FirstLine)",
   silenceCounts: "Silence counts too",
   // Approved by Chinmay on 8 Dec (Step 85). Under the label: too long for the rule switch.
-  silenceCountsHint: "(the rule Intercom's Fin uses: a chat counts as resolved after 24 hours of silence)",
+  silenceCountsHint: "(the rule Intercom's Fin uses: a chat counts as resolved if no more help is asked for within 48 hours)",
   marketNote:
-    "In Intercom's rule, a chat counts as resolved if the customer doesn't ask for more help within 24 hours. This demo counts silent chats straight away.",
+    "In Intercom's rule, a chat counts as resolved if the customer doesn't ask for more help within 48 hours of Fin's first answer. This demo counts silent chats straight away.",
 } as const;
 
 export type BillingSummary = {
@@ -114,6 +115,19 @@ export function billingSummary(
     unverified: newestFirst(silent),
   };
 }
+
+/** This month's chats the customer said yes to: what FirstLine bills, newest first. */
+export const billedChats = (events: ChatEvent[], now: Date) =>
+  newestFirst(events.filter((e) => e.outcome === "answered" && e.feedback === "yes" && sameLocalMonth(new Date(e.at), now)));
+
+/** This month's chats that went to a person: never billed, newest first. */
+export const handedOverChats = (events: ChatEvent[], now: Date) =>
+  newestFirst(events.filter((e) => e.outcome === "handover" && sameLocalMonth(new Date(e.at), now)));
+
+const MONTHS = [
+  "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December",
+];
+export const monthName = (now: Date) => `${MONTHS[now.getMonth()]} ${now.getFullYear()}`;
 
 export const formatPercent = (value: number | null) =>
   value === null ? "–" : `${value}%`;

@@ -208,10 +208,10 @@ describe("billing page wording, exactly as approved", () => {
     // Step 85 (approved 8 Dec): the long wording is a hint under the label on the second bill.
     expect(BILLING.silenceCounts).toBe("Silence counts too");
     expect(BILLING.silenceCountsHint).toBe(
-      "(the rule Intercom's Fin uses: a chat counts as resolved after 24 hours of silence)",
+      "(the rule Intercom's Fin uses: a chat counts as resolved if no more help is asked for within 48 hours)",
     );
     expect(BILLING.marketNote).toBe(
-      "In Intercom's rule, a chat counts as resolved if the customer doesn't ask for more help within 24 hours. This demo counts silent chats straight away.",
+      "In Intercom's rule, a chat counts as resolved if the customer doesn't ask for more help within 48 hours of Fin's first answer. This demo counts silent chats straight away.",
     );
   });
 

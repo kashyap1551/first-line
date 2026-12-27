@@ -31,7 +31,7 @@ const Q3 = "I want to stop my subscription";
 const CONFIRMED = "Confirmed only (FirstLine)";
 const MARKET = "Silence counts too";
 // Step 85 (approved 8 Dec): shown under the label on the second bill.
-const MARKET_HINT = "(the rule Intercom's Fin uses: a chat counts as resolved after 24 hours of silence)";
+const MARKET_HINT = "(the rule Intercom's Fin uses: a chat counts as resolved if no more help is asked for within 48 hours)";
 
 test.describe.configure({ mode: "serial" });
 

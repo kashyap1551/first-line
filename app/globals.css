@@ -75,6 +75,8 @@ body {
   background: var(--bg);
   color: var(--ink);
   font-family: var(--font-sans);
+  /* A word longer than its line breaks instead of widening the page (Step 120, finding 36). */
+  overflow-wrap: break-word;
 }
 
 /* Depth on the home and access pages: a soft green glow, a glass card, a fade. */

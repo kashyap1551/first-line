@@ -4,15 +4,20 @@ import { useId, useState } from "react";
 import {
   BILLING,
   DEFAULT_PRICE_CENTS,
+  billedChats,
   billingSummary,
   confirmedFormula,
   formatEuro,
   marketFormula,
   formatPercent,
+  handedOverChats,
+  monthName,
   parseEuroToCents,
   unverifiedLine,
 } from "@/lib/billing";
-import { quoteTexts, type Reason } from "@/lib/chat-store";
+import { quoteTexts, type ChatEvent, type Reason } from "@/lib/chat-store";
+import { BILL } from "@/lib/chat-states";
+import Link from "next/link";
 import { teamReason } from "@/lib/team-inbox";
 import { Status } from "../../components/status";
 import { formatTime, useEvents } from "../../components/use-events";
@@ -31,6 +36,27 @@ function Tile({ label, value, children }: { label: string; value: string; childr
   );
 }
 
+/** One chat in a list under the bill, with the answer and its quotes when there was one. */
+function Chat({ chat, children }: { chat: ChatEvent; children: React.ReactNode }) {
+  return (
+    <li className="rounded-card border border-line bg-surface p-4 text-sm shadow-sm wrap-anywhere dark:shadow-none">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {children}
+        <time dateTime={chat.at} className="text-xs text-ink-2">
+          {formatTime(chat.at)}
+        </time>
+      </div>
+      <p className="mt-1 font-medium text-ink">{chat.question}</p>
+      {chat.answer !== undefined && <p className="mt-1 text-ink-2">{chat.answer}</p>}
+      {quoteTexts(chat).map((quote, i) => (
+        <blockquote key={i} className="mt-2 border-l-2 border-accent py-0.5 pl-3 text-ink-2">
+          {quote}
+        </blockquote>
+      ))}
+    </li>
+  );
+}
+
 export function BillingView() {
   const events = useEvents();
   const [priceText, setPriceText] = useState("0.50");
@@ -42,7 +68,10 @@ export function BillingView() {
 
   if (events === null) return <p className="text-sm text-ink-2">Loading…</p>;
 
-  const s = billingSummary(events, new Date(), priceCents);
+  const now = new Date();
+  const s = billingSummary(events, now, priceCents);
+  const billed = billedChats(events, now);
+  const handedOver = handedOverChats(events, now);
   const priceValid = parseEuroToCents(priceText) !== null;
   const reasons = Object.entries(s.byReason) as [Reason, number][];
   const price = formatEuro(priceCents);
@@ -65,6 +94,20 @@ export function BillingView() {
 
   return (
     <div className="flex flex-col gap-8">
+      <div className="-mb-4 text-sm">
+        <p className="text-ink-2">{`${BILL.month}: ${monthName(now)}`}</p>
+        <p className="font-medium text-ink">{`${BILL.toPay}: ${formatEuro(s.firstLineBillCents)}`}</p>
+        {billed.length === 0 && (
+          <p className="mt-1 text-ink-2">
+            Nothing is billed yet. Ask a question in the{" "}
+            <Link href="/demo" className="inline-block py-1 text-accent underline underline-offset-2 hover:text-ink">
+              customer view
+            </Link>{" "}
+            and choose Yes under the answer: it appears here.
+          </p>
+        )}
+      </div>
+
       <section aria-label="Counts" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Tile label={BILLING.tiles.resolved} value={String(s.resolved)} />
         <Tile label={BILLING.tiles.unconfirmed} value={String(s.unconfirmed)} />
@@ -117,7 +160,7 @@ export function BillingView() {
                 const cents = parseEuroToCents(e.target.value);
                 if (cents !== null) setPriceCents(cents);
               }}
-              className="w-28 rounded-lg border border-line bg-surface px-3 py-1.5 font-mono text-ink focus:border-accent focus:outline-2 focus:outline-accent aria-invalid:border-danger"
+              className="w-28 max-lg:min-h-11 rounded-lg border border-line bg-surface px-3 py-1.5 font-mono text-ink focus:border-accent focus:outline-2 focus:outline-accent aria-invalid:border-danger"
             />
           </div>
           {!priceValid && (
@@ -133,7 +176,7 @@ export function BillingView() {
             {bills.map((bill) => (
               <label
                 key={bill.rule}
-                className={`cursor-pointer rounded-md px-3 py-1.5 text-sm has-focus-visible:outline-2 has-focus-visible:outline-accent ${
+                className={`flex cursor-pointer items-center rounded-md px-3 py-1.5 max-lg:min-h-11 text-sm has-focus-visible:outline-2 has-focus-visible:outline-accent ${
                   rule === bill.rule ? "bg-accent text-on-accent" : "text-ink-2 hover:bg-bg"
                 }`}
               >
@@ -174,6 +217,38 @@ export function BillingView() {
           ))}
         </div>
       </section>
+
+      {billed.length > 0 && (
+        <section aria-labelledby="billed-heading">
+          <h2 id="billed-heading" className="text-lg font-semibold">
+            {`${BILL.billed} (${billed.length})`}
+          </h2>
+          <p className="mb-3 text-sm text-ink-2">{BILL.billedHint}</p>
+          <ul className="flex flex-col gap-3">
+            {billed.map((chat) => (
+              <Chat key={chat.id} chat={chat}>
+                <Status kind="confirmed" />
+              </Chat>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {handedOver.length > 0 && (
+        <section aria-labelledby="handed-heading">
+          <h2 id="handed-heading" className="text-lg font-semibold">
+            {`${BILL.handedOver} (${handedOver.length})`}
+          </h2>
+          <p className="mb-3 text-sm text-ink-2">{BILL.handedOverHint}</p>
+          <ul className="flex flex-col gap-3">
+            {handedOver.map((chat) => (
+              <Chat key={chat.id} chat={chat}>
+                <span className="text-xs font-medium text-ink-2">{chat.reason ? teamReason(chat.reason) : "Handed over"}</span>
+              </Chat>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section aria-labelledby="unverified-heading">
         <h2 id="unverified-heading" className="text-lg font-semibold">

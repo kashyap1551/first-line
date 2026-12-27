@@ -7,6 +7,7 @@ import { buildUserMessage, PROMPT, QUOTE_RETRY_LINE } from "./prompt";
 import { quotesPass, type Quote } from "./quote";
 import { matchingRules, matchRule } from "./rules";
 import { articlesFor, search } from "./search";
+import { openerReply } from "./openers";
 import { smallTalk } from "./smalltalk";
 import { urgency } from "./urgent";
 
@@ -225,6 +226,10 @@ export async function answerQuestion(
   // a greeting never becomes a ticket. A hard rule always wins.
   const talk = rules.length === 0 ? smallTalk(question) : null;
   if (talk !== null) return { outcome: "smalltalk", message: talk };
+  // a3) "Are you a bot?", "I need help", "and that?" (Step 120): the same, a reply from code.
+  const followsAnswer = history.some((turn) => turn.answered);
+  const opener = rules.length === 0 ? openerReply(question, { followsAnswer }) : null;
+  if (opener !== null) return { outcome: "smalltalk", message: opener };
 
   // b) Hard rules. The first match is the reason; every match counts for urgency.
   // They need no AI, so they come before the kill switch (Step 81b): a security
@@ -235,7 +240,6 @@ export async function answerQuestion(
   // No AI, so it comes before the kill switch too. A picked title is asked normally.
   // After an answer, a short message is a follow-up and goes to the AI (Step 84).
   const picked = deps.fromTitle === true && deps.articles.some((a) => a.title === question);
-  const followsAnswer = history.some((turn) => turn.answered);
   if (!picked && !followsAnswer && isShort(question)) {
     const found = search(question, deps.articles).slice(0, CLARIFY_OPTIONS);
     return { outcome: "clarify", article_ids: found.map((r) => r.id) };

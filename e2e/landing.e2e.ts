@@ -61,7 +61,7 @@ test.describe("without the code", () => {
   test("the approved line under the headline, no DRAFT mark, and none of the old screenshots", async ({ page }) => {
     await page.goto("/");
     await expect(page.locator("main header p")).toHaveText(
-      "FirstLine answers from your help articles, hands hard cases to a person, and bills only when the customer clicks Yes. Intercom's Fin counts a customer who goes quiet for 24 hours as resolved (Fin's pricing help page).",
+      "FirstLine answers from your help articles, hands hard cases to a person, and bills only when the customer clicks Yes. Intercom's Fin counts a customer who asks for no more help within 48 hours of its first answer as resolved (Fin's pricing help page).",
     );
     await expect(page.locator("body")).not.toContainText("DRAFT");
     await expect(page.locator("main img")).toHaveCount(0);

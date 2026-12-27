@@ -115,7 +115,7 @@ describe("bar 7: 'Still being built', once on the front door and once in the foo
 describe("bar 8: the layout stays", () => {
   it("headline, the line on the idea, the demo button, the code button, the examples, the code box, the footer", async () => {
     const html = await render(STATES[0]);
-    const at = ["<h1", "goes quiet for 24 hours", 'href="#preview"', 'href="#code"', "</header>", 'id="preview"', 'id="code"', "<footer"].map((mark) =>
+    const at = ["<h1", "asks for no more help within 48 hours", 'href="#preview"', 'href="#code"', "</header>", 'id="preview"', 'id="code"', "<footer"].map((mark) =>
       html.indexOf(mark),
     );
     expect(at.every((i) => i > -1)).toBe(true);

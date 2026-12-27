@@ -4,11 +4,13 @@ import { Suspense } from "react";
 import { hasAccess } from "@/lib/access";
 import { GATE } from "@/lib/site-copy";
 import { AccessGate } from "./gate-view";
+import { SHARE } from "../share-metadata";
 
 // The access gate (owner decision 30 Nov, Step 37). proxy.ts shows this page in
 // place of any gated page; it reads the request, so it is rendered per request.
 
 export const metadata: Metadata = {
+  ...SHARE,
   title: GATE.title,
 };
 

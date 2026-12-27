@@ -8,6 +8,7 @@
 // AI, was judged off-topic and offered "Pass to the team".
 
 import { isShort } from "./clarify";
+import { openerReply } from "./openers";
 import { matchRule } from "./rules";
 
 /**
@@ -183,4 +184,5 @@ export function smallTalk(message: string): string | null {
 export const needsAi = (question: string, history: readonly { answered: boolean }[] = []) =>
   matchRule(question) === null &&
   smallTalk(question) === null &&
+  openerReply(question, { followsAnswer: history.some((turn) => turn.answered) }) === null &&
   (!isShort(question) || history.some((turn) => turn.answered));

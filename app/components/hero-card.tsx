@@ -35,14 +35,19 @@ export function HeroCard({ still = false }: { still?: boolean }) {
           </div>
         </div>
         <p className={`${still ? "" : "hero-receipt "}flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-line pt-3 text-xs text-ink-2`}>
-          <StatusDot kind="confirmed" />{" "}
-          <span>
-            Billed: <span className="font-mono text-ink">1</span> confirmed answer
+          {/* Each dot stays with its own words when the line breaks (Step 120, finding 21). */}
+          <span className="inline-flex items-center gap-2">
+            <StatusDot kind="confirmed" />{" "}
+            <span>
+              Billed: <span className="font-mono text-ink">1</span> confirmed answer
+            </span>
           </span>{" "}
           <span aria-hidden>·</span>{" "}
-          <StatusDot kind="unverified" />{" "}
-          <span>
-            Not billed: <span className="font-mono text-ink">0</span> unverified
+          <span className="inline-flex items-center gap-2">
+            <StatusDot kind="unverified" />{" "}
+            <span>
+              Not billed: <span className="font-mono text-ink">0</span> unverified
+            </span>
           </span>
         </p>
       </section>

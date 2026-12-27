@@ -147,7 +147,7 @@ test("the team opens /team/billing and sees the confirmed answer billed, and bot
   await expect(bills.nth(0)).toContainText("€0.50");
   await expect(bills.nth(0)).toContainText("1 resolved × €0.50");
   await expect(bills.nth(1)).toContainText("Silence counts too");
-  await expect(bills.nth(1)).toContainText("(the rule Intercom's Fin uses: a chat counts as resolved after 24 hours of silence)");
+  await expect(bills.nth(1)).toContainText("(the rule Intercom's Fin uses: a chat counts as resolved if no more help is asked for within 48 hours)");
   await expect(bills.nth(1)).toContainText("€1.00");
   await expect(bills.nth(1)).toContainText("(1 resolved + 1 unverified) × €0.50");
   await expect(bills.nth(1)).toContainText("€0.50 of this bill (50%) is for chats nobody confirmed.");

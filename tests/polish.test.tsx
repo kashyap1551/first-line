@@ -100,7 +100,7 @@ describe("bar 4: in five seconds, which part is the demo and which is the real t
   });
 
   it("the two come after the headline and the line on the idea, demo first", () => {
-    const at = ["<h1", "goes quiet for 24 hours", 'href="#preview"', 'href="#code"', "</header>"].map((mark) => html.indexOf(mark));
+    const at = ["<h1", "asks for no more help within 48 hours", 'href="#preview"', 'href="#code"', "</header>"].map((mark) => html.indexOf(mark));
     expect(at.every((i) => i > -1)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
   });
