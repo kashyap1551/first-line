@@ -4,17 +4,17 @@ The bars are the night plan's. **Before** is `origin/main` at `0bb4dea` (Step 11
 
 | What | Bar | Before | After |
 |---|---|---|---|
-| Problems that are big or stop a person (3 and 4) after the walks | 0 | counted in [STEP-117-issues](rounds/STEP-117-issues.md) |**3 open** (1 rated 4, 2 rated 3): no emergency route for a taken-over account; no shared queue for a team; no faster promise for urgent matters. [STEP-122](rounds/STEP-122.md) |
+| Problems that are big or stop a person (3 and 4) after the walks | 0 | counted in [STEP-117-issues](rounds/STEP-117-issues.md) |**6 open** (2 rated 4, 4 rated 3) after two rounds of repair: no account lock or emergency route; urgent waits for office hours; no customer identity; replies only in the chat; inbox not shared across computers; a jargon reason label. [STEP-122](rounds/STEP-122.md) |
 | Accessibility scan (axe), every page and state, light and dark, 1280 and 390 | 0 findings | **0** (56 page scans, filled states included) |**0**, now with the guided try and filled states |
 | Keyboard alone, focus visible and not hidden | all yes | yes: every stop shows a focus ring and is in view |yes: every stop shows a focus ring and is in view |
-| Reading order = order on screen | yes | **no**: on a phone the chat is drawn first but the keyboard and a screen reader reach it after all 25 help articles |**yes**: the chat comes first |
+| Reading order = order on screen | yes | **no**: on a phone the chat is drawn first but the keyboard and a screen reader reach it after all 25 help articles |**yes on a phone**: the chat is drawn and read first. **On a computer** the chat, on the right, is read before the articles on the left: on purpose, and the only place the two orders differ |
 | Text at 200% | nothing sticks out | **no**: on a 390 phone `/demo` scrolls sideways by 33 px, the bill by 21 px, privacy by 13 px |nothing sticks out |
 | Buttons at least 24 px, main ones 44 px on a phone | all yes | **no**: "Clear this chat" and source links are 16 px high, one fold-out heading 20 px; Send, Yes, No, Mark done are under 44 px |yes: nothing under the sizes |
 | Less motion when asked for | yes | yes: no animation runs with reduced motion |yes |
 | Widths 320, 390, 768, 1280, 1920 | nothing sticks out or overlaps, no large empty hole | nothing sticks out; **large empty fields** above and below the inside home page on a computer |nothing sticks out or overlaps. **Not changed:** the inside home page keeps its centred layout, with empty space above and below on a computer |
-| Largest content visible, slow phone | at most 2.5 s | 1.46 to 1.55 s on six pages; **chat 2.69 s** |1.50 to 1.56 s on all seven pages measured |
+| Largest content visible, slow phone | at most 2.5 s | 1.46 to 1.55 s on six pages; **chat 2.69 s** |1.48 to 1.53 s on all seven pages measured |
 | Layout jumps, slow phone | at most 0.1 | **bill 0.948**, **chat 0.153**; inbox 0.092, others under 0.01 |0.011 or less on all seven |
-| Slowest reaction to a press, slow phone | at most 200 ms | 40 ms or less |48 ms or less |
+| Slowest reaction to a press, slow phone | at most 200 ms | 40 ms or less |24 ms or less |
 | Errors or warnings in the console | 0 | none on any page of the site; the 404 page itself logs the browser's own "404" line |none on any walk; the 404 page logs the browser's own "404" line |
 | A clear sentence and next step for: empty, loading, slow, failed, offline, too much, not found | all | see [STEP-117-issues](rounds/STEP-117-issues.md) |yes, each with a browser test |
 | Headers: content policy, no framing, no sniffing, referrer | yes, each tested | yes, tested |yes, tested |
