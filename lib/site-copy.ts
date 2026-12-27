@@ -78,7 +78,7 @@ export const HOW_IT_WORKS: { title: string; sections: CopySection[]; credit: str
       // Step 123 (night of 27 Dec): DRAFT, listed in docs/WORDS-1227.md.
       heading: "What the customer and the team get",
       blocks: [
-        { kind: "p", text: "A handover shows the team why it came, what was said around it and the day a reply is due. The team writes back in the inbox, and the reply appears in the customer's chat." },
+        { kind: "p", text: "A handover shows the team why it came, what was said around it and the day a reply is due. The team writes back in the inbox, and the reply appears in the customer's chat. Someone on the team can take a ticket, and the customer's chat says so." },
         { kind: "p", text: "Asking about it afterwards is answered by code from the chat's own record, with no second ticket." },
         { kind: "p", text: 'A few things people type first, such as "are you a bot?", get a reply from code, with no AI.' },
         { kind: "p", text: "Without the access code, a guided try lets you press prepared questions with saved answers from a test run. No AI runs there." },
@@ -132,6 +132,12 @@ export const HOW_IT_WORKS: { title: string; sections: CopySection[]; credit: str
         {
           kind: "p",
           text: "The expected results were written by hand before testing. They are never changed to make the code pass.",
+        },
+        // Night of 27 Dec, second walk: the figures for the model that answers today. DRAFT.
+        // From docs/step-93/comparison.md.
+        {
+          kind: "p",
+          text: "On the same 125 questions Claude Sonnet 5.5 gave 1 wrong answer (none among the 40 test questions), answered 27 of the 27 that the help articles cover and handed over all 6 requests that must go to a person. It missed one of the nine version 3 groups: different words, 4 of 6.",
         },
       ],
     },

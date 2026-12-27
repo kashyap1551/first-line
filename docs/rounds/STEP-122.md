@@ -60,3 +60,24 @@ The helper's rating is in "Bad"; where the builder rates it lower, both are show
 ## Checks
 
 `npm run check` and `npm run e2e` after the last change of code: in STEP-123.
+
+## Back to Part 5, then Part 7 again (27 Dec, later the same day)
+
+The plan says a 3 or 4 goes back to Part 5. The first time, the three open ones were only listed. Now:
+
+**Repaired:** a ticket can be taken ("Who has it") and the customer is told; an urgent message says whether the team is in, and if not when it is next; after a changed email address the reset link is flagged as risky; a follow-up says there is nothing more to do from here; the chat says it stays after closing the page and that no email is sent; How it works gives the figures for the model that answers today.
+
+**Walked again** by the two people who raised them (head of support, account taken over), fresh helpers, pictures only, two rounds. The second round found that on a phone "A person on the team has taken this" was out of sight: repaired, with a browser test that failed first. That last repair and the two follow-up lines were checked by the test and by the builder looking at the picture, **not by another helper**. The other six people were not walked a third time.
+
+## Open now: the bar "0 problems rated 3 or 4" is still not met, 6 are open
+
+| Bad | What | Why it stays |
+|---|---|---|
+| 4 | Nothing can lock a taken-over account, and there is no emergency contact | No such thing exists in the demo or its help centre; a button that locks nothing would mislead |
+| 4 | An urgent matter waits for office hours like any other | Help article A25 promises 1 business day, and the AI quotes it. A faster promise is the owner's (`private/PROPOSALS-1227.md`) |
+| 3 | Nobody is asked who they are; a ticket has no customer | The demo keeps no name or email, as its privacy page says; identity comes with sign-in |
+| 3 | A reply appears only in this chat, in this browser | No email address is kept and nothing sends email |
+| 3 | Three agents on three computers can't share the inbox | Needs a server that stores customers' messages |
+| 3 (builder: 2) | The reason "Hard-rule topic marked by the AI (topic check)" is jargon | Approved wording; the summary under it says what the matter is |
+
+The count rose from 3 to 6 because the fresh helpers were stricter and saw more, not because something broke. **Who judged:** AI. No real person.

@@ -22,10 +22,10 @@ import {
   yesToOffer,
   type ChatEvent,
 } from "@/lib/chat-store";
-import { CHAT } from "@/lib/chat-states";
-import { followUpAfterHandover, isFromRecord, openHandover } from "@/lib/follow-up";
+import { CHAT, INBOX_TAKEN, URGENT } from "@/lib/chat-states";
+import { followUpAfterHandover, isFromRecord, openHandover, openHandovers } from "@/lib/follow-up";
 import { openerKind } from "@/lib/openers";
-import { factsLine, handoverLead, reference } from "@/lib/handover-info";
+import { factsLine, handoverLead, officeLine, reference } from "@/lib/handover-info";
 import { followsUrgent } from "@/lib/team-inbox";
 import { statusOf } from "@/lib/status-label";
 import { store, useEvents } from "../components/use-events";
@@ -71,6 +71,8 @@ export function ChatWidget({
   const typedYes = list.at(-1)?.typedYes;
 
   // The end of the conversation, but never past the start of the newest question (Step 120, finding 11).
+  const fromTeam = list.filter((e) => e.teamReply).length + list.filter((e) => e.takenBy).length;
+
   useEffect(() => {
     const log = logRef.current;
     if (!log) return;
@@ -81,7 +83,8 @@ export function ChatWidget({
     // The chat itself may be partly above the screen: bring the new question down to it.
     const above = typedYes || !newest ? 0 : newest.getBoundingClientRect().top;
     if (above < 0) window.scrollBy(0, above - 8);
-  }, [list.length, pending, typedYes]);
+    // What the team did (a reply, a ticket taken) adds to the chat too.
+  }, [list.length, pending, typedYes, fromTeam]);
 
   /** After a click that adds a message, brings its end into view. */
   function showEndOf(id: string) {
@@ -229,6 +232,11 @@ export function ChatWidget({
               (event.outcome === "declined" || event.outcome === "clarify") &&
               openHandover(list.slice(0, index), new Date(event.at)) !== null;
             const handedOver = event.outcome === "handover";
+            // More on an urgent matter already passed on: say again what can and can't be done.
+            const moreOfUrgent =
+              handedOver &&
+              (followsUrgent(list.slice(0, index + 1), event.id) ||
+                (event.urgent === true && list.slice(0, index).some((e) => e.urgent && !e.done)));
             return (
               <Fragment key={event.id}>
               <div data-turn={event.id} className="flex flex-col gap-3">
@@ -241,9 +249,11 @@ export function ChatWidget({
                       ? (handoverLead(event) ?? (followsUrgent(list.slice(0, index + 1), event.id) ? CHAT.withUrgent : null))
                       : waitsOnTeam
                         ? CHAT.teamHasEarlier
-                        : isFromRecord(event.message ?? "") && openerKind(event.question) === "frustration"
-                          ? CHAT.sorry
-                          : null
+                        : isFromRecord(event.message ?? "") && event.message?.includes("marked urgent")
+                          ? `${URGENT.nothingMore} ${officeLine(event.at) ?? ""}`.trim()
+                          : isFromRecord(event.message ?? "") && openerKind(event.question) === "frustration"
+                            ? CHAT.sorry
+                            : null
                   }
                   facts={
                     !handedOver
@@ -252,7 +262,17 @@ export function ChatWidget({
                         ? `Reference ${reference(event.id)}.`
                         : factsLine(event)
                   }
-                  promise={handedOver && !event.teamReply ? CHAT.replyComesHere : undefined}
+                  promises={
+                    handedOver && !event.teamReply
+                      ? [
+                          moreOfUrgent ? URGENT.nothingMore : null,
+                          event.safety_steps ? URGENT.resetWarning : null,
+                          event.urgent || moreOfUrgent ? officeLine(event.at) : null,
+                          CHAT.replyComesHere,
+                          URGENT.stays,
+                        ].filter((line) => line !== null)
+                      : []
+                  }
                   canPick={canPick}
                   onPick={(title) => void submit(title, true)}
                   onFeedback={(fb) => {
@@ -281,6 +301,15 @@ export function ChatWidget({
               </Fragment>
             );
           })}
+          {/* Said at the end of the chat, where the customer is looking. */}
+          {openHandovers(list, new Date())
+            .filter((ticket) => ticket.takenBy)
+            .map((ticket) => (
+              <div key={`taken-${ticket.id}`} data-turn={`taken-${ticket.id}`} className="text-xs text-ink-2">
+                <p className="font-semibold">{reference(ticket.id)}</p>
+                <p>{INBOX_TAKEN.customer}</p>
+              </div>
+            ))}
           {pending !== null && (
             <div data-turn="pending" className="flex flex-col gap-3">
               <Bubble from="customer">{pending}</Bubble>

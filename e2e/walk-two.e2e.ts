@@ -63,3 +63,39 @@ test("without the code, a locked page says why it shows the front door", async (
   await page.getByRole("link", { name: "Try it without a code instead" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Try FirstLine without a code");
 });
+
+test("an urgent ticket: the customer hears when the team is in, and that someone has taken it", async ({ page }) => {
+  await open(page);
+  await ask(page, "Someone logged into my account from another country.");
+  await expect(chat(page).getByText(/^You wrote (during|outside) office hours/)).toBeVisible();
+  await expect(chat(page).getByText("If your email address was changed, a password reset link may go to the new address.")).toBeVisible();
+  await expect(chat(page).getByText("It stays in this browser if you close the page. No email is sent.")).toBeVisible();
+  await ask(page, "hello?? is anyone there");
+  await expect(chat(page).getByText(/^I can't do anything more from here: the team has to act\. You wrote (during|outside) office hours/)).toBeVisible();
+  await expect(chat(page).getByText("A person on the team has taken this.")).toHaveCount(0);
+
+  await page.getByRole("link", { name: "See what the team sees" }).click();
+  await expect(page.getByText("1 open ticket has nobody yet.")).toBeVisible();
+  await page.getByLabel("Who has it").selectOption("Agent 2");
+  await expect(page.getByText("Every open ticket has someone.")).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+  await page.getByRole("link", { name: "Customer view" }).first().click();
+  // At the end of the chat, where the customer is looking, not up under the first message.
+  await expect(chat(page).getByText("A person on the team has taken this.")).toBeInViewport();
+});
+
+test("on a phone, what the team did is in view when the customer comes back", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page);
+  await ask(page, "Someone logged into my account from another country.");
+  await ask(page, "I think my password was stolen too, what now?");
+  // The follow-up says the same two things: there is nothing more to do here, and when the team is in.
+  await expect(chat(page).getByText("I can't do anything more from here: the team has to act.").last()).toBeVisible();
+  await ask(page, "hello?? is anyone there");
+
+  await page.getByRole("link", { name: "See what the team sees" }).click();
+  await page.getByLabel("Who has it").last().selectOption("Agent 1");
+  await page.getByRole("link", { name: "Customer view" }).first().click();
+  await expect(chat(page).getByText("A person on the team has taken this.")).toBeInViewport();
+});

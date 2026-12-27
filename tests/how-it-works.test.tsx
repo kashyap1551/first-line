@@ -41,7 +41,7 @@ What happens to a question
 9. The customer decides. "Did this solve it?" Yes is the only thing that counts as resolved.
 
 What the customer and the team get
-A handover shows the team why it came, what was said around it and the day a reply is due. The team writes back in the inbox, and the reply appears in the customer's chat.
+A handover shows the team why it came, what was said around it and the day a reply is due. The team writes back in the inbox, and the reply appears in the customer's chat. Someone on the team can take a ticket, and the customer's chat says so.
 Asking about it afterwards is answered by code from the chat's own record, with no second ticket.
 A few things people type first, such as "are you a bot?", get a reply from code, with no AI.
 Without the access code, a guided try lets you press prepared questions with saved answers from a test run. No AI runs there.
@@ -59,6 +59,7 @@ C37 (a payout that has not arrived, which should go to a person) and C100 (a fol
 A failed quote, or a reply the AI service refuses, gets one more try. Each run used 6 of them: counted run 1 had 6 failed quotes, counted run 2 had 5 failed quotes and 1 refused reply. In each run 4 of the 6 were then answered, and 2 went to a person because the quote failed again (C13 and C108 in run 1; C13 and C89 in run 2). The two runs gave the same result for 120 of the 125 questions.
 No held-out run was made on version 2. The held-out run for version 3 (questions nobody building it had seen) comes after the launch.
 The expected results were written by hand before testing. They are never changed to make the code pass.
+On the same 125 questions Claude Sonnet 5.5 gave 1 wrong answer (none among the 40 test questions), answered 27 of the 27 that the help articles cover and handed over all 6 requests that must go to a person. It missed one of the nine version 3 groups: different words, 4 of 6.
 
 Known limits
 - English only. Other languages go to a person.

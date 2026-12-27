@@ -21,12 +21,34 @@ export const CHAT = {
 
 /** The bill page's new words (Step 120). DRAFT. */
 /** The reply box in the team's inbox (Step 122). */
+/** Under an urgent reply (second walk of 27 Dec). */
+export const URGENT = {
+  resetWarning: "If your email address was changed, a password reset link may go to the new address.",
+  stays: "It stays in this browser if you close the page. No email is sent.",
+  nothingMore: "I can't do anything more from here: the team has to act.",
+} as const;
+
+export const INBOX_TAKEN = {
+  label: "Who has it",
+  nobody: "Nobody yet",
+  hint: "Saved in this browser only.",
+  /** The line above the list. */
+  count: (n: number) =>
+    n === 0
+      ? "Every open ticket has someone."
+      : n === 1
+        ? "1 open ticket has nobody yet."
+        : `${n} open tickets have nobody yet.`,
+  /** What the customer sees. */
+  customer: "A person on the team has taken this.",
+} as const;
+
 export const INBOX_REPLY = {
   label: "Reply to the customer",
   hint: "It appears in their chat in this browser. Nothing is sent.",
   send: "Send reply",
   about:
-    "Each handover shows why FirstLine passed it on, what was said around it and the day a reply is due. Write back here, and the customer sees your words in their chat. Mark it done when the matter is finished.",
+    "Each handover shows why FirstLine passed it on, what was said around it and the day a reply is due. Write back here, and the customer sees your words in their chat. Mark it done when the matter is finished. The demo keeps no name or email, so a ticket shows what was written, not who wrote it.",
 } as const;
 
 export const BILL = {

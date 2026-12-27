@@ -97,3 +97,23 @@ Title: FirstLine: AI support that bills only when the customer says it helped. I
 ## How it works, new section (Step 123), DRAFT
 
 "What the customer and the team get": four points on the handover and the team's reply, asking afterwards, replies from code, and the guided try. The exact text is in lib/site-copy.ts.
+
+## Back to Part 5 after the second walk, DRAFT
+
+| Where | Words |
+|---|---|
+| Chat, urgent, sent outside office hours | You wrote outside office hours: the team is next in on [day] at 9:00 CET. |
+| Chat, urgent, sent during office hours | You wrote during office hours (Monday to Friday, 9:00–17:00 CET). |
+| Chat, once a ticket has a name | A person on the team has taken this. |
+| Inbox | Who has it / Nobody yet / Agent 1, 2, 3 / Saved in this browser only. |
+| Inbox, above the open list | 1 open ticket has nobody yet. / Every open ticket has someone. |
+
+## After the third walk, DRAFT
+
+| Where | Words |
+|---|---|
+| Chat, urgent security reply | If your email address was changed, a password reset link may go to the new address. |
+| Chat, under a handover | It stays in this browser if you close the page. No email is sent. |
+| Chat, asking after an urgent ticket | I can't do anything more from here: the team has to act. |
+| Inbox, added to the line at the top | The demo keeps no name or email, so a ticket shows what was written, not who wrote it. |
+| How it works | On the same 125 questions Claude Sonnet 5.5 gave 1 wrong answer (none among the 40 test questions), answered 27 of the 27 that the help articles cover and handed over all 6 requests that must go to a person. It missed one of the nine version 3 groups: different words, 4 of 6. |

@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
-import { addReply, REPLY_MAX, markDone, quoteTexts, type ChatEvent } from "@/lib/chat-store";
-import { INBOX_REPLY } from "@/lib/chat-states";
+import { addReply, AGENTS, markDone, quoteTexts, REPLY_MAX, setTakenBy, untaken, type ChatEvent } from "@/lib/chat-store";
+import { INBOX_REPLY, INBOX_TAKEN } from "@/lib/chat-states";
 import { replyFor } from "@/lib/chat-messages";
 import { aboutLine, factsLine } from "@/lib/handover-info";
 import { chatAround, followsUrgent, INBOX, inbox, teamReason, waitingText } from "@/lib/team-inbox";
@@ -43,6 +43,35 @@ function Turns({ label, turns }: { label: string; turns: ChatEvent[] }) {
         ))}
       </div>
     </div>
+  );
+}
+
+/** Which of the team has the ticket, so that two people don't answer it. */
+function TakenBy({ value, onTake }: { value: string; onTake: (name: string | null) => void }) {
+  const id = useId();
+  return (
+    <p className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+      <label htmlFor={id} className="font-medium text-ink-2">
+        {INBOX_TAKEN.label}
+      </label>
+      <select
+        id={id}
+        value={value}
+        onChange={(e) => onTake(e.target.value || null)}
+        aria-describedby={`${id}-hint`}
+        className="rounded-lg border border-line bg-bg px-2 py-1.5 max-lg:min-h-11 text-sm text-ink focus-visible:outline-2 focus-visible:outline-accent"
+      >
+        <option value="">{INBOX_TAKEN.nobody}</option>
+        {AGENTS.map((name) => (
+          <option key={name} value={name}>
+            {name}
+          </option>
+        ))}
+      </select>
+      <span id={`${id}-hint`} className="text-ink-2">
+        {INBOX_TAKEN.hint}
+      </span>
+    </p>
   );
 }
 
@@ -92,6 +121,7 @@ export function Card({
   now,
   onDone = () => store.save(markDone(store.load(), event.id)),
   onReply,
+  onTake,
 }: {
   event: ChatEvent;
   events: ChatEvent[];
@@ -100,6 +130,8 @@ export function Card({
   onDone?: () => void;
   /** Keeps a reply to the customer. Without it there is no reply box (the guided try). */
   onReply?: (text: string) => void;
+  /** Gives the ticket to one of the team. Without it there is no choice (the guided try). */
+  onTake?: (name: string | null) => void;
 }) {
   const about = aboutLine(event);
   const followUp = followsUrgent(events, event.id);
@@ -160,6 +192,7 @@ export function Card({
         </div>
       )}
       <Turns label="Written after this" turns={after} />
+      {onTake && !event.done && <TakenBy value={event.takenBy ?? ""} onTake={onTake} />}
       {event.teamReply ? (
         <div className="mt-3 rounded-lg border border-accent p-3 text-sm">
           <p className="text-xs font-medium text-ink-2">
@@ -224,6 +257,11 @@ export function TeamInbox() {
           </button>
         ))}
       </div>
+      {show === "open" && open.length > 0 && (
+        <p role="status" className="mb-3 text-sm text-ink-2">
+          {INBOX_TAKEN.count(untaken(events))}
+        </p>
+      )}
       {shown.length === 0 ? (
         <p className="text-sm text-ink-2">
           {show === "open" ? "No open handovers." : "Nothing marked done yet."}
@@ -237,6 +275,7 @@ export function TeamInbox() {
               events={events}
               now={now}
               onReply={(text) => store.save(addReply(store.load(), event.id, text, new Date().toISOString()))}
+              onTake={(name) => store.save(setTakenBy(store.load(), event.id, name))}
             />
           ))}
         </ul>

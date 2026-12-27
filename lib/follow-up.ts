@@ -28,7 +28,7 @@ function asksAfter(message: string): boolean {
 }
 
 /** The handovers the team hasn't marked done, at most three days old, oldest first. */
-const openHandovers = (events: ChatEvent[], now: Date) =>
+export const openHandovers = (events: ChatEvent[], now: Date) =>
   events.filter((e) => e.outcome === "handover" && e.done !== true && now.getTime() - Date.parse(e.at) <= OPEN_FOR_MS);
 
 /** The newest of them, or null. */

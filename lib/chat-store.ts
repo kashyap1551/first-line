@@ -91,7 +91,13 @@ export type ChatEvent = {
   done?: boolean;
   /** What the team wrote back (Step 122). Shown in the chat; never sent anywhere. */
   teamReply?: { text: string; at: string };
+  /** Who on the team has the ticket. Saved in this browser only. */
+  takenBy?: Agent;
 };
+
+/** A team of three, without names: nobody real is meant. */
+export const AGENTS = ["Agent 1", "Agent 2", "Agent 3"] as const;
+export type Agent = (typeof AGENTS)[number];
 
 /** The longest reply the team can write. */
 export const REPLY_MAX = 500;
@@ -156,6 +162,7 @@ const StoredEventSchema = z.object({
   feedback: z.union([z.null(), z.literal("yes"), z.literal("no")]),
   done: z.boolean().optional(),
   teamReply: z.object({ text: z.string().max(REPLY_MAX), at: z.string() }).optional(),
+  takenBy: z.enum(AGENTS).optional(),
 });
 
 /**
@@ -214,6 +221,20 @@ export function addReply(events: ChatEvent[], id: string, text: string, at: stri
   if (!target || target.outcome !== "handover" || target.teamReply || !words || words.length > REPLY_MAX) return events;
   return events.map((e) => (e === target ? { ...target, teamReply: { text: words, at } } : e));
 }
+
+/** Gives a handover to one of the team, or back to nobody (null). Anything else changes nothing. */
+export function setTakenBy(events: ChatEvent[], id: string, name: string | null): ChatEvent[] {
+  const target = events.find((e) => e.id === id);
+  const agent = AGENTS.find((a) => a === name);
+  if (!target || target.outcome !== "handover" || (name !== null && !agent)) return events;
+  const rest = { ...target };
+  delete rest.takenBy;
+  return events.map((e) => (e === target ? (agent ? { ...rest, takenBy: agent } : rest) : e));
+}
+
+/** How many open handovers nobody has yet. */
+export const untaken = (events: ChatEvent[]) =>
+  events.filter((e) => e.outcome === "handover" && e.done !== true && !e.takenBy).length;
 
 /**
  * The tickets whose reply is shown after the chat's message number `index`: each reply sits at the

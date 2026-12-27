@@ -32,18 +32,42 @@ const nextBusinessDay = (day: Date) => {
   return next;
 };
 
-/** "Monday 28 December": the day a reply is due for a message sent at this time. Null if the time is unreadable. */
-export function replyByDay(at: string): string | null {
+/** The Berlin calendar day and hour of a time; null if the time is unreadable. */
+function berlin(at: string): { day: Date; hour: number } | null {
   const sent = new Date(at);
   if (Number.isNaN(sent.getTime())) return null;
   const parts = Object.fromEntries(BERLIN.formatToParts(sent).map((p) => [p.type, Number(p.value)]));
-  // The Berlin calendar day, held as a UTC date so that counting days is simple.
-  const day = new Date(Date.UTC(parts.year, parts.month - 1, parts.day));
+  // Held as a UTC date so that counting days is simple.
+  return { day: new Date(Date.UTC(parts.year, parts.month - 1, parts.day)), hour: parts.hour };
+}
+
+const dayName = (day: Date) => `${WEEKDAYS[day.getUTCDay()]} ${day.getUTCDate()} ${MONTHS[day.getUTCMonth()]}`;
+
+/**
+ * For an urgent message (back to Part 5, night of 27 Dec): whether the team was there when it
+ * was sent, and if not, when it is next. It promises nothing faster than the help centre does.
+ * Public holidays are not counted.
+ */
+export function officeLine(at: string): string | null {
+  const sent = berlin(at);
+  if (!sent) return null;
+  const open = isBusinessDay(sent.day);
+  if (open && sent.hour >= OPEN_HOUR && sent.hour < CLOSE_HOUR) {
+    return "You wrote during office hours (Monday to Friday, 9:00–17:00 CET).";
+  }
+  const next = open && sent.hour < OPEN_HOUR ? sent.day : nextBusinessDay(sent.day);
+  return `You wrote outside office hours: the team is next in on ${dayName(next)} at 9:00 CET.`;
+}
+
+/** "Monday 28 December": the day a reply is due for a message sent at this time. Null if the time is unreadable. */
+export function replyByDay(at: string): string | null {
+  const sent = berlin(at);
+  if (!sent) return null;
+  const { day, hour } = sent;
   const open = isBusinessDay(day);
-  const due = open && parts.hour < OPEN_HOUR ? day : nextBusinessDay(day);
+  const due = open && hour < OPEN_HOUR ? day : nextBusinessDay(day);
   // Sent in office hours: the next business day. Before opening: the same day. Otherwise: the next one.
-  const by = open && parts.hour >= OPEN_HOUR && parts.hour < CLOSE_HOUR ? nextBusinessDay(day) : due;
-  return `${WEEKDAYS[by.getUTCDay()]} ${by.getUTCDate()} ${MONTHS[by.getUTCMonth()]}`;
+  return dayName(open && hour >= OPEN_HOUR && hour < CLOSE_HOUR ? nextBusinessDay(day) : due);
 }
 
 /** The line the customer and the team both see. */
