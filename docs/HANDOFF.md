@@ -1,33 +1,16 @@
-# Handoff, 17 Dec 2026
+# Handoff, 27 Dec 2026
 
 FirstLine is a demo AI support agent. The owner, Chinmay, is a business student: report in plain words. Live site: https://first-line-sand.vercel.app, deployed from `main`. Read CLAUDE.md first.
 
 ## Branches
-- **`main`** (`2cd8e61`): everything through Step 111. This is what is live, so the live site does not show Step 112 yet.
-- **`step-112-polish`** (`e0c0790`): Step 112, pushed, not merged.
-- **Current: `step-113-docs`**, pushed, not merged. It was made from `step-112-polish`, so it contains Step 112: merging this one branch brings both.
+- **`main`** (`0bb4dea`): what is live.
+- **Current: `overnight-1227`**, pushed, not merged. Made from `main`. Steps 116 to 123: walk-throughs, attempts to break it, a comparison, repairs, a guided try without a code, a second walk. `docs/rounds/`, `docs/SCORECARD.md`.
 - **Never check out or push `step-96-case-study`** (old, unmerged): its secret scan opens the held-out folder.
 
-## Done on 16 Dec
-- 97: home-page card shows a Claude reply
-- 98: walked the site, fixed the top 5 problems
-- 99: Fin's 24-hour fact, with its source
-- 100: held-out runner built
-- 101: AI cost model
-- 102: every README and PRD number traced
-- 103: user-test kit
-- 104: flaky tests fixed
-- 105: held-out folder closed to every other tool
-- 106: reviewer-approved wording
-- 107: "Latest test run" on README and How it works
-- 108: case study updated; interview script also written (both in `private/`)
-- 109: held-out result recorded (PR #26)
-- 110: public front door and the case-study link in the footer (PR #25)
-
-## Done on 17 Dec
-- 111: the README's top picture is the public front door (PR #28)
-- 112: final polish before applications: the "Still being built" line, the new sentence on the code box, two buttons under the headline ("The demo" and "Access code"), dead ends fixed. `docs/rounds/STEP-112.md`
-- 113: the README describes the front door as Step 112 leaves it, the phone picture shows Claude Sonnet 5.5's answer, one page of interview notes in `private/INTERVIEW-NOTES.md`, this file. `docs/rounds/STEP-113.md`
+## Open after the night of 27 Dec
+- Three problems rated 3 or 4 remain: `docs/rounds/STEP-122.md`.
+- New words are DRAFT: `docs/WORDS-1227.md`.
+- Proposed hard-rule change (not made): `private/PROPOSALS-1227.md`.
 
 ## Held-out test: done
 The owner ran it once on 16 Dec 2026, with Claude Sonnet 5.5: **10 of 10 right, 0 wrong, 3 handed over** (none unneeded), **$0.0596**. There is nothing to run.
@@ -36,7 +19,7 @@ The 10 questions were written by the reviewer (an AI), at the owner's request, a
 
 ## Waiting
 **Owner**
-- Merge `step-113-docs` (Steps 112 and 113 together). `npm run e2e` first.
+- Read `private/MORNING-NEW-VERSION.md`, then decide whether to merge `overnight-1227`. `npm run e2e` first.
 - Confirm `ANTHROPIC_API_KEY` is set in Vercel. No record that it is; without it Groq answers.
 - Hand-score the two version 3 test runs.
 - Send `private/user-test/1-recruiting-message.md`.
@@ -49,7 +32,7 @@ The 10 questions were written by the reviewer (an AI), at the owner's request, a
 - New words, if wanted, for two places that still call the whole site private, now that the front door is public: the browser tab "FirstLine: private demo", and the Impressum's "a private portfolio project ... shared by invitation" (both in `lib/site-copy.ts`).
 - Read Step 113's new README words: the top picture's description, the "Live demo" line and "What you can try". They are the builder's and not marked DRAFT.
 
-**Builder:** nothing assigned. Noticed: the README's "How it's tested" gives the counts of 10 Dec (1,762 tests, 182 browser runs). On 17 Dec it is 2,315 and 462.
+**Builder:** nothing assigned.
 
 ## Standing rules
 - No paid AI calls without the owner's go word.
@@ -64,6 +47,6 @@ The 10 questions were written by the reviewer (an AI), at the owner's request, a
 - No push or merge without "go". No force-push, no deleting branches. `gh` is not installed.
 
 ## Next round
-**Step 114.**
+**Step 124.**
 
 Older history: `git show 63ca4c2:docs/HANDOFF.md`. Decisions: `docs/DECISIONS.md`.

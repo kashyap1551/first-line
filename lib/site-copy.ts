@@ -75,6 +75,16 @@ export const HOW_IT_WORKS: { title: string; sections: CopySection[]; credit: str
       ],
     },
     {
+      // Step 123 (night of 27 Dec): DRAFT, listed in docs/WORDS-1227.md.
+      heading: "What the customer and the team get",
+      blocks: [
+        { kind: "p", text: "A handover shows the team why it came, what was said around it and the day a reply is due. The team writes back in the inbox, and the reply appears in the customer's chat." },
+        { kind: "p", text: "Asking about it afterwards is answered by code from the chat's own record, with no second ticket." },
+        { kind: "p", text: 'A few things people type first, such as "are you a bot?", get a reply from code, with no AI.' },
+        { kind: "p", text: "Without the access code, a guided try lets you press prepared questions with saved answers from a test run. No AI runs there." },
+      ],
+    },
+    {
       heading: "What gets billed",
       blocks: [
         {

@@ -40,6 +40,12 @@ What happens to a question
 8. No dead ends. If the AI is busy, slow, unreachable or switched off, the question goes to the team. If a question is off-topic, or only half answered, the customer is offered a person. None of these is billed.
 9. The customer decides. "Did this solve it?" Yes is the only thing that counts as resolved.
 
+What the customer and the team get
+A handover shows the team why it came, what was said around it and the day a reply is due. The team writes back in the inbox, and the reply appears in the customer's chat.
+Asking about it afterwards is answered by code from the chat's own record, with no second ticket.
+A few things people type first, such as "are you a bot?", get a reply from code, with no AI.
+Without the access code, a guided try lets you press prepared questions with saved answers from a test run. No AI runs there.
+
 What gets billed
 Only questions the customer marked as solved. A customer who goes quiet is shown as "unverified" and never billed. The billing page shows the same month under both rules side by side: confirmed only (FirstLine) and "silence counts too" (the rule Intercom's Fin uses).
 

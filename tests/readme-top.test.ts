@@ -18,7 +18,7 @@ const LINKS =
 // Step 111 (17 Dec): the picture is the public front door. Step 113 (17 Dec): its description follows the front door
 // of Step 112. Step 115 (17 Dec): the button is "Enter access code", and the "Still being built" line is on the site only.
 const PICTURE =
-  '![FirstLine\'s front door on a computer: the headline "AI support that bills only when the customer says it helped", two buttons ("The demo" and "Enter access code"), the three examples (an answered question, a question handed to a person, and one month billed two ways), the access code box and the footer](docs/pictures/front-door.jpg)';
+  '![FirstLine\'s front door on a computer: the headline "AI support that bills only when the customer says it helped", two buttons ("The demo" and "Enter access code") with "Try it without a code" under them, the three examples (an answered question, a question handed to a person, and one month billed two ways), the access code box and the footer](docs/pictures/front-door.jpg)';
 const LIVE_DEMO =
   "**Live demo:** https://first-line-sand.vercel.app (invite-only). Needs an access code. Ask for one at [contact@chinmaykashyap.com](mailto:contact@chinmaykashyap.com). The Impressum and Privacy pages open without the code. So does the front door.";
 

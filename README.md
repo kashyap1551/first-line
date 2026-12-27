@@ -4,7 +4,7 @@ An AI support agent that answers from your help articles, hands over when unsure
 
 [Live demo (invite-only)](https://first-line-sand.vercel.app) · [See it without a code](https://first-line-sand.vercel.app/access#preview)
 
-![FirstLine's front door on a computer: the headline "AI support that bills only when the customer says it helped", two buttons ("The demo" and "Enter access code"), the three examples (an answered question, a question handed to a person, and one month billed two ways), the access code box and the footer](docs/pictures/front-door.jpg)
+![FirstLine's front door on a computer: the headline "AI support that bills only when the customer says it helped", two buttons ("The demo" and "Enter access code") with "Try it without a code" under them, the three examples (an answered question, a question handed to a person, and one month billed two ways), the access code box and the footer](docs/pictures/front-door.jpg)
 
 Tallyfox and every question are invented.
 
@@ -24,6 +24,9 @@ Tallyfox and every question are invented.
 - **Gaps in the help articles.** Code groups the questions the AI could not answer. An AI model drafts an article for five of them, with the source sentence beside every fact. Each draft is marked "needs approval", and nothing is published by itself.
 - **AI reads, code counts.** A small model (Claude Haiku 5.5) picks one topic per question and copies the words that made it pick; plain code checks and counts them.
 - **Claude Sonnet 5.5 writes the answers,** and Groq takes over if Claude doesn't reply.
+- **A guided try without a code.** Press twelve prepared questions of an invented customer and watch the team's inbox and the bill. The answers are saved from a test run of 15 Dec 2026, or decided by code; no AI runs there and there is nowhere to type.
+- **The team can write back.** A handover shows the team why it came, what was said around it and the day a reply is due; the reply appears in the customer's chat.
+- **The chat remembers a handover.** "Any update?" is answered from the chat's own record, with no second ticket.
 
 ![The home page: a recorded answer with its quote from a help article, confirmed with Yes](docs/pictures/showcase/desktop-hero.png)
 
@@ -58,13 +61,13 @@ FirstLine is a demo of an AI support agent. It answers customers' questions from
 **With the code.** Under the examples is the code box: "To try FirstLine on your own questions, enter the access code." It opens the rest of the site:
 
 - **Customer view** (`/demo`): ask the Tallyfox help widget a question. Answers show the exact quote they rest on; questions that mention risky topics, like refunds or security, go straight to a person.
-- **Team inbox** (`/team`): every handover, with the reason and a summary.
+- **Team inbox** (`/team`): every handover, with the reason, a summary, the messages around it and a box to write back.
 - **Billing** (`/team/billing`): the same month billed two ways, side by side: confirmed only (FirstLine) and "silence counts too" (the rule Intercom's Fin uses), with the list of answers nobody confirmed.
 - **How it works** (`/how-it-works`): the flow, the measurements and the privacy note.
 
 ## The problem
 
-Support tools are moving from "per seat" to "per result" pricing **[V]**. The question is what counts as a result. Intercom's Fin charges $0.99 per resolution. Its help page says a resolution is counted when the customer confirms the answer helped, or when the customer "exits the conversation without requesting further assistance", which Intercom calls an "assumed resolution". Fin's pricing help page adds the wait: "A Resolution is an outcome where the customer confirms Fin resolved the issue or does not request more help within 48 hours of Fin's first answer." ([source](https://fin.ai/help/en/articles/13975800), read 27 Dec 2026) **[V]**. Intercom now calls these "outcomes". So a customer who gave up can be billed as a success. Buyers have raised this on Intercom's own community forum, and trade press has made the same point **[V]**.
+AI support can be priced per result instead of per seat, and then the question is what counts as a result. Intercom's Fin charges $0.99 per resolution. Its help page says a resolution is counted when the customer confirms the answer helped, or when the customer "exits the conversation without requesting further assistance", which Intercom calls an "assumed resolution". Fin's pricing help page adds the wait: "A Resolution is an outcome where the customer confirms Fin resolved the issue or does not request more help within 48 hours of Fin's first answer." ([source](https://fin.ai/help/en/articles/13975800), read 27 Dec 2026) **[V]**. Intercom now calls these "outcomes". So a customer who gave up can be billed as a success. Buyers have raised this on [Intercom's own community forum](https://community.intercom.com/fin-product-feedback-member-group-49/fin-s-flawed-resolution-assumption-10516), and [trade press](https://www.destinationcrm.com/Articles/ReadArticle.aspx?ArticleID=176567) has made the same point **[V]**.
 
 Sources: [Intercom: Fin outcomes](https://www.intercom.com/help/en/articles/8205718-fin-ai-agent-outcomes) · [Fin help: Fin pricing, outcomes](https://fin.ai/help/en/articles/13975800-fin-pricing-outcomes) · [Intercom Community: "Fin's flawed resolution assumption"](https://community.intercom.com/fin-product-feedback-member-group-49/fin-s-flawed-resolution-assumption-10516) · [destinationCRM, 14 Sep 2026](https://www.destinationcrm.com/Articles/ReadArticle.aspx?ArticleID=176567)
 
@@ -146,9 +149,13 @@ Numbers from 10 Dec 2026.
 - **The AI's answers** are measured separately, by the eval above. Version 2: two counted runs of the same 60 questions; counted run 1 passed all seven bars and counted run 2 missed one (answer cases 23 of 27, bar at least 24). Version 3: two counted runs of the 125 questions; both passed all seven bars from versions 1 and 2, and both missed three of the nine version 3 groups (table above).
 - **Real Safari and iPhone** aren't covered by the automated tests; they're checked by hand on the live site before it's shared.
 
+On 27 Dec 2026, after a night of walk-throughs and repairs: **2,797 automated tests** pass, and **285 browser tests, run in both engines, 570 runs in all**: 569 pass and 1 is skipped. The counts above are the earlier ones.
+
 ## Known limits
 
 - English only. Other languages go to a person.
+- No emergency route for a taken-over account: it is marked urgent, but nothing can lock it, and no faster reply is promised.
+- The team inbox lives in one browser: no shared queue and no assigning, which would need a server and accounts.
 - A security message in another language goes to a person but isn't marked urgent.
 - A very short message (one or two words) gets "Did you mean" or "say a bit more" unless it follows an answer, even when it is urgent, such as "locked out"; the reply always offers a person. Hard-rule words such as "hacked" or "refund" still go straight to a person.
 - Keyword search still misses some different wording ("branding" where the article says "logo") and long questions. These end up as handovers, not wrong answers.
