@@ -8,7 +8,8 @@ FirstLine is a demo AI support agent. The owner, Chinmay, is a business student:
 - **Never check out or push `step-96-case-study`** (old, unmerged): its secret scan opens the held-out folder.
 
 ## Open after the night of 27 Dec
-- Six problems rated 3 or 4 remain: `docs/rounds/STEP-122.md`.
+- Four problems rated 3 or 4 remain (taken-over account, no customer identity): the last section of `docs/rounds/STEP-122.md`.
+- A saved chat ending in a long reply shows it after 2.7 s on a slow phone (bar 2.5 s).
 - New words are DRAFT: `docs/WORDS-1227.md`.
 - Proposed hard-rule change (not made): `private/PROPOSALS-1227.md`.
 
