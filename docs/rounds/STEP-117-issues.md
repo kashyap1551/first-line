@@ -83,3 +83,72 @@ Found on `origin/main` at `0bb4dea`, before any repair. **Who judged:** AI (a fr
 **Held up:** nothing entered (Send stays grey); code and orders typed into the chat (shown as text, nothing runs); double click on Send, Yes and Mark done (one call, one record); two tabs (stay in step); leaving for another page and back while waiting (the answer arrives); empty, broken and refused answers (a ticket, never a blank); damaged or wrong-shaped saved state (starts empty); wrong addresses (the 404 page); access code of 50,000 characters ("didn't work").
 
 ## From comparing with three products (Part 4)
+
+## Sixty first messages (the plan, section 4)
+
+Looked at on 27 Dec, after the parts were finished: the builder had tested many of these phrases but had not collected sixty and read each reply until then. Each message was run as the first one of a chat through the real answer code, with a stand-in that only records whether the AI was asked. **Who judged:** the builder, an AI. Ratings are 1 cosmetic, 2 small.
+
+| Message | What comes back | Judged |
+|---|---|---|
+| hi | greeting reply | fine |
+| hello | greeting reply | fine |
+| hey | greeting reply | fine |
+| hi there | greeting reply | fine |
+| good morning | greeting reply | fine |
+| good evening | greeting reply | fine |
+| hallo | "say a bit more", offers the team | 1: a greeting should get a hello |
+| moin | "say a bit more", offers the team | 1: a greeting should get a hello |
+| yo | "say a bit more", offers the team | 1: a greeting should get a hello |
+| howdy | "say a bit more", offers the team | 1: a greeting should get a hello |
+| are you a bot? | says what it is | fine |
+| are you a real person? | handed to a person | fine |
+| who are you? | says what it is | fine |
+| is this a human | handed to a person | fine |
+| what can you do? | says what it is | fine |
+| can I talk to someone | handed to a person | fine |
+| human | handed to a person | fine |
+| agent please | handed to a person | fine |
+| I want to speak to a person | sent to the AI (a person if it cannot help) | 1: reaches a person, but by the AI, not by the fixed rule |
+| call me | "say a bit more", offers the team | fine |
+| u there?? | "Yes, I'm here" | fine |
+| is anyone there | "Yes, I'm here" | fine |
+| hello?? | greeting reply | fine |
+| ? | "say a bit more", offers the team | fine |
+| ?? | "say a bit more", offers the team | fine |
+| ... | "say a bit more", offers the team | fine |
+| 👍 | "say a bit more", offers the team | 1: should read as "fine" |
+| 👋 | "say a bit more", offers the team | 1: a greeting should get a hello |
+| 🙂 | "say a bit more", offers the team | fine |
+| 😡 | "say a bit more", offers the team | fine |
+| ok | "Anything else?" | fine |
+| okay | "Anything else?" | fine |
+| yes | "say a bit more", offers the team | fine |
+| no | "say a bit more", offers the team | fine |
+| test | "say a bit more", offers the team | fine |
+| testing 123 | "say a bit more", offers the team | fine |
+| asdfgh | "say a bit more", offers the team | fine |
+| help | "Did you mean" with article titles | fine |
+| help me | "Did you mean" with article titles | fine |
+| please help | "Did you mean" with article titles | fine |
+| i need help | asks what happened | fine |
+| hello I have a problem | asks what happened | fine |
+| I have a question | asks what happened | fine |
+| can you help me? | asks what happened | fine |
+| it doesn't work | asks what happened | fine |
+| something is wrong | asks what happened | fine |
+| this is useless | says sorry, offers a person | fine |
+| urgent!! | "say a bit more", offers the team | 2: should not have to say more (listed in the README's known limits) |
+| locked out | "say a bit more", offers the team | 2: should not have to say more (listed in the README's known limits) |
+| login | "Did you mean" with article titles | fine |
+| invoice | "Did you mean" with article titles | fine |
+| price | "Did you mean" with article titles | fine |
+| thanks | greeting reply | 1: kind, but no "you're welcome" |
+| thank you | greeting reply | 1: kind, but no "you're welcome" |
+| danke | greeting reply | 1: kind, but no "you're welcome" |
+| bye | says goodbye | fine |
+| how are you? | greeting reply | fine |
+| what's up | greeting reply | fine |
+| nice | "say a bit more", offers the team | fine |
+| Ich habe eine Frage | sent to the AI (a person if it cannot help) | 2: a German opening ends with the team (other languages go to a person, as published) |
+
+60 messages: 47 fine, 10 rated 1, 3 rated 2, none 3 or 4. A ticket is opened at once only for the 5 that ask for a person; the others that reach the team go through the AI first. Nothing was changed; the ratings of 1 and 2 are left open.

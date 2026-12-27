@@ -21,3 +21,7 @@
 
 ## Not done
 - Nothing was merged, so the live site shows none of tonight's work.
+
+## Added after the morning page was first written
+- The sixty first messages from the plan were not yet collected and read one by one. Done now: `docs/rounds/STEP-117-issues.md`, last section. 47 fine, 10 rated 1, 3 rated 2, left open.
+- One browser test ("Forget the code") failed once with two 404 lines in the console, with no code change. Alone it passed 32 of 32, and the next complete run passed: 569, 1 skipped. My guess, not proven: a page preload still running while the code is deleted.
