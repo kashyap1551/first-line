@@ -128,7 +128,10 @@ function AddPanel({ articles }: { articles: OwnArticle[] }) {
 
       <p className="mt-4 text-sm text-ink-2">{OWN.used(used, articles.length)}</p>
       {report && (
-        <div role="status" className="mt-2 rounded-lg border border-line bg-bg px-3 py-2 text-sm text-ink wrap-anywhere">
+        <div
+          role="status"
+          className={`mt-2 rounded-lg border bg-bg px-3 py-2 text-sm text-ink wrap-anywhere ${report.added === 0 ? "border-danger" : "border-line"}`}
+        >
           <p className="font-semibold">{OWN.added(report.added)}</p>
           {report.problems.length > 0 && (
             <ul className="mt-1 list-disc pl-5">
@@ -137,7 +140,7 @@ function AddPanel({ articles }: { articles: OwnArticle[] }) {
               ))}
             </ul>
           )}
-          {articles.length > 0 && (
+          {report.added > 0 && articles.length > 0 && (
             <a href="#ask" className="mt-1 inline-block py-1 text-accent underline underline-offset-2 hover:text-ink lg:hidden">
               {OWN.goAsk}
             </a>
@@ -175,7 +178,7 @@ function ArticleItem({ article, others }: { article: OwnArticle; others: number 
         </span>
         <span className="mr-2 font-mono text-xs text-ink-2">{article.id}</span>
         <span className="font-medium wrap-anywhere">{article.title}</span>
-        <span className="ml-2 text-xs text-ink-2">{OWN.characters(article.body.length)}</span>
+        <span className="ml-2 text-xs whitespace-nowrap text-ink-2">{OWN.characters(article.body.length)}</span>
       </summary>
       <div className="flex flex-col gap-2 px-4 pb-4">
         <label htmlFor={titleId} className="text-xs font-medium text-ink-2">
@@ -210,8 +213,11 @@ function ArticleItem({ article, others }: { article: OwnArticle; others: number 
   );
 }
 
-function ArticleList({ articles }: { articles: OwnArticle[] }) {
+function ArticleList({ articles, onRemovedAll }: { articles: OwnArticle[]; onRemovedAll: () => void }) {
   const [asking, setAsking] = useState(false);
+  const [removed, setRemoved] = useState(false);
+  // Said until there are articles again.
+  if (removed && articles.length > 0) setRemoved(false);
   const total = size(articles);
   return (
     <section aria-labelledby="list-heading">
@@ -219,7 +225,12 @@ function ArticleList({ articles }: { articles: OwnArticle[] }) {
         {OWN.listTitle}
       </h2>
       {articles.length === 0 ? (
-        <p className="mt-1 rounded-card border border-dashed border-line bg-surface p-4 text-sm text-ink-2">{OWN.listEmpty}</p>
+        <>
+          <p role="status" className="mt-1 text-sm text-accent">
+            {removed ? OWN.removed : ""}
+          </p>
+          <p className="mt-1 rounded-card border border-dashed border-line bg-surface p-4 text-sm text-ink-2">{OWN.listEmpty}</p>
+        </>
       ) : (
         <>
           <p className="mt-1 mb-2 text-sm text-ink-2">{OWN.listHint}</p>
@@ -239,6 +250,8 @@ function ArticleList({ articles }: { articles: OwnArticle[] }) {
                     articleStore.clearAll();
                     events.clearAll();
                     setAsking(false);
+                    setRemoved(true);
+                    onRemovedAll();
                   }}
                 >
                   {OWN.removeAllYes}
@@ -261,6 +274,8 @@ function ArticleList({ articles }: { articles: OwnArticle[] }) {
 
 export function OwnView() {
   const set = useSyncExternalStore(articleStore.subscribe, articleStore.load, () => null);
+  // A new number after "Remove everything" empties the paste box and its last report too.
+  const [round, setRound] = useState(0);
   const articles: Article[] = useMemo(() => (set?.articles ?? []).map((a) => ({ ...a, category: OWN_CATEGORY })), [set]);
 
   if (set === null) return <p className="min-h-screen text-sm text-ink-2">Loading…</p>;
@@ -270,13 +285,13 @@ export function OwnView() {
       <StoreContext value={events}>
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
           <div className="flex min-w-0 flex-col gap-6">
-            <AddPanel articles={set.articles} />
+            <AddPanel key={round} articles={set.articles} />
             {!articleStore.kept() && (
               <p role="status" className="text-sm text-ink-2">
                 {OWN.notKept}
               </p>
             )}
-            <ArticleList articles={set.articles} />
+            <ArticleList articles={set.articles} onRemovedAll={() => setRound((n) => n + 1)} />
           </div>
           <section id="ask" aria-labelledby="ask-heading" className="min-w-0 scroll-mt-4 lg:sticky lg:top-6 lg:self-start">
             <h2 id="ask-heading" className="mb-2 text-lg font-semibold">

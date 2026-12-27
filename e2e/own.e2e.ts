@@ -235,6 +235,29 @@ test.describe("switched on", () => {
     expect(await page.evaluate(() => JSON.stringify({ ...sessionStorage }))).not.toContain("Fernwick");
   });
 
+  test("what the walks found: failures don't look like successes, and 'Remove everything' says so and empties the box", async ({ page }) => {
+    await openOwn(page);
+    await paste(page, "*** ??? ---");
+    await expect(page.getByText("Nothing was added.")).toBeVisible();
+    await expect(page.locator('a[href="#ask"]')).toHaveCount(0);
+
+    await paste(page, SHOP);
+    await saved(page, DELIVERY_REPLY);
+    await ask(page, "How long does delivery take?");
+    await expect(chatLog(page).getByText("Waiting for your Yes or No")).toBeVisible();
+    await expect(chatLog(page).getByText("Unverified")).toHaveCount(0);
+
+    await pasteBox(page).fill("Half a sentence still in the box");
+    await list(page).getByRole("button", { name: "Remove everything" }).click();
+    await list(page).getByRole("button", { name: "Yes, remove everything" }).click();
+    await expect(list(page).getByText("Removed from this browser: your articles, chat, tickets and bill.")).toBeVisible();
+    await expect(pasteBox(page)).toHaveValue("");
+    await expect(page.getByText("3 articles added.")).toHaveCount(0);
+
+    await paste(page, SHOP);
+    await expect(page.getByText("Removed from this browser")).toHaveCount(0);
+  });
+
   test("switched off again while the page is open: nothing is answered from someone else's articles", async ({ browser }) => {
     const context = await browser.newContext({ baseURL: OWN_BASE_URL, ignoreHTTPSErrors: true });
     const page = await context.newPage();

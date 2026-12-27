@@ -211,3 +211,39 @@ describe("the limits when articles are added", () => {
     expect(again.problems).toEqual(['"A" is already in your list.']);
   });
 });
+
+// Step 126, from the walks. Expected results worked out by hand before the code.
+describe("a page copied whole, with its menu and footer", () => {
+  const page = "Home | Shop | Basket (0) | Log in\nFrequently asked questions\n\nHow long does delivery take?\nIt takes 3 days.\n\n© 2026 Sallowby Tea · Imprint · Privacy";
+
+  it("leaves out the menu at the top and the footer at the bottom, and says so", () => {
+    expect(articlesFromText(page)).toEqual({
+      articles: [{ title: "How long does delivery take?", body: "It takes 3 days." }],
+      problems: [
+        'Left out as a page\'s menu or footer: "Home | Shop | Basket (0) | Log in", "© 2026 Sallowby Tea · Imprint · Privacy".',
+        '"Frequently asked questions" was not used: it has a title but no text.',
+      ],
+    });
+  });
+
+  it("keeps such a line in the middle, and a table", () => {
+    expect(bodies("# Plans\nWe have three.\nFree | Team | Business\nAsk us.")).toEqual(["We have three.\nFree | Team | Business\nAsk us."]);
+    expect(bodies("# Plans\n| Plan | Price |\n| Free | 0 |")).toEqual(["| Plan | Price |\n| Free | 0 |."]);
+  });
+
+  it("does not touch the rows of a table file", () => {
+    expect(articlesFromCsv("title,text\nHow can I pay?,Card · PayPal · Transfer").articles).toEqual([{ title: "How can I pay?", body: "Card · PayPal · Transfer." }]);
+  });
+});
+
+describe("a split article that only partly fits", () => {
+  it("stops at the first part that does not fit, so that none is missing from the middle", () => {
+    const one = (title: string, length: number) => ({ title, body: "a".repeat(length) });
+    // Nine of 4,000 (a title of 1 letter and a text of 3,999) leave 4,000.
+    const nine = addArticles({ next: 1, articles: [] }, Array.from({ length: 9 }, (_, i) => one(`${i}`, 3999)));
+    // Part 1 takes 3,013 and leaves 987. Part 2 does not fit. Part 3 would, but stays out. "Other" fits.
+    const { set, problems } = addArticles(nine.set, [one("Long (part 1)", 3000), one("Long (part 2)", 3000), one("Long (part 3)", 100), one("Other", 100)]);
+    expect(set.articles.slice(9).map((a) => a.title)).toEqual(["Long (part 1)", "Other"]);
+    expect(problems).toEqual(['"Long" is cut off: part 2 and the parts after it were not added, because there is no room left for them.']);
+  });
+});

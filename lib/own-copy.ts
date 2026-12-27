@@ -7,7 +7,7 @@ export const OWN = {
   intro: "Paste your own help texts and ask them questions, to see how FirstLine does with your words instead of the invented company's.",
   /** What happens to the text, said before anything can be pasted. Two sentences. */
   privacy:
-    "Your text stays in this tab of your browser and is gone when you close the tab (if your browser reopens a closed tab, the text can come back: \"Remove everything\" deletes it for good). With each question, only the few articles picked for it go to our server and on to the AI service that writes the answer: our server doesn't save or log them, but that service may keep them for a while.",
+    "Your text stays in this tab of your browser and is gone when you close the tab (if your browser reopens a closed tab, the text can come back: \"Remove everything\" deletes it for good). With each question, only the few articles picked for it go to our server and on to the AI service that writes the answer (Anthropic, or Groq as a backup): our server doesn't save or log them, but that service may keep them for a while.",
   noSecrets: "Don't paste anything personal or secret.",
   always: "Refunds, account security, personal data and legal matters always go to a person, whatever your articles say.",
 
@@ -56,6 +56,9 @@ export const OWN = {
   stays: "It stays in this tab until you close it. No email is sent.",
   clearTakes: "This removes the chat, the tickets and the bill on this page. Your articles stay.",
   removeYourself: 'To remove your articles too, press "Remove everything".',
+  /** In place of the demo's "Unverified", which read as "this may be wrong" on the walks. */
+  waiting: "Waiting for your Yes or No",
+  removed: "Removed from this browser: your articles, chat, tickets and bill.",
   switchedOff: "This try-out has been switched off, so nothing was sent.",
 
   teamTitle: "What reaches your team",

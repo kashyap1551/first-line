@@ -28,6 +28,10 @@ Tallyfox and every question are invented.
 - **The team can write back.** A handover shows the team why it came, what was said around it and the day a reply is due; the reply appears in the customer's chat. A ticket can be taken by one of three agents, and the customer is told.
 - **The chat remembers a handover.** "Any update?" is answered from the chat's own record, with no second ticket.
 
+## Built, and switched off
+
+**Try it with your own articles** (`/own`). Paste a help text, choose files or use an invented example, then ask it questions: same quote check, handover and bill as the demo. The text stays in the browser tab, and a question takes with it only the few articles picked for it. It is off unless the server setting `OWN_ARTICLES_ENABLED` says exactly `true`, and it is not on the live site. Before it can be: the AI's instructions still name Tallyfox, the privacy page needs new words, and a paid test is prepared but not run (`npm run own-test`, which does a free dry run; [docs/rounds/STEP-125.md](docs/rounds/STEP-125.md)). No real AI has answered from a visitor's articles.
+
 ![The home page: a recorded answer with its quote from a help article, confirmed with Yes](docs/pictures/showcase/desktop-hero.png)
 
 ![The new Insights page: the path from asked to confirmed, and the top topics](docs/pictures/showcase/desktop-new.png)

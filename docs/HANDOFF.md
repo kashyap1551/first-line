@@ -1,11 +1,20 @@
-# Handoff, 27 Dec 2026
+# Handoff, night of 27 to 28 Dec 2026
 
 FirstLine is a demo AI support agent. The owner, Chinmay, is a business student: report in plain words. Live site: https://first-line-sand.vercel.app, deployed from `main`. Read CLAUDE.md first.
 
 ## Branches
 - **`main`** (`0bb4dea`): what is live.
-- **Current: `overnight-1227`**, pushed, not merged. Made from `main`. Steps 116 to 123: walk-throughs, attempts to break it, a comparison, repairs, a guided try without a code, a second walk. `docs/rounds/`, `docs/SCORECARD.md`.
+- **`overnight-1227`**, pushed, not merged. Made from `main`. Steps 116 to 123: walk-throughs, attempts to break it, a comparison, repairs, a guided try without a code, a second walk. `docs/rounds/`, `docs/SCORECARD.md`.
+- **Current: `week-1228`**, pushed, not merged. Made from `overnight-1227`, so merging it brings both. Steps 124 to 126.
 - **Never check out or push `step-96-case-study`** (old, unmerged): its secret scan opens the held-out folder.
+
+## "Try it with your own articles": built and switched off
+`/own`. On only when `OWN_ARTICLES_ENABLED` is exactly `true`; it is not set anywhere but the second test server. The owner agreed to the feature, not to switching it on. Before that, in this order:
+1. The owner decides on the AI's instructions, which name Tallyfox (`private/PROPOSALS-1228.md`, 1).
+2. The paid test, only on the owner's go: `npm run own-test -- --go OWN-125` (cap $0.50; `docs/rounds/STEP-125.md`). `npm run own-test` alone is free.
+3. The privacy page's new words (`private/PROPOSALS-1228.md`, 2).
+
+How it works: the articles live in the tab's sessionStorage; the browser picks the articles for a question with the server's own search and sends only those (`lib/own-request.ts`); the server checks them (`readOwn`) and runs the usual answer step. Walks: `docs/rounds/STEP-126.md`. New words: `docs/WORDS-1228.md`.
 
 ## Open after the night of 27 Dec
 - Four problems rated 3 or 4 remain (taken-over account, no customer identity): the last section of `docs/rounds/STEP-122.md`.
@@ -48,6 +57,6 @@ The 10 questions were written by the reviewer (an AI), at the owner's request, a
 - No push or merge without "go". No force-push, no deleting branches. `gh` is not installed.
 
 ## Next round
-**Step 124.**
+**Step 127.**
 
 Older history: `git show 63ca4c2:docs/HANDOFF.md`. Decisions: `docs/DECISIONS.md`.

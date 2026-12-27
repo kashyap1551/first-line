@@ -47,6 +47,11 @@ const newId = () =>
   globalThis.crypto?.randomUUID?.() ??
   `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
+/** On /own an answer nobody has judged says what it is waiting for (Step 126). */
+function ownStatus(status: ReturnType<typeof statusOf>, own: boolean) {
+  return own && status?.kind === "unverified" ? { ...status, label: OWN.waiting } : status;
+}
+
 export function ChatWidget({
   titles,
   priceNotes,
@@ -277,7 +282,7 @@ export function ChatWidget({
                 <Bubble from="customer">{event.question}</Bubble>
                 <BotMessage
                   reply={own ? ownReply(replyFor(event, titles, priceNotes)) : replyFor(event, titles, priceNotes)}
-                  status={statusOf(event)}
+                  status={ownStatus(statusOf(event), own !== null)}
                   lead={
                     handedOver
                       ? (handoverLead(event) ?? (followsUrgent(list.slice(0, index + 1), event.id) ? CHAT.withUrgent : null))

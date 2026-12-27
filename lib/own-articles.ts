@@ -84,6 +84,28 @@ function tidy(lines: string[]): string {
   return out.join("\n").trim();
 }
 
+/** A line a copied web page has around its text: a copyright line, or links side by side. */
+const isPageChrome = (line: string) => {
+  const text = line.trim();
+  if (text.startsWith("©")) return true;
+  return !/^[|#]/.test(text) && !/[.!?]/.test(text) && text.split(/\s[|·]\s/).length >= 3;
+};
+
+/** The text without such lines at its very top and bottom, and the lines taken off. */
+function withoutPageChrome(text: string): { text: string; left: string[] } {
+  const lines = text.split("\n");
+  const taken: number[] = [];
+  for (const indexes of [lines.keys(), [...lines.keys()].reverse()]) {
+    for (const i of indexes) {
+      if (lines[i].trim() === "") continue;
+      if (!isPageChrome(lines[i])) break;
+      taken.push(i);
+    }
+  }
+  const gone = new Set(taken);
+  return { text: lines.filter((_, i) => !gone.has(i)).join("\n"), left: [...gone].sort((a, b) => a - b).map((i) => lines[i].trim()) };
+}
+
 type Section = { title: string | null; lines: string[] };
 
 /** Whether line `i` of a text without Markdown headings is a heading, and its words. */
@@ -149,9 +171,9 @@ function parts(body: string): string[] {
 
 /**
  * A pasted text, split into articles by its headings. `name` titles a text that has no heading
- * at all (the file's name).
+ * at all (the file's name). `page` takes a copied page's menu and footer off.
  */
-export function articlesFromText(raw: string, name?: string): Parsed {
+export function articlesFromText(raw: string, name?: string, page = true): Parsed {
   const nothing = (why: string): Parsed => ({ articles: [], problems: [why] });
   if (raw.trim() === "") return nothing("There is no text to use.");
   if (looksBinary(raw)) return nothing(NOT_TEXT);
@@ -163,6 +185,13 @@ export function articlesFromText(raw: string, name?: string): Parsed {
   const withoutPictures = text.replace(/!\[[^\]]*\]\([^)]*\)|<img\b[^>]*>/gi, "");
   if (withoutPictures !== text) problems.push(PICTURES);
   text = withoutPictures;
+  if (page) {
+    const stripped = withoutPageChrome(text);
+    text = stripped.text;
+    if (stripped.left.length > 0) {
+      problems.push(`Left out as a page's menu or footer: ${stripped.left.map((line) => `"${cutTitle(line, 80)}"`).join(", ")}.`);
+    }
+  }
 
   const found = sections(text);
   const onlyOne = found.length === 1;
@@ -236,7 +265,7 @@ export function articlesFromCsv(raw: string): Parsed {
     const title = (header ? row[titleAt] : row[0]) ?? "";
     const body = (header ? row[textAt] : row.slice(1).join(delimiter)) ?? "";
     if (title.trim() === "" || body.trim() === "") return skipped.push(i + 1);
-    const made = articlesFromText(`# ${title.trim().replaceAll("\n", " ")}\n${body.replace(/^(\s*)#/gm, "$1")}`);
+    const made = articlesFromText(`# ${title.trim().replaceAll("\n", " ")}\n${body.replace(/^(\s*)#/gm, "$1")}`, undefined, false);
     articles.push(...made.articles);
     problems.push(...made.problems);
   });
@@ -277,12 +306,19 @@ export function addArticles(set: ArticleSet, drafts: readonly Draft[]): { set: A
   let next = set.next;
   const problems: string[] = [];
   const noRoom: string[] = [];
+  /** Split articles one part of which did not fit: the parts after it stay out too. */
+  const cutOff = new Set<string>();
   for (const { title, body } of drafts) {
+    const split = /^(.*) \(part (\d+)\)$/.exec(title);
+    if (split && cutOff.has(split[1])) continue;
     const length = title.length + body.length;
     const left = LIMITS.characters - size(articles);
     if (articles.some((a) => a.title === title && a.body === body)) problems.push(`"${title}" is already in your list.`);
     else if (articles.length >= LIMITS.articles) noRoom.push(title);
-    else if (length > left) {
+    else if (length > left && split) {
+      cutOff.add(split[1]);
+      problems.push(`"${split[1]}" is cut off: part ${split[2]} and the parts after it were not added, because there is no room left for them.`);
+    } else if (length > left) {
       problems.push(`"${title}" was not added: it has ${number(length)} characters and only ${number(left)} are left of ${number(LIMITS.characters)}.`);
     } else articles.push({ id: `A${String(next++).padStart(2, "0")}`, title, body });
   }
