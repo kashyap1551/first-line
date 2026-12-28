@@ -16,7 +16,7 @@ afterEach(() => vi.unstubAllEnvs());
 
 describe("asking what is kept is answered by code", () => {
   const ANSWER =
-    'This chat is kept in your browser, not on our server, until you click "Clear this chat". Questions the AI answers are sent to an AI service, which may keep them for a while. The Privacy page has the details.';
+    'This chat is kept in your browser, not on our server, until you click "Clear this chat". Questions that go to the AI are sent to an AI service, which may keep them for a while. The Privacy page has the details.';
   it.each(["Where do you keep what I write here?", "do you store this", "is this saved?", "who can see this"])("%j", (q) => {
     expect(openerReply(q)).toBe(ANSWER);
   });

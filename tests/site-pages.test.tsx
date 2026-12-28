@@ -109,13 +109,15 @@ describe("/impressum (final wording approved by Chinmay on 30 Nov, Step 38)", ()
 describe("/privacy (draft wording approved by Chinmay on 30 Nov, Step 38; the 5 placeholders filled in Step 40, 1 Dec)", () => {
   // Word for word, written by hand from docs/legal/privacy-draft.md and Chinmay's changes of 30 Nov,
   // then the 5 placeholders and the two clash decisions of 1 Dec (Step 40), as Chinmay wrote them.
+  // Step 132 (28 Dec): six places changed where the words did not match the code (docs/rounds/STEP-132.md).
+  // The reviewer (an AI) said yes, as a draft, to the second look; the rest is the builder's draft. The owner has read none.
   const PRIVACY = [
     "Privacy",
     "FirstLine is a private portfolio demo. Tallyfox, the company in it, is invented.",
     "Who is responsible",
     "Chinmay Ramesh Kashyap, for this private portfolio project. It is not a business.",
     "What this demo collects",
-    'Only the question you type into the chat. It can be up to 500 characters long. We don\'t ask for your name, your email address or anything else. Like any website, the host also receives some technical details when you visit (see "Logs kept by the host" below).',
+    'Only what comes from the chat: the question you type, up to 500 characters long, and, after an earlier question, the last 2 turns of the same chat (see below). We don\'t ask for your name, your email address or anything else. Like any website, the host also receives some technical details when you visit (see "Logs kept by the host" below).',
     "When you enter the access code, the site checks it and then forgets it. It is never stored.",
     "When you ask something after an earlier question, your browser also sends the last 2 turns of the same chat with it: your earlier question and the demo's reply, each cut to 300 characters. The demo uses them to understand a follow-up.",
     "Please don't type personal information into the chat.",
@@ -124,17 +126,17 @@ describe("/privacy (draft wording approved by Chinmay on 30 Nov, Step 38; the 5 
     // Step 94 (Claude Sonnet 5.5 answers, Groq is the backup): the new and changed sentences were marked DRAFT
     // and are approved as written by Chinmay on 15 Dec (the reviewer checked Anthropic's pages 1 to 3);
     // each rests on docs/legal/anthropic-facts-2026-12-15.md.
-    "Anthropic, for the AI answer. To write the answer, our server sends your question and the last 2 turns of the chat to Anthropic (its model Claude Sonnet 5.5), together with up to 5 of the demo's help articles and fixed instructions. If the first reply is refused or its quote fails our check, the same request is sent once more. We don't send your IP address, your browser details or any ID. Anthropic says it deletes this data from its systems within 30 days, and that content its safety systems flag as breaking its usage policy may be kept for up to 2 years. Anthropic says it doesn't use data sent through its API to train its models by default. We have not agreed Zero Data Retention with Anthropic. Anthropic may process requests in several regions (it names the US, Europe, Asia and Australia), and it stores data in the US.",
+    "Anthropic, for the AI answer. To write the answer, our server sends your question and the last 2 turns of the chat to Anthropic (its model Claude Sonnet 5.5), together with up to 5 of the demo's help articles and fixed instructions. If the first reply is refused or its quote fails our check, the same request is sent once more; if the AI isn't sure, your question is sent once more with other help articles. Only one of these happens for a question. If the AI service is too busy to take a request, our server also tries that request again, up to two more times. We don't send your IP address, your browser details or any ID. Anthropic says it deletes this data from its systems within 30 days, and that content its safety systems flag as breaking its usage policy may be kept for up to 2 years. Anthropic says it doesn't use data sent through its API to train its models by default. We have not agreed Zero Data Retention with Anthropic. Anthropic may process requests in several regions (it names the US, Europe, Asia and Australia), and it stores data in the US.",
     "Groq, only as a backup. If Anthropic can't answer in time, or our daily limit of questions for Anthropic is used up, our server sends the same request to Groq instead. Zero Data Retention is switched on for our Groq requests, so Groq doesn't keep your question or the answer. Groq still keeps usage records (how much the service was used), which never contain your question or the answer. Groq may process requests outside the EU, and any data it keeps is stored in the US.",
-    'Some questions skip the AI and go straight to the (invented) support team: for example, ones that mention a refund, hacking, GDPR or a lawyer, or that ask for a human. The same question in other words still goes to the AI. Greetings, thanks and messages of one or two words are also answered by our code, without the AI. A question that is empty or longer than 500 characters is turned away without the AI. While the demo is paused, no question goes to Anthropic or Groq.',
+    'Some questions skip the AI and go straight to the (invented) support team: for example, ones that mention a refund, hacking, GDPR or a lawyer, or that ask for a human. The same question in other words still goes to the AI. Greetings and thanks are also answered by our code, without the AI, and so is a message of one or two words, unless it follows an answer or is a help article\'s title you picked. A message answered by our code can still go to the AI later, as one of the last 2 turns sent with your next question. A question that is empty or longer than 500 characters is turned away without the AI. While the demo is paused, no question goes to Anthropic or Groq.',
     "What stays in your browser",
     'The demo keeps a record in your browser\'s local storage (localStorage), so it can show your chat history, fill the "Team inbox" and "Billing" pages, and count the 20 demo questions per day. For each question it holds:',
     "the question and the time of the reply",
-    "the reply: the answer with the help articles it cites and the quoted sentences, a short reply to a greeting, or the reason the question was passed to the team",
+    "the reply: the answer with the help articles it cites and the quoted sentences, a short reply to a greeting, the help articles offered for a very short message, or the reason the question was passed to the team, with a short summary for them",
     "for a question only partly answered, what the help articles didn't cover",
     "whether the message was marked urgent (a security or lost-access message), and the help-article sentences shown with it",
     "whether you clicked Yes or No, and what you typed if you accepted an offer to pass the question on",
-    'whether the "Team inbox" marked it as done',
+    'what happened to it in "Team inbox": whether it is marked as done, which of the invented team has it, and the reply written there',
     "a random ID made in your browser",
     'The record stays until you click "Clear this chat" or clear your browser data. Only your new question and the last 2 turns of the chat are sent to us; the rest of the record is never sent.',
     // Step 95: the reviewer approved Chinmay's proposed sentence (overnight report, 15 Dec, point 5).
@@ -147,14 +149,14 @@ describe("/privacy (draft wording approved by Chinmay on 30 Nov, Step 38; the 5 
     "Logs kept by the host",
     "Vercel, our host, logs each request: the time, the page address, the result, and browser details (which browser and operating system). On our plan, these logs are kept for 1 hour. Your question and the answer are not in them. Like any web host, Vercel uses your IP address to send you the pages. For each call to Anthropic, our server adds one line to the same logs with only numbers and names (the model, the number of tokens, the cost and the time), and when a call fails or the backup is used, the type of error and its status code; never your question or the answer.",
     "Legal basis",
-    "We handle your question and the earlier turns of the chat that go with it, the access cookie and the host's technical logs because we have a legitimate interest in showing this portfolio demo to invited visitors and keeping it working and safe (Art. 6(1)(f) GDPR). The access cookie is strictly needed for the access you asked for, so it doesn't need your consent (§ 25(2) no. 2 TDDDG).",
+    "We handle your question and the earlier turns of the chat that go with it, the access cookie and the host's technical logs because we have a legitimate interest in showing this portfolio demo to visitors and keeping it working and safe (Art. 6(1)(f) GDPR). The access cookie is strictly needed for the access you asked for, so it doesn't need your consent (§ 25(2) no. 2 TDDDG).",
     "Sending data outside the EU",
     "The server code that answers your question runs in Frankfurt, Germany. Vercel is a US company and may still handle data in the US; for this it relies on the EU-US Data Privacy Framework and the EU's standard contractual clauses. Anthropic may handle your question and the earlier turns of the chat outside the EU, including in the US and other regions; for this it relies on the EU's standard contractual clauses, which are part of its data processing terms. Groq may handle your question and the earlier turns of the chat outside the EU, including in the US; for this it relies on the EU's standard contractual clauses.",
     "Your rights",
     'Under the GDPR you have the right to access your data, to have it corrected or deleted, to restrict its use, to receive a copy of it and to object to its use (Articles 15 to 18, 20 and 21). Our server stores nothing about you and can\'t tell visitors apart, so there is usually nothing it could find about you. Your browser\'s demo record is yours: "Clear this chat" deletes it, and you can delete the cookie in your browser settings. You can also complain to a data protection supervisory authority, for example Der Landesbeauftragte für den Datenschutz und die Informationsfreiheit Rheinland-Pfalz (www.datenschutz.rlp.de).',
   ];
 
-  it("/privacy shows exactly the approved wording, headings, paragraphs and list items in order", () => {
+  it("/privacy shows exactly this wording, headings, paragraphs and list items in order", () => {
     expect(mainLines(renderToStaticMarkup(<PrivacyPage />))).toEqual(PRIVACY);
   });
 

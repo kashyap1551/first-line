@@ -386,7 +386,7 @@ test.describe("the privacy page says what really leaves the browser", () => {
   test("switched off: the question and the last turns, and it says nothing more", async ({ page }) => {
     await enterCode(page);
     const said = await privacy(page);
-    expect(said).toContain("Only the question you type into the chat.");
+    expect(said).toContain("Only what comes from the chat: the question you type");
     expect(said).toContain("Only your new question and the last 2 turns of the chat are sent to us");
     expect(said).not.toMatch(/your own|Your articles|sessionStorage/i);
 

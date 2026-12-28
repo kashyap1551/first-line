@@ -280,6 +280,10 @@ export const IMPRESSUM = {
  * "DRAFT:" until Chinmay approved them as written on 15 Dec 2026, and the marks were removed. The mark
  * mechanism stays: `npm run check:launch` fails while any "DRAFT:" is left in this text. Each fact
  * rests on docs/legal/anthropic-facts-2026-12-15.md.
+ *
+ * Step 132 (28 Dec): six places changed where the words did not match the code. The reviewer (an AI) said
+ * yes, as a draft, to the second look; the rest is the builder's (an AI) draft. The owner has read none of
+ * them. tests/privacy-matches-code.test.tsx holds them against the code; docs/rounds/STEP-132.md has the table.
  */
 export const PRIVACY: { title: string; intro: string; sections: CopySection[] } = {
   title: "Privacy",
@@ -294,7 +298,7 @@ export const PRIVACY: { title: string; intro: string; sections: CopySection[] } 
       blocks: [
         {
           kind: "p",
-          text: 'Only the question you type into the chat. It can be up to 500 characters long. We don\'t ask for your name, your email address or anything else. Like any website, the host also receives some technical details when you visit (see "Logs kept by the host" below).',
+          text: 'Only what comes from the chat: the question you type, up to 500 characters long, and, after an earlier question, the last 2 turns of the same chat (see below). We don\'t ask for your name, your email address or anything else. Like any website, the host also receives some technical details when you visit (see "Logs kept by the host" below).',
         },
         { kind: "p", text: "When you enter the access code, the site checks it and then forgets it. It is never stored." },
         {
@@ -311,9 +315,9 @@ export const PRIVACY: { title: string; intro: string; sections: CopySection[] } 
           kind: "bullets",
           items: [
             "Our server on Vercel. Your question and the last 2 turns of the chat go to our server so the question can be answered. The server uses them for that one request only and doesn't keep them afterwards: they aren't saved in a database or a file.",
-            "Anthropic, for the AI answer. To write the answer, our server sends your question and the last 2 turns of the chat to Anthropic (its model Claude Sonnet 5.5), together with up to 5 of the demo's help articles and fixed instructions. If the first reply is refused or its quote fails our check, the same request is sent once more. We don't send your IP address, your browser details or any ID. Anthropic says it deletes this data from its systems within 30 days, and that content its safety systems flag as breaking its usage policy may be kept for up to 2 years. Anthropic says it doesn't use data sent through its API to train its models by default. We have not agreed Zero Data Retention with Anthropic. Anthropic may process requests in several regions (it names the US, Europe, Asia and Australia), and it stores data in the US.",
+            "Anthropic, for the AI answer. To write the answer, our server sends your question and the last 2 turns of the chat to Anthropic (its model Claude Sonnet 5.5), together with up to 5 of the demo's help articles and fixed instructions. If the first reply is refused or its quote fails our check, the same request is sent once more; if the AI isn't sure, your question is sent once more with other help articles. Only one of these happens for a question. If the AI service is too busy to take a request, our server also tries that request again, up to two more times. We don't send your IP address, your browser details or any ID. Anthropic says it deletes this data from its systems within 30 days, and that content its safety systems flag as breaking its usage policy may be kept for up to 2 years. Anthropic says it doesn't use data sent through its API to train its models by default. We have not agreed Zero Data Retention with Anthropic. Anthropic may process requests in several regions (it names the US, Europe, Asia and Australia), and it stores data in the US.",
             "Groq, only as a backup. If Anthropic can't answer in time, or our daily limit of questions for Anthropic is used up, our server sends the same request to Groq instead. Zero Data Retention is switched on for our Groq requests, so Groq doesn't keep your question or the answer. Groq still keeps usage records (how much the service was used), which never contain your question or the answer. Groq may process requests outside the EU, and any data it keeps is stored in the US.",
-            "Some questions skip the AI and go straight to the (invented) support team: for example, ones that mention a refund, hacking, GDPR or a lawyer, or that ask for a human. The same question in other words still goes to the AI. Greetings, thanks and messages of one or two words are also answered by our code, without the AI. A question that is empty or longer than 500 characters is turned away without the AI. While the demo is paused, no question goes to Anthropic or Groq.",
+            "Some questions skip the AI and go straight to the (invented) support team: for example, ones that mention a refund, hacking, GDPR or a lawyer, or that ask for a human. The same question in other words still goes to the AI. Greetings and thanks are also answered by our code, without the AI, and so is a message of one or two words, unless it follows an answer or is a help article\'s title you picked. A message answered by our code can still go to the AI later, as one of the last 2 turns sent with your next question. A question that is empty or longer than 500 characters is turned away without the AI. While the demo is paused, no question goes to Anthropic or Groq.",
           ],
         },
       ],
@@ -329,11 +333,11 @@ export const PRIVACY: { title: string; intro: string; sections: CopySection[] } 
           kind: "bullets",
           items: [
             "the question and the time of the reply",
-            "the reply: the answer with the help articles it cites and the quoted sentences, a short reply to a greeting, or the reason the question was passed to the team",
+            "the reply: the answer with the help articles it cites and the quoted sentences, a short reply to a greeting, the help articles offered for a very short message, or the reason the question was passed to the team, with a short summary for them",
             "for a question only partly answered, what the help articles didn't cover",
             "whether the message was marked urgent (a security or lost-access message), and the help-article sentences shown with it",
             "whether you clicked Yes or No, and what you typed if you accepted an offer to pass the question on",
-            'whether the "Team inbox" marked it as done',
+            'what happened to it in "Team inbox": whether it is marked as done, which of the invented team has it, and the reply written there',
             "a random ID made in your browser",
           ],
         },
@@ -375,7 +379,7 @@ export const PRIVACY: { title: string; intro: string; sections: CopySection[] } 
       blocks: [
         {
           kind: "p",
-          text: "We handle your question and the earlier turns of the chat that go with it, the access cookie and the host's technical logs because we have a legitimate interest in showing this portfolio demo to invited visitors and keeping it working and safe (Art. 6(1)(f) GDPR). The access cookie is strictly needed for the access you asked for, so it doesn't need your consent (§ 25(2) no. 2 TDDDG).",
+          text: "We handle your question and the earlier turns of the chat that go with it, the access cookie and the host's technical logs because we have a legitimate interest in showing this portfolio demo to visitors and keeping it working and safe (Art. 6(1)(f) GDPR). The access cookie is strictly needed for the access you asked for, so it doesn't need your consent (§ 25(2) no. 2 TDDDG).",
         },
       ],
     },
@@ -405,15 +409,15 @@ export const PRIVACY: { title: string; intro: string; sections: CopySection[] } 
 // 2026; the two about the record kept in the browser are the builder's and DRAFT (docs/WORDS-1228.md).
 // The owner has approved none of them: they appear only while the setting says exactly "true".
 const OWN_COLLECTS =
-  'On the page "Your articles" you can also add your own help texts. They stay in your browser tab. With a question the AI answers, the few articles picked for it go with the question.';
+  'On the page "Your articles" you can also add your own help texts. They stay in your browser tab. With a question for the AI, the few articles picked for it go with the question.';
 const OWN_GOES =
   "Your own articles: up to 10 picked articles go to our server with one question, and up to 5 of them at a time on to Anthropic (or Groq, as backup), on the same terms as your question. Our server uses them for that one request only and doesn't save or log them.";
 const OWN_STORED =
-  'The page "Your articles" keeps your articles, and its own chat, tickets and bill, in this browser tab only (sessionStorage), with the number of questions you asked there today; they are gone when you close the tab. "Remove everything" on that page deletes them, all but that number.';
+  'The page "Your articles" keeps your articles (and any text still in its box), and its own chat, tickets and bill, in this browser tab only (sessionStorage), with the number of questions you asked there today; they are gone when you close the tab. "Remove everything" on that page deletes them, all but that number.';
 
 /** The sentences that change, as [what the approved text says, what it says with the setting on]. */
 const OWN_CHANGES: readonly (readonly [string, string])[] = [
-  ["Only the question you type into the chat. ", `Only the question you type into the chat. ${OWN_COLLECTS} `],
+  ["the last 2 turns of the same chat (see below). ", `the last 2 turns of the same chat (see below). ${OWN_COLLECTS} `],
   ["up to 5 of the demo's help articles", "up to 5 help articles (the demo's, or your own)"],
   [
     "Only your new question and the last 2 turns of the chat are sent to us; the rest of the record is never sent.",

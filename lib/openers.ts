@@ -10,7 +10,7 @@ const REPLIES = {
   opener: "Of course. Tell me in a sentence what you were trying to do and what happened, for example \"My invoice won't send.\"",
   frustration: "I'm sorry, that's frustrating. Tell me what went wrong, or type \"human\" and a person will take it.",
   data:
-    "This chat is kept in your browser, not on our server, until you click \"Clear this chat\". Questions the AI answers are sent to an AI service, which may keep them for a while. The Privacy page has the details.",
+    "This chat is kept in your browser, not on our server, until you click \"Clear this chat\". Questions that go to the AI are sent to an AI service, which may keep them for a while. The Privacy page has the details.",
   followUp: "Which part do you mean? Say it in a few words, for example \"the logo\" or \"the price\".",
 } as const;
 export type OpenerKind = keyof typeof REPLIES;

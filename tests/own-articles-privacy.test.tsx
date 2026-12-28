@@ -9,13 +9,13 @@ import { draftLines, PRIVACY, privacyFor, privacyText } from "../lib/site-copy";
 // e2e/own.e2e.ts compares both with what really leaves the browser.
 
 const COLLECTS_ON =
-  'On the page "Your articles" you can also add your own help texts. They stay in your browser tab. With a question the AI answers, the few articles picked for it go with the question.';
+  'On the page "Your articles" you can also add your own help texts. They stay in your browser tab. With a question for the AI, the few articles picked for it go with the question.';
 const GOES_ON =
   "Your own articles: up to 10 picked articles go to our server with one question, and up to 5 of them at a time on to Anthropic (or Groq, as backup), on the same terms as your question. Our server uses them for that one request only and doesn't save or log them.";
 const RECORD_OFF = "Only your new question and the last 2 turns of the chat are sent to us; the rest of the record is never sent.";
 const RECORD_ON = "Of this record, only your new question and the last 2 turns of the chat are sent to us; the rest of it is never sent.";
 const OWN_STORAGE =
-  'The page "Your articles" keeps your articles, and its own chat, tickets and bill, in this browser tab only (sessionStorage), with the number of questions you asked there today; they are gone when you close the tab. "Remove everything" on that page deletes them, all but that number.';
+  'The page "Your articles" keeps your articles (and any text still in its box), and its own chat, tickets and bill, in this browser tab only (sessionStorage), with the number of questions you asked there today; they are gone when you close the tab. "Remove everything" on that page deletes them, all but that number.';
 
 const lines = (on: boolean) => {
   const page = privacyFor(on);
@@ -39,7 +39,7 @@ describe("the privacy text", () => {
     const at = (text: string) => on.findIndex((line) => line.includes(text));
 
     // "What this demo collects": right after the first sentence of the first paragraph.
-    expect(on[at("Only the question you type into the chat.")]).toContain(`Only the question you type into the chat. ${COLLECTS_ON} It can be up to 500 characters long.`);
+    expect(on[at("Only what comes from the chat:")]).toContain(`the last 2 turns of the same chat (see below). ${COLLECTS_ON} We don't ask for your name`);
     // "Where it goes": its own point, after our server's.
     expect(on[at("Our server on Vercel.") + 1]).toBe(GOES_ON);
     // Anthropic: not only the demo's articles.

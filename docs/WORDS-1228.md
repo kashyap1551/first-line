@@ -27,3 +27,12 @@ All only with the setting on (`lib/own-copy.ts`):
 - The chat's header: "Real AI answers from your articles only, in English for now. Don't type personal information."
 - The visitor's team inbox: the demo's description without "and the day a reply is due".
 - The cost box: "What a month could cost", "Customer questions in a month", "Confirmed as solved (%)", "250 solved × €0.50 = €125.00 a month", "The two numbers are examples: put in yours. Only answers your customer confirms are counted, at the price above. That price is our assumption to test; nothing here is for sale.", "Enter whole numbers: up to 9,999,999 questions, and a share from 0 to 100."
+
+## Step 132 (28 December, evening)
+
+**DRAFT.** These change the privacy page every visitor sees once merged. The owner has read none of them.
+
+- The second look: "if the AI isn't sure, your question is sent once more with other help articles." Approved as a draft by the reviewer (an AI).
+- The builder's own (`lib/site-copy.ts`), six places: the first sentence of "What this demo collects"; "Only one of these happens for a question. If the AI service is too busy ... up to two more times."; which short messages go to the AI; "A message answered by our code can still go to the AI later ..."; two longer lines in the list of what the browser keeps; "invited" removed from the legal basis.
+- With own articles on: "With a question for the AI ...", "(and any text still in its box)".
+- The chat's reply to "do you store this?" (`lib/openers.ts`): "Questions that go to the AI".
