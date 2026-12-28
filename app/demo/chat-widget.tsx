@@ -32,6 +32,7 @@ import { finishOwnEvent, ownFacts, ownReply } from "@/lib/own-voice";
 import { followsUrgent } from "@/lib/team-inbox";
 import { statusOf } from "@/lib/status-label";
 import { useOwnArticles } from "../components/chat-source";
+import { useHasOwn } from "../components/own-records";
 import { useEvents, useStore } from "../components/use-events";
 import { BotMessage, Bubble, HandledNote } from "./bot-message";
 
@@ -63,6 +64,8 @@ export function ChatWidget({
   const store = useStore();
   // On /own the same chat is about the visitor's articles (Step 124); null in the demo.
   const own = useOwnArticles();
+  // The demo's chat keeps its link to the demo's inbox, also in a tab with own articles (Step 128).
+  const hasOwn = useHasOwn();
   const blocked = own !== null && own.length === 0;
   const [text, setText] = useState("");
   const [pending, setPending] = useState<string | null>(null);
@@ -471,7 +474,7 @@ export function ChatWidget({
             )}
             {/* Below the box, not inside the conversation, so Shift+Tab from the box still reaches the conversation. */}
             {list.some((e) => e.outcome === "handover") && (
-              <Link href={own ? "#team" : "/team"} className="inline-block py-1 text-accent underline underline-offset-2 hover:text-ink">
+              <Link href={own ? "#team" : hasOwn ? "/team?of=demo" : "/team"} className="inline-block py-1 text-accent underline underline-offset-2 hover:text-ink">
                 {CHAT.teamLink}
               </Link>
             )}

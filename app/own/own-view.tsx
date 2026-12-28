@@ -1,26 +1,21 @@
 "use client";
 
 import { useId, useMemo, useState, useSyncExternalStore } from "react";
-import { createEventStore } from "@/lib/chat-store";
 import type { Article } from "@/lib/content";
 import { priceNotesById, titlesById } from "@/lib/help-page";
 import { addArticles, articlesFromFile, articlesFromText, LIMITS, size, type OwnArticle, type Parsed } from "@/lib/own-articles";
 import { OWN } from "@/lib/own-copy";
 import { EXAMPLE_TEXT } from "@/lib/own-example";
 import { OWN_CATEGORY } from "@/lib/own-request";
-import { createArticleStore } from "@/lib/own-store";
 import { ChatWidget } from "../demo/chat-widget";
 import { TeamInbox } from "../team/team-inbox";
 import { BillingView } from "../team/billing/billing-view";
-import { OwnContext, StoreContext } from "../components/chat-source";
+import { OwnRecords } from "../components/own-provider";
+import { articleStore, ownEvents as events } from "../components/own-records";
 
 // The decisions are in lib/ (tested). This file only draws them. Everything the visitor adds is
 // kept in this tab's sessionStorage, and nothing here sends it anywhere: only the chat does, and
 // only the articles picked for a question.
-
-const articleStore = createArticleStore(() => window.sessionStorage);
-/** The chat, tickets and bill about the visitor's articles, apart from the demo's. */
-const events = createEventStore(() => window.sessionStorage);
 
 const PRIMARY =
   "rounded-lg bg-accent px-4 py-1.5 max-lg:min-h-11 text-sm font-semibold text-on-accent hover:bg-accent/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:bg-line disabled:text-ink-2";
@@ -281,8 +276,7 @@ export function OwnView() {
   if (set === null) return <p className="min-h-screen text-sm text-ink-2">Loading…</p>;
 
   return (
-    <OwnContext value={articles}>
-      <StoreContext value={events}>
+    <OwnRecords>
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
           <div className="flex min-w-0 flex-col gap-6">
             <AddPanel key={round} articles={set.articles} />
@@ -312,7 +306,6 @@ export function OwnView() {
           </h2>
           <BillingView />
         </section>
-      </StoreContext>
-    </OwnContext>
+    </OwnRecords>
   );
 }

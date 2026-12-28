@@ -7,7 +7,7 @@ import type { Article } from "../lib/content";
 import { followUpAfterHandover } from "../lib/follow-up";
 import { articles as demoArticles } from "../lib/help-centre";
 import { openerReply } from "../lib/openers";
-import { chooseArticles, readOwn } from "../lib/own-request";
+import { chooseArticles, fitsTen, readOwn } from "../lib/own-request";
 import { finishOwnEvent, ownFacts, ownReply } from "../lib/own-voice";
 import { smallTalk } from "../lib/smalltalk";
 import { aiReplyJson } from "./ai-reply";
@@ -190,5 +190,36 @@ describe("a reply about the visitor's articles is finished in the browser", () =
     chooseArticles("How long does delivery take?", SHOP, []);
     expect(fetch).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
+  });
+});
+
+// Step 128: the privacy page says "up to 10 picked articles", so no more ever travel.
+describe("never more than ten articles with one question", () => {
+  // Eleven articles. Five are about "zeta", five about "kappa", and A11 is titled "Delta" and about neither.
+  const many = [
+    ...Array.from({ length: 5 }, (_, i) => article(`A0${i + 1}`, `Zeta ${i}`, "zeta")),
+    ...Array.from({ length: 5 }, (_, i) => article(i === 4 ? "A10" : `A0${i + 6}`, `Kappa ${i}`, "kappa")),
+    article("A11", "Delta", "omega"),
+  ];
+
+  it("the server refuses eleven", () => {
+    const articles = many.map(({ id, title, body }) => ({ id, title, body }));
+    expect(readOwn({ articles, first: [], second: [] })).toBeNull();
+    expect(readOwn({ articles: articles.slice(0, 10), first: [], second: [] })).not.toBeNull();
+  });
+
+  it("a picked title outside both looks takes the place of the last one of the second", () => {
+    expect(fitsTen("A11", ["A01", "A02", "A03", "A04", "A05"], ["A06", "A07", "A08", "A09", "A10"])).toEqual({
+      first: ["A01", "A02", "A03", "A04", "A05"],
+      second: ["A06", "A07", "A08", "A09"],
+    });
+  });
+
+  it.each([
+    ["the picked one is in a look", "A06", ["A01"], ["A06"]],
+    ["there is room", "A11", ["A01", "A02"], ["A01", "A03"]],
+    ["nothing was picked", undefined, ["A01", "A02", "A03", "A04", "A05"], ["A06", "A07", "A08", "A09", "A10"]],
+  ])("leaves the looks alone when %s", (_, picked, first, second) => {
+    expect(fitsTen(picked, first, second)).toEqual({ first, second });
   });
 });

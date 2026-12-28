@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { loadPublishedReport, publishedBlock } from "@/lib/published-report";
-import { HOW_IT_WORKS, type CopyBlock } from "@/lib/site-copy";
+import { HOW_IT_WORKS, howItWorksSections, type CopyBlock } from "@/lib/site-copy";
+import { useOwnArticlesOn } from "../components/own-on";
 import { SiteFooter } from "../components/site-footer";
 import { SiteNav } from "../components/site-nav";
 
@@ -97,12 +98,13 @@ function Block({ block }: { block: CopyBlock }) {
 }
 
 export default function HowItWorksPage() {
+  const sections = howItWorksSections(useOwnArticlesOn());
   return (
     <div className="flex min-h-screen flex-col bg-bg text-ink">
       <SiteNav current="/how-it-works" />
       <main className="mx-auto w-full max-w-3xl px-4 py-8 leading-7">
         <h1 className="text-2xl font-semibold tracking-tight">{HOW_IT_WORKS.title}</h1>
-        {HOW_IT_WORKS.sections.map((section) => (
+        {sections.map((section) => (
           <section key={section.heading} className="mt-8 flex flex-col gap-3">
             <h2 className="text-lg font-semibold">{section.heading}</h2>
             {section.blocks.map((block, i) => (

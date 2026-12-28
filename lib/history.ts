@@ -1,3 +1,4 @@
+import "./no-eval";
 import { z } from "zod";
 
 // The chat's memory (Step 84, owner decision 8 Dec): the widget sends the last 2

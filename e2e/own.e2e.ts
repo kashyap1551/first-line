@@ -271,6 +271,172 @@ test.describe("switched on", () => {
   });
 });
 
+// Step 128: with the setting on, the menu's "Team inbox" and "Billing" belong to the visitor.
+const menu = (page: Page, name: string) => page.getByRole("navigation", { name: "Demo pages" }).filter({ visible: true }).getByRole("link", { name, exact: true });
+/** The page's own words: not the menu and not the footer, which names the invented company on every page. */
+const mainText = (page: Page) => page.locator("main").filter({ visible: true }).innerText();
+async function askShown(page: Page, question: string) {
+  await page.getByRole("textbox", { name: "Your question" }).filter({ visible: true }).fill(question);
+  await page.getByRole("button", { name: "Send", exact: true }).filter({ visible: true }).click();
+}
+const switcher = (page: Page) => page.getByRole("group", { name: "Showing" }).filter({ visible: true });
+
+test.describe("switched on: the team inbox and the bill are the visitor's", () => {
+  test.use({ baseURL: OWN_BASE_URL });
+
+  test("before anything of their own: the demo's, as ever", async ({ page }) => {
+    await enterCode(page);
+    await page.goto("/team");
+    await expect(page.getByText("Tallyfox (fictional) · questions FirstLine handed to a person")).toBeVisible();
+    await expect(switcher(page)).toHaveCount(0);
+  });
+
+  test("with their own articles: their tickets and their bill, and the demo's one press away", async ({ page }) => {
+    await enterCode(page);
+    // A ticket in the demo first: a hard rule, so no AI and nothing to stand in for.
+    await page.goto("/demo");
+    await askShown(page, "I was charged twice");
+    await expect(chatLog(page).getByText("I've passed your question to the Tallyfox team").first()).toBeVisible();
+
+    await menu(page, "Your articles").click();
+    await paste(page, SHOP);
+    await saved(page, DELIVERY_REPLY);
+    await askShown(page, "How long does delivery take?");
+    await chatLog(page).filter({ visible: true }).getByRole("button", { name: "Yes, this solved it" }).click();
+    await page.unroute("**/api/answer");
+    await askShown(page, "My account was hacked");
+
+    await menu(page, "Team inbox").click();
+    await expect(page.getByText("Your company · questions about your articles that went to a person, from this browser tab")).toBeVisible();
+    await expect(page.locator("main").filter({ visible: true }).getByText("My account was hacked").first()).toBeVisible();
+    expect(await mainText(page)).not.toMatch(/Tallyfox|I was charged twice|Monday to Friday/);
+    // A reply written here reaches the visitor's own chat.
+    await page.locator("main").filter({ visible: true }).getByLabel("Reply to the customer").fill("We are on it.");
+    await page.locator("main").filter({ visible: true }).getByRole("button", { name: "Send reply" }).click();
+
+    await menu(page, "Billing").click();
+    await expect(page.getByText("Your company · from the questions asked about your articles in this browser tab")).toBeVisible();
+    await expect(billCards(page).filter({ visible: true }).first().getByText("€0.50", { exact: true })).toBeVisible();
+    expect(await mainText(page)).not.toMatch(/Tallyfox|I was charged twice/);
+
+    await menu(page, "Your articles").click();
+    await expect(chatLog(page).filter({ visible: true }).getByText("We are on it.")).toBeVisible();
+
+    // The demo's record is still there, and nothing of the visitor's is in it.
+    await menu(page, "Team inbox").click();
+    await switcher(page).getByRole("button", { name: "The demo company" }).click();
+    await expect(page.getByText("Tallyfox (fictional) · questions FirstLine handed to a person")).toBeVisible();
+    await expect(page.locator("main").filter({ visible: true }).getByText("I was charged twice").first()).toBeVisible();
+    expect(await mainText(page)).not.toMatch(/hacked|delivery/i);
+    await switcher(page).getByRole("button", { name: "Your company" }).click();
+    await expect(page.locator("main").filter({ visible: true }).getByText("My account was hacked").first()).toBeVisible();
+
+    // The demo chat's own link goes to the demo's inbox.
+    await menu(page, "Customer view").click();
+    await page.getByRole("link", { name: "See what the team sees" }).filter({ visible: true }).click();
+    await expect(page.getByText("Tallyfox (fictional) · questions FirstLine handed to a person")).toBeVisible();
+    await expect(page.locator("main").filter({ visible: true }).getByText("I was charged twice").first()).toBeVisible();
+  });
+
+  test("own articles and an empty bill: says where to ask", async ({ page }) => {
+    await openOwn(page);
+    await paste(page, SHOP);
+    await menu(page, "Billing").click();
+    const main = page.locator("main").filter({ visible: true });
+    await expect(main.getByText('Nothing is billed yet. Ask a question on "Your articles" and choose Yes under the answer.')).toBeVisible();
+    await expect(main.getByRole("link", { name: "Your articles" })).toHaveAttribute("href", "/own");
+  });
+});
+
+test.describe("switched off: a tab that still holds own articles changes nothing", () => {
+  test("the team inbox and the bill are the demo's, without a switch", async ({ page }) => {
+    await enterCode(page);
+    await page.evaluate(() =>
+      sessionStorage.setItem("firstline:v1:own-articles", JSON.stringify({ next: 2, articles: [{ id: "A01", title: "Left over", body: "From before." }] })),
+    );
+    for (const path of ["/team", "/team/billing"]) {
+      await page.goto(path);
+      await expect(page.getByText("Tallyfox (fictional)")).toBeVisible();
+      await expect(switcher(page)).toHaveCount(0);
+      expect(await page.content(), path).not.toMatch(/Your company|your articles/i);
+    }
+  });
+});
+
+// The privacy page against what really leaves the browser, in both states (Step 128).
+test.describe("the privacy page says what really leaves the browser", () => {
+  /** The JSON of every request that carries something of this visitor's. */
+  function outgoing(page: Page) {
+    const sent: Record<string, unknown>[] = [];
+    const others: string[] = [];
+    page.context().on("request", (request) => {
+      const body = request.postData();
+      if (body === null) return;
+      if (new URL(request.url()).pathname === "/api/answer") sent.push(JSON.parse(body) as Record<string, unknown>);
+      else others.push(`${new URL(request.url()).pathname} ${body}`);
+    });
+    return { sent, others };
+  }
+  const privacy = async (page: Page) => {
+    await page.goto("/privacy");
+    return page.locator("main").filter({ visible: true }).innerText();
+  };
+
+  test("switched off: the question and the last turns, and it says nothing more", async ({ page }) => {
+    await enterCode(page);
+    const said = await privacy(page);
+    expect(said).toContain("Only the question you type into the chat.");
+    expect(said).toContain("Only your new question and the last 2 turns of the chat are sent to us");
+    expect(said).not.toMatch(/your own|Your articles|sessionStorage/i);
+
+    await page.goto("/demo");
+    const { sent, others } = outgoing(page);
+    await saved(page, answered("A16", "Set the currency on each client.", "Yes."));
+    await ask(page, "Which currencies can I use?");
+    await expect(chatLog(page).getByText("Yes.", { exact: true })).toBeVisible();
+    await ask(page, "And can I change it later for one client?");
+    await expect.poll(() => sent.length).toBe(2);
+    expect(Object.keys(sent[0])).toEqual(["question"]);
+    expect(Object.keys(sent[1]).sort()).toEqual(["history", "question"]);
+    expect((sent[1].history as unknown[]).length).toBeLessThanOrEqual(2);
+    expect(others).toEqual([]);
+  });
+
+  test("switched on: with them up to 10 picked articles, as it says, and no other article", async ({ browser }) => {
+    const context = await browser.newContext({ baseURL: OWN_BASE_URL, ignoreHTTPSErrors: true });
+    const page = await context.newPage();
+    await enterCode(page);
+    const said = await privacy(page);
+    expect(said).toContain("With a question the AI answers, the few articles picked for it go with the question.");
+    expect(said).toContain("up to 10 picked articles go to our server with one question, and up to 5 of them at a time");
+    expect(said).toContain("Of this record, only your new question and the last 2 turns of the chat are sent to us");
+    expect(said).toContain("in this browser tab only (sessionStorage)");
+
+    await page.goto("/own");
+    const { sent, others } = outgoing(page);
+    await page.getByRole("button", { name: "Use an example" }).click();
+    await paste(page, "# Parrots\nKeep the Quetzalcove away from the window.");
+    // Adding articles sends nothing at all.
+    expect(sent).toEqual([]);
+    await saved(page, { outcome: "handover", reason: "ai_unsure", summary: "x" });
+    await ask(page, "What are your opening hours and do you repair electric bikes?");
+    await expect.poll(() => sent.length).toBe(1);
+    const own = sent[0].own as { articles: { title: string }[]; first: string[]; second: string[] };
+    expect(Object.keys(sent[0]).sort()).toEqual(["own", "question"]);
+    expect(Object.keys(own).sort()).toEqual(["articles", "first", "second"]);
+    expect(own.articles.length).toBeGreaterThan(0);
+    expect(own.articles.length).toBeLessThanOrEqual(10);
+    expect(own.first.length).toBeLessThanOrEqual(5);
+    expect(own.second.length).toBeLessThanOrEqual(5);
+    expect(JSON.stringify(sent)).not.toContain("Quetzalcove");
+    expect(others).toEqual([]);
+    const stored = await page.evaluate(() => ({ local: localStorage.length, tab: JSON.stringify({ ...sessionStorage }) }));
+    expect(stored.local).toBe(0);
+    expect(stored.tab).toContain("Quetzalcove");
+    await context.close();
+  });
+});
+
 /** The findings axe calls moderate or worse, one line each. */
 async function findings(page: Page, where: string): Promise<string[]> {
   const results = await new AxeBuilder({ page }).analyze();

@@ -2,6 +2,7 @@
 // takes. The browser picks the articles with the same search the server uses for the demo's, and
 // sends only those. Nothing here is stored or logged.
 
+import "./no-eval";
 import { z } from "zod";
 import { isShort } from "./clarify";
 import type { Article } from "./content";
@@ -38,15 +39,27 @@ export function chooseArticles(input: string, articles: Article[], history: read
   if (!picked && !followsAnswer && isShort(question)) return NOTHING();
 
   const previous = previousQuestion(history);
-  const first = search(question, articles, previous).map((r) => r.id);
-  const second = articlesFor(question, articles, previous).map((r) => r.id);
+  const { first, second } = fitsTen(
+    picked?.id,
+    search(question, articles, previous).map((r) => r.id),
+    articlesFor(question, articles, previous).map((r) => r.id),
+  );
   const needed = new Set([...first, ...second, ...(picked ? [picked.id] : [])]);
   return { articles: articles.filter((a) => needed.has(a.id)), first, second };
 }
 
 const PICKS = 5;
-/** Five for each look, and a title picked from "Did you mean". */
-const MOST = 2 * PICKS + 1;
+/** Five for each look. The privacy page says "up to 10" (Step 128). */
+const MOST = 2 * PICKS;
+
+/**
+ * A title picked from "Did you mean" travels too. If it is in neither look and both are full of other
+ * articles, the last one of the second look gives up its place.
+ */
+export function fitsTen(picked: string | undefined, first: string[], second: string[]) {
+  const all = new Set([...first, ...second, ...(picked ? [picked] : [])]);
+  return { first, second: all.size > MOST ? second.slice(0, -1) : second };
+}
 const CONTROL = /[^\P{Cc}\t\n\r]/u;
 
 const id = z.string().regex(/^A\d{2,4}$/);

@@ -66,7 +66,8 @@ export function UnverifiedNote({ children }: { children: React.ReactNode }) {
   return <p className="mt-2 text-sm text-unverified">{children}</p>;
 }
 
-export function BillingView() {
+/** `askOnOwn`: the visitor's bill on its own page, where the chat is elsewhere (Step 128). */
+export function BillingView({ askOnOwn = false }: { askOnOwn?: boolean }) {
   const events = useEvents();
   const own = useOwnArticles();
   const [priceText, setPriceText] = useState("0.50");
@@ -107,7 +108,16 @@ export function BillingView() {
       <div className="-mb-4 text-sm">
         <p className="text-ink-2">{`${BILL.month}: ${monthName(now)}`}</p>
         <p className="font-medium text-ink">{`${BILL.toPay}: ${formatEuro(s.firstLineBillCents)}`}</p>
-        {billed.length === 0 && own && <p className="mt-1 text-ink-2">{OWN.billEmpty}</p>}
+        {billed.length === 0 && own && !askOnOwn && <p className="mt-1 text-ink-2">{OWN.billEmpty}</p>}
+        {billed.length === 0 && own && askOnOwn && (
+          <p className="mt-1 text-ink-2">
+            {OWN.billEmptyBefore}
+            <Link href="/own" className="inline-block py-1 text-accent underline underline-offset-2 hover:text-ink">
+              {OWN.nav}
+            </Link>
+            {OWN.billEmptyAfter}
+          </p>
+        )}
         {billed.length === 0 && !own && (
           <p className="mt-1 text-ink-2">
             Nothing is billed yet. Ask a question in the{" "}

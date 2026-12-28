@@ -180,6 +180,20 @@ export const HOW_IT_WORKS: { title: string; sections: CopySection[]; credit: str
   credit: "Built by Chinmay Ramesh Kashyap as a product-management portfolio project.",
 };
 
+/** Step 128, DRAFT (docs/WORDS-1228.md): added to the Privacy list while own articles are switched on. */
+const OWN_HOW =
+  'On "Your articles", the few articles picked for a question are sent with it. Your articles, and that page\'s chat and bill, stay in this browser tab and are gone when you close it.';
+
+/** The sections of /how-it-works for the setting that is on. Off, they are the approved ones themselves. */
+export function howItWorksSections(ownOn: boolean): CopySection[] {
+  if (!ownOn) return HOW_IT_WORKS.sections;
+  return HOW_IT_WORKS.sections.map((section) =>
+    section.heading === "Privacy"
+      ? { ...section, blocks: section.blocks.map((block) => (block.kind === "bullets" ? { ...block, items: [...block.items, OWN_HOW] } : block)) }
+      : section,
+  );
+}
+
 /** The page as plain text: steps numbered "1. ", bullets as "- ", the measured block's lines in its place. */
 export function howItWorksText(measured: string[]): string {
   const sections = HOW_IT_WORKS.sections.map((section) => {
@@ -385,6 +399,64 @@ export const PRIVACY: { title: string; intro: string; sections: CopySection[] } 
     },
   ],
 };
+
+// Step 128: what the page says while "Try it with your own articles" is switched on. The first two
+// sentences and the Anthropic change are the builder's (an AI), approved by the reviewer (an AI), 28 Dec
+// 2026; the two about the record kept in the browser are the builder's and DRAFT (docs/WORDS-1228.md).
+// The owner has approved none of them: they appear only while the setting says exactly "true".
+const OWN_COLLECTS =
+  'On the page "Your articles" you can also add your own help texts. They stay in your browser tab. With a question the AI answers, the few articles picked for it go with the question.';
+const OWN_GOES =
+  "Your own articles: up to 10 picked articles go to our server with one question, and up to 5 of them at a time on to Anthropic (or Groq, as backup), on the same terms as your question. Our server uses them for that one request only and doesn't save or log them.";
+const OWN_STORED =
+  'The page "Your articles" keeps your articles, and its own chat, tickets and bill, in this browser tab only (sessionStorage); they are gone when you close the tab. "Remove everything" on that page deletes them.';
+
+/** The sentences that change, as [what the approved text says, what it says with the setting on]. */
+const OWN_CHANGES: readonly (readonly [string, string])[] = [
+  ["Only the question you type into the chat. ", `Only the question you type into the chat. ${OWN_COLLECTS} `],
+  ["up to 5 of the demo's help articles", "up to 5 help articles (the demo's, or your own)"],
+  [
+    "Only your new question and the last 2 turns of the chat are sent to us; the rest of the record is never sent.",
+    "Of this record, only your new question and the last 2 turns of the chat are sent to us; the rest of it is never sent.",
+  ],
+];
+/** New lines, each after the line that starts like this. */
+const OWN_ADDED: readonly (readonly [after: string, line: string])[] = [
+  ["Our server on Vercel.", OWN_GOES],
+  ["The record stays until you click", OWN_STORED],
+];
+
+/** The privacy page for the setting that is on. Off, it is the approved text itself. */
+export function privacyFor(ownOn: boolean): typeof PRIVACY {
+  if (!ownOn) return PRIVACY;
+  let changed = 0;
+  const line = (text: string) =>
+    OWN_CHANGES.reduce((now, [was, is]) => {
+      if (!now.includes(was)) return now;
+      changed++;
+      return now.replace(was, () => is);
+    }, text);
+  const added = (text: string) => OWN_ADDED.filter(([after]) => text.startsWith(after)).map(([, extra]) => extra);
+  const sections = PRIVACY.sections.map((section) => ({
+    ...section,
+    blocks: section.blocks.flatMap((block): CopyBlock[] => {
+      if (block.kind === "bullets") {
+        const items = block.items.flatMap((item) => {
+          changed += added(item).length;
+          return [line(item), ...added(item)];
+        });
+        return [{ ...block, items }];
+      }
+      if (block.kind !== "p") return [block];
+      const extra = added(block.text);
+      changed += extra.length;
+      return [{ ...block, text: line(block.text) }, ...extra.map((text) => ({ kind: "p" as const, text }))];
+    }),
+  }));
+  // A sentence that moved would otherwise stay as it was, and untrue.
+  if (changed !== OWN_CHANGES.length + OWN_ADDED.length) throw new Error("The privacy text for own articles no longer matches");
+  return { ...PRIVACY, sections };
+}
 
 /** The privacy page as plain text, one line per heading, paragraph or list item (used by `npm run check:launch`). */
 export function privacyText(): string {

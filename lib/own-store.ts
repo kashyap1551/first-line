@@ -1,6 +1,7 @@
 // Step 124: a visitor's articles, kept in the tab's own storage (sessionStorage), which the
 // browser empties when the tab is closed. Never localStorage, never the server.
 
+import "./no-eval";
 import { z } from "zod";
 import { LIMITS, type ArticleSet } from "./own-articles";
 

@@ -65,4 +65,16 @@ export const OWN = {
   teamEmpty: "Nothing yet. Ask something your articles don't cover, or ask for a person.",
   billTitle: "What you would pay",
   billEmpty: "Nothing is billed yet. Ask a question above and choose Yes under the answer.",
+
+  // Step 128, DRAFT: the menu's "Team inbox" and "Billing".
+  loading: "Loading…",
+  showing: "Showing",
+  yours: "Your company",
+  theirs: "The demo company",
+  inboxSubtitle: "Your company · questions about your articles that went to a person, from this browser tab",
+  billingSubtitle: "Your company · from the questions asked about your articles in this browser tab",
+  inboxAbout: "Questions FirstLine handed to a person.",
+  billAbout: "The bill, worked out from the questions.",
+  billEmptyBefore: 'Nothing is billed yet. Ask a question on "',
+  billEmptyAfter: '" and choose Yes under the answer.',
 } as const;

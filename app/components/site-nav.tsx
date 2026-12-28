@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { OWN } from "@/lib/own-copy";
 import { ownArticlesOn } from "@/lib/own-setting";
 import { TRY } from "@/lib/try-copy";
+import { useOwnArticlesOn } from "./own-on";
 
 const LINKS = [
   { href: "/demo", label: "Customer view" },
@@ -11,10 +13,27 @@ const LINKS = [
   { href: "/how-it-works", label: "How it works" },
 ] as const;
 
-/** current is left out on pages that aren't in the nav (/impressum, /privacy). */
-export function SiteNav({ current, tryLink }: { current?: (typeof LINKS)[number]["href"] | "/own"; tryLink?: boolean }) {
+type NavProps = { current?: (typeof LINKS)[number]["href"] | "/own"; tryLink?: boolean };
+
+/**
+ * current is left out on pages that aren't in the nav (/impressum, /privacy). The menu shows at once;
+ * which links it has is settled for each request (Step 128).
+ */
+export function SiteNav(props: NavProps) {
+  return (
+    <Suspense fallback={<Menu {...props} ownOn={ownArticlesOn(process.env.OWN_ARTICLES_ENABLED)} />}>
+      <MenuNow {...props} />
+    </Suspense>
+  );
+}
+
+function MenuNow(props: NavProps) {
+  return <Menu {...props} ownOn={useOwnArticlesOn()} />;
+}
+
+function Menu({ current, tryLink, ownOn }: NavProps & { ownOn: boolean }) {
   // Only while the setting is on (Step 124): otherwise no visitor sees a trace of the page.
-  const links = ownArticlesOn(process.env.OWN_ARTICLES_ENABLED) ? [LINKS[0], { href: "/own", label: OWN.nav }, ...LINKS.slice(1)] : LINKS;
+  const links = ownOn ? [LINKS[0], { href: "/own", label: OWN.nav }, ...LINKS.slice(1)] : LINKS;
   // The "·" between two links belongs to the link after it and hangs 12px to its left. The row is pulled
   // 12px to the left inside a box that cuts off what sticks out, so the "·" of the first link on any
   // line (the menu wraps on a phone) is cut off and a line never starts with one. The 4px of padding
