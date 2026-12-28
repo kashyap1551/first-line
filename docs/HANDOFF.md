@@ -5,8 +5,15 @@ FirstLine is a demo AI support agent. The owner, Chinmay, is a business student:
 ## Branches
 - **`main`** (`0bb4dea`): what is live. Nothing was added to it on 28 Dec.
 - **`overnight-1227`**, pushed, not merged. Made from `main`. Steps 116 to 123: walk-throughs, attempts to break it, a comparison, repairs, a guided try without a code, a second walk. `docs/rounds/`, `docs/SCORECARD.md`.
-- **Current: `week-1228`**, pushed, not merged. Made from `overnight-1227`, so merging it brings both. Steps 124 to 131.
+- **Current: `week-1228`**, pushed, not merged. Made from `overnight-1227`, so merging it brings both. Steps 124 to 135.
 - **Never check out or push `step-96-case-study`** (old, unmerged): its secret scan opens the held-out folder.
+
+## Evening of 28 Dec (Steps 132 to 135; plan by the reviewer, an AI, not the owner)
+- 132: the privacy page was held against the code sentence by sentence and repaired (`docs/rounds/STEP-132.md`). Its GitHub run was red (one old browser test); fixed in 133.
+- 133: "Intercom" and "Fin" explained where first named, the results table fits a phone, angry messages get a kind reply from code (`docs/rounds/STEP-133.md`).
+- 134: the 15 hardest interview questions, `private/HARD-QUESTIONS.md`.
+- 135: `private/LOOK-1229.html`, live and new side by side, ending "Merge it? Yes or no". **The owner has not answered.**
+- **Run the browser tests before every push of a change of words** (`npm run e2e`): the complete checks don't include them.
 
 ## "Try it with your own articles": built and switched off
 `/own`. On only when `OWN_ARTICLES_ENABLED` is exactly `true`; it is not set anywhere but the second test server. The owner agreed to the feature, not to switching it on.
@@ -23,7 +30,7 @@ How it works: the articles live in the tab's sessionStorage; the browser picks t
 "Waiting for your Yes or No" (chat) and "Waiting for a Yes or No" (company pages) in place of "Unverified", with four new README pictures. It replaces words the owner had approved.
 
 ## Open
-- Proposals for the owner: `private/PROPOSALS-1228.md` (4: the live privacy page misses one case; 5: the demo's daily count).
+- Proposals for the owner: `private/PROPOSALS-1228.md` (5: the demo's daily count; 4 is done on this branch), `private/PROPOSALS-1229.md` (8 to 11).
 - Own articles answers in English only, from English articles. What the second walk rated 2 or less: `docs/rounds/STEP-131.md`.
 - Four problems rated 3 or 4 remain from 27 Dec (taken-over account, no customer identity): the last section of `docs/rounds/STEP-122.md`.
 - A saved chat ending in a long reply shows it after 2.7 s on a slow phone (bar 2.5 s).

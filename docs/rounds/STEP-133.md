@@ -46,3 +46,4 @@ A stranger, on the live demo's page in a test build. **The AI's replies are stan
 - README pictures retaken.
 - Also fixed here: the browser test that made Step 132 red on GitHub, and the same untrue phrase in the own-articles chat's "do you store this?" reply (test first).
 - Complete checks: 110 files, 3104 tests, exit 0. Complete browser tests: 661 passed, 1 skipped, exit 0.
+- Deliberate break (done after the commit, the same evening): without the handling of "so", "really" and the like, named tests in `tests/first-ten-seconds.test.ts` failed; restored.

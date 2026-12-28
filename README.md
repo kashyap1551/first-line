@@ -153,7 +153,7 @@ Numbers from 10 Dec 2026.
 - **The AI's answers** are measured separately, by the eval above. Version 2: two counted runs of the same 60 questions; counted run 1 passed all seven bars and counted run 2 missed one (answer cases 23 of 27, bar at least 24). Version 3: two counted runs of the 125 questions; both passed all seven bars from versions 1 and 2, and both missed three of the nine version 3 groups (table above).
 - **Real Safari and iPhone** aren't covered by the automated tests; they're checked by hand on the live site before it's shared.
 
-On 27 Dec 2026, after a night of walk-throughs and repairs: **2,810 automated tests** pass, and **303 browser tests, run in both engines, 606 runs in all**: 605 pass and 1 is skipped. The counts above are the earlier ones.
+On 28 Dec 2026, after two days of walk-throughs and repairs: **3,104 automated tests** pass, and **331 browser tests, run in both engines, 662 runs in all**: 661 pass and 1 is skipped. The counts above are the earlier ones.
 
 ## Known limits
 
