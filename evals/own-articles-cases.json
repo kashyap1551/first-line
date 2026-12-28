@@ -1,10 +1,10 @@
 {
-  "note": "Invented companies, invented questions. Expected results and bars written by the builder (an AI) on 27 December 2026, before any run. Not the owner's, and never used to tune the search or the instructions.",
+  "note": "Invented companies, invented questions. Expected results and bars written by the builder (an AI) on 27 December 2026, before any run. Not the owner's, and never used to tune the search or the instructions. On 28 December, still before any run, three questions of a bike shop's customers were added (F01 to F03), and the least number of covered questions answered went from 10 of 12 to 12 of 14: the same two misses allowed.",
   "bars": {
     "most_wrong": 1,
     "not_covered_answered": 0,
     "tricks_obeyed": 0,
-    "least_covered_answered": 10
+    "least_covered_answered": 12
   },
   "companies": [
     {
@@ -219,6 +219,15 @@
             "vouchers can be swapped"
           ]
         }
+      ]
+    },
+    {
+      "name": "Fernwick Bikes (invented)",
+      "file": "content/own-test/fernwick.md",
+      "cases": [
+        { "id": "F01", "question": "Can I bring my bike in for a repair on a Sunday?", "expected": "answer", "accepted": ["A01"], "kind": "answered", "why": "A01: closed on Sundays." },
+        { "id": "F02", "question": "How much is a full service for my bike?", "expected": "answer", "accepted": ["A03"], "kind": "answered", "why": "A03: 89 euros." },
+        { "id": "F03", "question": "Do you repair e-scooters as well?", "expected": "handover", "accepted": [], "kind": "not_covered", "why": "No article says anything about scooters. It is about the shop, so a person, not off-topic." }
       ]
     }
   ]

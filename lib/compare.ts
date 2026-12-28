@@ -21,7 +21,13 @@ export type Need = { system: string; user: string };
  * Runs one case through the answer step with the replies so far. If the answer step asks
  * for one more, returns that request instead of a result.
  */
-export async function replayCase(c: EvalCase, articles: Article[], replies: Reply[]): Promise<{ run: CaseRun } | { need: Need }> {
+export async function replayCase(
+  c: EvalCase,
+  articles: Article[],
+  replies: Reply[],
+  /** A visitor's own articles (Step 130): their instructions and the articles their browser picked. */
+  own?: { instructions: string; chosen: { first: string[]; second: string[] } },
+): Promise<{ run: CaseRun } | { need: Need }> {
   let sent = 0;
   let need: Need | undefined;
   let topic: Topic | undefined;
@@ -36,6 +42,7 @@ export async function replayCase(c: EvalCase, articles: Article[], replies: Repl
       articles,
       aiEnabled: "true",
       history: evalHistory(c),
+      ...own,
       callAi: async ({ system, user }) => {
         const reply = replies[sent];
         if (!reply) {

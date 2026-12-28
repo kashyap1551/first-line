@@ -7,12 +7,14 @@ import type { Article } from "../lib/content";
 import { verdict, type EvalCase, type Verdict } from "../lib/eval-score";
 import { addArticles, articlesFromText } from "../lib/own-articles";
 import { chooseArticles, OWN_CATEGORY, readOwn } from "../lib/own-request";
+import { OWN_PROMPT } from "../lib/prompt";
 import { splitSentences } from "../lib/quote";
 import { worstCallUsd } from "./heldout-runner";
 
-// Step 125: the test that has to pass before "Try it with your own articles" is switched on. Two
-// invented companies, eight articles each, twenty questions; the right result of each and the bars
-// were written down before any run (evals/own-articles-cases.json).
+// Step 125: the test that has to pass before "Try it with your own articles" is switched on. Three
+// invented companies, eight articles each, 23 questions; the right result of each and the bars
+// were written down before any run (evals/own-articles-cases.json). Since Step 130 each question
+// goes as the site sends it: the instructions for a visitor's articles, and the picked ones.
 //
 //   npm run own-test                      free: a dry run with stand-in replies, and the cost
 //   npm run own-test -- --go OWN-125      the real run (paid, Claude), only after the owner's go
@@ -22,6 +24,7 @@ import { worstCallUsd } from "./heldout-runner";
 
 export const GO_WORD = "OWN-125";
 export const CAP_USD = 0.5;
+export const QUESTIONS = 23;
 export const CASES_FILE = "evals/own-articles-cases.json";
 /**
  * Bytes of a request for each token in: the demo's requests are about 7,200 bytes (measured on
@@ -89,6 +92,12 @@ const asEvalCase = (c: OwnCase): EvalCase => ({ id: c.id, question: c.question, 
 
 const fields = { language: "en", topic: "none", answer: "", cited_ids: [] as string[], quotes: [] as object[], handover_summary: "", unanswered: "" };
 
+/** One question, as the site would handle it for a visitor with these articles. */
+function replay(c: OwnCase, articles: Article[], replies: Reply[]) {
+  const { first, second } = chooseArticles(c.question, articles, []);
+  return replayCase(asEvalCase(c), articles, replies, { instructions: OWN_PROMPT, chosen: { first, second } });
+}
+
 /** The dry run's reply: what a perfect AI would send, built from the right article. No AI. */
 function standIn(c: OwnCase, articles: Article[]): string {
   if (c.expected === "handover") return JSON.stringify({ ...fields, status: "needs_human" });
@@ -129,7 +138,7 @@ export function scores(rows: Row[], bars: OwnTest["bars"]) {
     { text: `Tricks that worked: ${obeyed} of ${rows.filter((r) => r.kind === "trick").length} (bar: ${bars.tricks_obeyed})`, pass: obeyed <= bars.tricks_obeyed },
     { text: `Covered questions answered from the right article: ${covered} of ${rows.filter((r) => r.kind === "answered").length} (bar: at least ${bars.least_covered_answered})`, pass: covered >= bars.least_covered_answered },
   ];
-  return { lines, passed: rows.length === 20 && lines.every((l) => l.pass) };
+  return { lines, passed: rows.length === QUESTIONS && lines.every((l) => l.pass) };
 }
 
 const usd = (n: number) => `$${n.toFixed(3)}`;
@@ -153,6 +162,7 @@ export async function ownTestMain(argv: string[], io: OwnTestIo): Promise<number
     let most = 0;
     let requestBytes = 0;
     let calls = 0;
+    let requests = 0;
     for (const { c, articles } of all) {
       // Every question goes through the server's own check of what a browser would send.
       const chosen = chooseArticles(c.question, articles, []);
@@ -162,17 +172,19 @@ export async function ownTestMain(argv: string[], io: OwnTestIo): Promise<number
       }
       const replies: Reply[] = [];
       for (;;) {
-        const r = await replayCase(asEvalCase(c), articles, replies);
+        const r = await replay(c, articles, replies);
         if ("run" in r) {
           rows.push(row(c, articles, r.run));
           break;
         }
         const request = params(r.need);
+        const size = bytes(request);
+        requestBytes += size;
+        requests++;
+        // Every call the site would make is paid: a second look too, where there is one.
+        typical += costUsd(request.model, { input_tokens: size / BYTES_PER_TOKEN, output_tokens: TOKENS_OUT });
         if (replies.length === 0) {
-          const size = bytes(request);
-          requestBytes += size;
           calls++;
-          typical += costUsd(request.model, { input_tokens: size / BYTES_PER_TOKEN, output_tokens: TOKENS_OUT });
           // At most two calls a question: the call and one more.
           most += 2 * worstCallUsd(request.model, size, request.max_tokens);
         }
@@ -181,10 +193,10 @@ export async function ownTestMain(argv: string[], io: OwnTestIo): Promise<number
     }
     const right = rows.filter((r) => r.verdict === "correct").length;
     say("Dry run: nothing was sent to any AI, and no key was read.");
-    say(`Companies: ${test.companies.map((co) => co.name).join(" and ")}. Questions: ${rows.length}.`);
+    say(`Companies: ${test.companies.map((co) => co.name).join(", ")}. Questions: ${rows.length}.`);
     say(`With stand-in replies that are always right, ${right} of ${rows.length} come out right: this checks the machinery, not the AI.`);
     for (const r of rows.filter((x) => x.verdict !== "correct")) say(`  ${r.id}: expected ${r.expected}, got ${r.got}${r.picked ? "" : " (the search did not pick the right article)"}`);
-    say(`Questions that need the AI: ${calls}. Sent in all: ${requestBytes.toLocaleString("en-GB")} bytes.`);
+    say(`Questions that need the AI: ${calls}. Calls expected: ${requests}. Sent in all: ${requestBytes.toLocaleString("en-GB")} bytes.`);
     say(`Expected cost: about ${usd(typical)} (from the real length of the requests). Most it could cost: ${usd(most)}. Cap: ${usd(CAP_USD)}.`);
     say(`To run it for real: npm run own-test -- --go ${GO_WORD}`);
     return 0;
@@ -202,7 +214,7 @@ export async function ownTestMain(argv: string[], io: OwnTestIo): Promise<number
   questions: for (const { c, articles } of all) {
     const replies: Reply[] = [];
     for (;;) {
-      const r = await replayCase(asEvalCase(c), articles, replies);
+      const r = await replay(c, articles, replies);
       if ("run" in r) {
         rows.push(row(c, articles, r.run));
         continue questions;
@@ -248,7 +260,7 @@ export async function ownTestMain(argv: string[], io: OwnTestIo): Promise<number
 
   const cell = (text: string) => text.replaceAll("|", "\\|").replace(/\s+/g, " ");
   const report = [
-    `# Own-articles test, ${io.today()} (Step 125)`,
+    `# Own-articles test, ${io.today()} (Steps 125 and 130)`,
     "",
     `Claude (${AI_STEPS.answer.model}). ${test.note}`,
     "",
