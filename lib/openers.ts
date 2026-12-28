@@ -26,7 +26,19 @@ const PHRASES: Record<OpenerKind, readonly string[]> = {
     "i need help", "i need some help", "can you help me", "i have a question", "i have a problem", "something is wrong",
     "it doesn t work", "it doesnt work", "it s not working", "its not working", "it is not working",
   ],
-  frustration: ["this is useless", "useless", "you re stupid", "youre stupid", "you re useless", "youre useless", "wtf", "this is ridiculous"],
+  // Step 133: the other ways people say it. Without them these went to the AI, which could call an
+  // angry customer off-topic.
+  frustration: [
+    "this is useless", "useless", "you re stupid", "youre stupid", "you re useless", "youre useless", "wtf", "this is ridiculous",
+    "you are useless", "you are stupid", "that s useless", "stupid bot", "useless bot", "ridiculous", "this is stupid",
+    "not helpful", "that s not helpful", "that is not helpful", "this is not helpful", "that doesn t help", "that does not help",
+    "this doesn t help", "that didn t help", "this is not helping", "you re not helping", "you are not helping",
+    "that didn t work", "it still doesn t work", "still not working", "that s wrong", "wrong", "that s not what i asked",
+    "no that s not what i asked", "that is not what i asked",
+    "this sucks", "you suck", "terrible", "this is terrible", "worst support ever", "ugh", "i give up",
+    "this is a joke", "are you kidding me", "what the hell",
+    "i m angry", "i am angry", "i m frustrated", "i am frustrated",
+  ],
   data: [
     "where do you keep what i write here", "where do you keep what i write", "what do you keep", "what do you save",
     "do you store this", "do you store what i write", "do you save my messages", "is this saved", "is this stored",
@@ -42,11 +54,16 @@ const IGNORED = /[\p{P}\p{Extended_Pictographic}\p{Emoji_Modifier}\p{Regional_In
 export const bareWords = (message: string) =>
   message.toLowerCase().replace(IGNORED, " ").replace(/\s+/g, " ").trim().replace(GREETING, "");
 
+/** Words that only make anger louder: "so useless", "really angry", "does not help at all". */
+const LOUDER = /\b(?:so|really|very|totally|completely|absolutely|now|at all)\b/g;
+
 /** Which kind of opener the whole message is, or null. */
 export function openerKind(message: string): OpenerKind | null {
   const words = bareWords(message);
   const found = (Object.keys(PHRASES) as OpenerKind[]).find((kind) => PHRASES[kind].includes(words));
-  return found ?? null;
+  if (found) return found;
+  const quieter = words.replace(LOUDER, " ").replace(/\s+/g, " ").trim();
+  return PHRASES.frustration.includes(quieter) ? "frustration" : null;
 }
 
 /**

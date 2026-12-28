@@ -52,3 +52,29 @@ test("on a phone, the verdict of a test row is on screen next to its name, witho
   await expect(row.getByRole("cell").nth(1)).toHaveText("FAIL");
   await expect(row.getByRole("cell").nth(1)).toBeInViewport({ ratio: 1 });
 });
+
+// Step 133: the other columns were still cut off at the right edge. On a phone every test is now a small card.
+test("on a phone, nothing of the results table is cut off, and every value says which column it is (Step 133)", async ({ page }) => {
+  await enterCode(page);
+  await page.goto("/how-it-works");
+  await settled(page);
+  const table = page.getByRole("group", { name: "Table of test results" });
+  expect(await table.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+
+  const headers = await table.getByRole("columnheader").allInnerTexts();
+  expect(headers).toHaveLength(5);
+  const cells = table.getByRole("row").filter({ hasText: "Asks for a person, angry" }).getByRole("cell");
+  await expect(cells).toHaveCount(5);
+  await cells.first().scrollIntoViewIfNeeded();
+  const width = page.viewportSize()!.width;
+  for (let i = 0; i < 5; i++) {
+    const box = (await cells.nth(i).boundingBox())!;
+    expect(box.x, `cell ${i} starts on screen`).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width, `cell ${i} ends on screen`).toBeLessThanOrEqual(width);
+  }
+  // The last three columns carry their own names, since the header row is not on screen.
+  for (const i of [2, 3, 4]) {
+    const before = await cells.nth(i).evaluate((el) => getComputedStyle(el, "::before").content);
+    expect(before).toContain(headers[i]);
+  }
+});

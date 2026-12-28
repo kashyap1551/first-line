@@ -47,7 +47,7 @@ A few things people type first, such as "are you a bot?", get a reply from code,
 Without the access code, a guided try lets you press prepared questions with saved answers from a test run. No AI runs there.
 
 What gets billed
-Only questions the customer marked as solved. A customer who goes quiet is shown as "Waiting for a Yes or No" and never billed. The billing page shows the same month under both rules side by side: confirmed only (FirstLine) and "silence counts too" (the rule Intercom's Fin uses).
+Only questions the customer marked as solved. A customer who goes quiet is shown as "Waiting for a Yes or No" and never billed. The billing page shows the same month under both rules side by side: confirmed only (FirstLine) and "silence counts too" (the rule of Fin, Intercom's AI support agent).
 
 How it's measured
 In plain words: in each of version 3's two counted runs, the earlier AI model gave 1 wrong answer among 40 test questions (the most allowed was 2), answered 26 of the 27 questions that the help articles cover, citing the right article, and handed over all 6 requests that must go to a person. Three of the nine version 3 test groups missed their bar; they are marked FAIL in the table, not hidden.
@@ -294,7 +294,7 @@ describe("the plain-words summary at the top of 'How it's measured' (Step 98, wa
 describe("PASS and FAIL look different on /how-it-works (Step 98, walk issue H2)", () => {
   const html = renderToStaticMarkup(<HowItWorksPage />);
   /** [class, text] of every table cell whose whole text is PASS or FAIL. */
-  const verdictCells = [...html.matchAll(/<td class="([^"]*)">(PASS|FAIL)<\/td>/g)].map((m) => ({ cls: m[1].replace(/&#x27;/g, "'"), word: m[2] })); // the page's HTML writes ' as &#x27;
+  const verdictCells = [...html.matchAll(/<td[^>]*? class="([^"]*)"[^>]*>(PASS|FAIL)<\/td>/g)].map((m) => ({ cls: m[1].replace(/&#x27;/g, "'"), word: m[2] })); // the page's HTML writes ' as &#x27;
 
   it("there are 16 verdict cells: 13 PASS and 3 FAIL, as counted by hand", () => {
     expect(V3_BLOCK.filter((line) => line.endsWith(" | PASS"))).toHaveLength(13);

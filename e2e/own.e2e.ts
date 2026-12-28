@@ -408,7 +408,7 @@ test.describe("the privacy page says what really leaves the browser", () => {
     const page = await context.newPage();
     await enterCode(page);
     const said = await privacy(page);
-    expect(said).toContain("With a question the AI answers, the few articles picked for it go with the question.");
+    expect(said).toContain("With a question for the AI, the few articles picked for it go with the question.");
     expect(said).toContain("up to 10 picked articles go to our server with one question, and up to 5 of them at a time");
     expect(said).toContain("Of this record, only your new question and the last 2 turns of the chat are sent to us");
     expect(said).toContain("in this browser tab only (sessionStorage)");

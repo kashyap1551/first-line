@@ -94,3 +94,4 @@ The same check on the words that appear only with "your own articles" switched o
 - Tests first: the new wording was written into the tests and failed (18 failures) before any word on the page changed.
 - New: `tests/privacy-matches-code.test.tsx` runs the code for the sentences above.
 - Deliberate break (no second look; the team's reply sent with the history): the two named tests failed; restored.
+- **GitHub's run for this step was red.** One browser test still expected an old sentence of the privacy page. The complete checks don't run the browser tests, and the builder didn't run them before the push. Fixed in Step 133, where the whole browser suite passed here before the push.

@@ -42,7 +42,7 @@ describe("README.md results", () => {
 
   it("the Billing bullet names Intercom's rule (approved 8 Dec, Step 86a)", () => {
     expect(README.split("\n")).toContain(
-      "- **Billing** (`/team/billing`): the same month billed two ways, side by side: confirmed only (FirstLine) and \"silence counts too\" (the rule Intercom's Fin uses), with the list of answers nobody confirmed.",
+      "- **Billing** (`/team/billing`): the same month billed two ways, side by side: confirmed only (FirstLine) and \"silence counts too\" (the rule of Fin, Intercom's AI support agent), with the list of answers nobody confirmed.",
     );
   });
 

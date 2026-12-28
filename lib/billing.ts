@@ -27,9 +27,9 @@ export const BILLING = {
   confirmedOnly: "Confirmed only (FirstLine)",
   silenceCounts: "Silence counts too",
   // Approved by Chinmay on 8 Dec (Step 85). Under the label: too long for the rule switch.
-  silenceCountsHint: "(the rule Intercom's Fin uses: a chat counts as resolved if no more help is asked for within 48 hours)",
+  silenceCountsHint: "(the rule of Fin, Intercom's AI support agent: a chat counts as resolved if no more help is asked for within 48 hours)",
   marketNote:
-    "In Intercom's rule, a chat counts as resolved if the customer doesn't ask for more help within 48 hours of Fin's first answer. This demo counts silent chats straight away.",
+    "In the rule of Fin, the AI support agent that the software company Intercom sells, a chat counts as resolved if the customer doesn't ask for more help within 48 hours of Fin's first answer. This demo counts silent chats straight away.",
 } as const;
 
 export type BillingSummary = {

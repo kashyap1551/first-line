@@ -92,7 +92,7 @@ export const HOW_IT_WORKS: { title: string; sections: CopySection[]; credit: str
       blocks: [
         {
           kind: "p",
-          text: 'Only questions the customer marked as solved. A customer who goes quiet is shown as "Waiting for a Yes or No" and never billed. The billing page shows the same month under both rules side by side: confirmed only (FirstLine) and "silence counts too" (the rule Intercom\'s Fin uses).',
+          text: 'Only questions the customer marked as solved. A customer who goes quiet is shown as "Waiting for a Yes or No" and never billed. The billing page shows the same month under both rules side by side: confirmed only (FirstLine) and "silence counts too" (the rule of Fin, Intercom\'s AI support agent).',
         },
       ],
     },
@@ -256,7 +256,7 @@ export const PREVIEW = {
 export const LANDING = {
   headline: "AI support that bills only when the customer says it helped",
   idea: {
-    text: "FirstLine answers from your help articles, hands hard cases to a person, and bills only when the customer clicks Yes. Intercom's Fin counts a customer who asks for no more help within 48 hours of its first answer as resolved (",
+    text: "FirstLine answers from your help articles, hands hard cases to a person, and bills only when the customer clicks Yes. Fin, Intercom's AI support agent, counts a customer who asks for no more help within 48 hours of its first answer as resolved (",
     link: { label: "Fin's pricing help page", href: "https://fin.ai/help/en/articles/13975800", after: ")." },
   },
   demoLabel: "The demo",

@@ -33,7 +33,7 @@ const LINES = new Map<string, string>([
   [openerReply("i need help")!, "Of course. Tell me in a sentence what you were trying to do and what happened."],
   [
     openerReply("who can see this")!,
-    "This chat and your articles stay in this browser tab, not on our server. A question the AI answers is sent to an AI service with the articles picked for it, and that service may keep them for a while.",
+    "This chat and your articles stay in this browser tab, not on our server. Questions that go to the AI are sent to an AI service with the articles picked for them, and that service may keep them for a while.",
   ],
   [openerReply("and that")!, "Which part do you mean? Say it in a few words."],
 ]);

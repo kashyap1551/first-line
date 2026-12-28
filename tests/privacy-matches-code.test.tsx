@@ -4,6 +4,8 @@ import { LIMITS } from "../lib/ai-config";
 import { historyToSend } from "../lib/chat-messages";
 import { addEvent, addReply, eventFromResponse, type ChatEvent } from "../lib/chat-store";
 import { articles } from "../lib/help-centre";
+import { openerReply } from "../lib/openers";
+import { ownLine } from "../lib/own-voice";
 import { privacyText } from "../lib/site-copy";
 import { aiReplyJson } from "./ai-reply";
 
@@ -127,5 +129,16 @@ describe("what stays in your browser", () => {
     const answered = addReply(addEvent([], event), event.id, "Invented reply nobody else should see.", AT);
     expect(answered[0].teamReply).toBeDefined();
     expect(JSON.stringify(historyToSend(answered, {}))).not.toContain("nobody else should see");
+  });
+});
+
+describe('the chat\'s own reply to "who can see this" says which questions reach the AI service', () => {
+  // Every question meant for the AI goes there, also one it then can't answer.
+  it.each([
+    ["the demo's chat", openerReply("who can see this")!],
+    ["the chat about your own articles", ownLine(openerReply("who can see this")!)],
+  ])("%s", (_chat, reply) => {
+    expect(reply).not.toContain("the AI answers");
+    expect(reply).toContain("that go");
   });
 });

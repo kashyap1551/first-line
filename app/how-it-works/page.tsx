@@ -34,37 +34,52 @@ function verdictStyle(verdict: string): string {
   return "";
 }
 
+const CELL = "py-2 pr-4 max-md:block max-md:py-0.5 max-md:pr-0";
+/** On a phone a value says which column it is, in the page's own type, before the number. */
+const VALUE = "font-mono max-md:before:mr-2 max-md:before:font-sans max-md:before:text-xs max-md:before:text-ink-2 max-md:before:content-[attr(data-label)':']";
+
 /** The generated "How it's measured" block, from the published eval report (and the run shown beside it). */
 function Measured() {
   const block = publishedBlock(loadPublishedReport());
+  const columns = verdictSecond(block.header);
   return (
     <>
       <p>{block.latest}</p>
-      {/* Focusable and named, so a keyboard can scroll the table on a narrow screen. */}
+      {/*
+        * Focusable and named, so a keyboard can scroll the table where it is wider than the page. On a
+        * phone (Step 133) every row is a small card instead, so that nothing is cut off; the header row
+        * stays for screen readers, and the roles keep it a table when the boxes are laid out as blocks.
+        */}
       <div
         className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         tabIndex={0}
         role="group"
         aria-label="Table of test results"
       >
-        <table className="w-full min-w-[40rem] border-collapse text-left align-top text-sm">
-          <thead>
-            <tr className="border-b border-line">
-              {verdictSecond(block.header).map((h) => (
-                <th key={h} scope="col" className="py-2 pr-4 font-semibold">
+        <table role="table" className="w-full border-collapse text-left align-top text-sm max-md:block md:min-w-[40rem]">
+          <thead role="rowgroup" className="max-md:sr-only">
+            <tr role="row" className="border-b border-line">
+              {columns.map((h) => (
+                <th role="columnheader" key={h} scope="col" className="py-2 pr-4 font-semibold">
                   {h}
                 </th>
               ))}
             </tr>
           </thead>
-          <tbody>
+          <tbody role="rowgroup" className="max-md:block">
             {block.rows.map((r) => (
-              <tr key={r.measure} className="border-b border-line">
-                <td className="py-2 pr-4">{r.measure}</td>
-                <td className={`py-2 pr-4 font-semibold ${verdictStyle(r.verdict)}`}>{r.verdict}</td>
-                {r.earlier !== undefined && <td className="py-2 pr-4 font-mono">{r.earlier}</td>}
-                <td className="py-2 pr-4 font-mono">{r.result}</td>
-                <td className="py-2 pr-4 font-mono">{r.bar}</td>
+              <tr role="row" key={r.measure} className="border-b border-line max-md:block max-md:py-3">
+                <td role="cell" className={`${CELL} max-md:font-semibold`}>
+                  {r.measure}
+                </td>
+                <td role="cell" className={`${CELL} font-semibold ${verdictStyle(r.verdict)}`}>
+                  {r.verdict}
+                </td>
+                {(r.earlier === undefined ? [r.result, r.bar] : [r.earlier, r.result, r.bar]).map((value, i) => (
+                  <td role="cell" key={i} data-label={columns[i + 2]} className={`${CELL} ${VALUE}`}>
+                    {value}
+                  </td>
+                ))}
               </tr>
             ))}
           </tbody>

@@ -36,3 +36,13 @@ All only with the setting on (`lib/own-copy.ts`):
 - The builder's own (`lib/site-copy.ts`), six places: the first sentence of "What this demo collects"; "Only one of these happens for a question. If the AI service is too busy ... up to two more times."; which short messages go to the AI; "A message answered by our code can still go to the AI later ..."; two longer lines in the list of what the browser keeps; "invited" removed from the legal basis.
 - With own articles on: "With a question for the AI ...", "(and any text still in its box)".
 - The chat's reply to "do you store this?" (`lib/openers.ts`): "Questions that go to the AI".
+
+## Step 133 (28 December, evening)
+
+**DRAFT**, the builder's own. They replace words the owner or the reviewer had approved.
+
+- Front door: "Fin, Intercom's AI support agent, counts a customer ..." (was "Intercom's Fin counts a customer ...").
+- Under "Silence counts too": "(the rule of Fin, Intercom's AI support agent: ...)". The billing page's note: "In the rule of Fin, the AI support agent that the software company Intercom sells, ...". "How it works" and README the same way.
+- README, "The problem": Fin's $49 monthly minimum added; "Buyers have raised this" became "A user of Fin has complained about the assumption".
+- "How it works" table on a phone: the column names now stand before each value (no new words).
+- The same phrase in the own-articles chat's reply (`lib/own-voice.ts`): "Questions that go to the AI are sent ...".
