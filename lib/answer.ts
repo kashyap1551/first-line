@@ -36,6 +36,8 @@ export type AnswerDeps = {
    * own articles (Step 124), where `articles` holds only the ones picked. Without it, search here.
    */
   chosen?: { first: string[]; second: string[] };
+  /** The AI instructions: the demo's (PROMPT) unless the articles are a visitor's own (Step 127). */
+  instructions?: string;
   /**
    * The last turns of the same chat, as the browser sent them (Step 84). Checked
    * here: anything but at most 2 turns of plain text is invalid input.
@@ -260,6 +262,7 @@ export async function answerQuestion(
   const previous = previousQuestion(history);
   const articleOf = (id: string) => deps.articles.find((a) => a.id === id)!;
   const ids = (found: { id: string }[]) => found.map((r) => r.id);
+  const instructions = deps.instructions ?? PROMPT;
   const given = (deps.chosen?.first ?? ids(search(question, deps.articles, previous))).map(articleOf);
   const first = { articles: given, user: buildUserMessage(question, given, history) };
 
@@ -361,7 +364,7 @@ export async function answerQuestion(
   // A reply Groq refused as badly formed: the same request again. A failed quote
   // (Step 83): the same request plus one line naming the rule. Whatever the second
   // reply is, it stands. Nothing is logged for the retry itself.
-  let last = await attempt(PROMPT, first);
+  let last = await attempt(instructions, first);
   const retry: RetryKind | null = last.refused
     ? "refused"
     : last.failure?.reason === "quote_not_found"
@@ -380,12 +383,12 @@ export async function answerQuestion(
       // goes there unless this finds an answer that passes every check and comes only
       // from articles the AI didn't have the first time: it can't change its mind about
       // one it turned down. A risky topic it notices now is kept too.
-      const second = await attempt(PROMPT, { articles: others, user: buildUserMessage(question, others, history) }, true);
+      const second = await attempt(instructions, { articles: others, user: buildUserMessage(question, others, history) }, true);
       const { result } = second;
       const found = result.outcome === "answered" && result.cited_ids.every((id) => unseen.has(id));
       if (found || (result.outcome === "handover" && result.reason === "ai_topic")) last = second;
     } else {
-      last = await attempt(retry === "quote" ? `${PROMPT}\n\n${QUOTE_RETRY_LINE}` : PROMPT, first, true);
+      last = await attempt(retry === "quote" ? `${instructions}\n\n${QUOTE_RETRY_LINE}` : instructions, first, true);
     }
   }
   if (last.failure) tellHook(deps.onCheckFailed, last.failure);

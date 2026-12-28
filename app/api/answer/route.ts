@@ -4,6 +4,7 @@ import { answerQuestion } from "@/lib/answer";
 import { articles } from "@/lib/help-centre";
 import { readOwn, type OwnSelection } from "@/lib/own-request";
 import { ownArticlesOn } from "@/lib/own-setting";
+import { OWN_PROMPT } from "@/lib/prompt";
 import { requestLimit } from "@/lib/request-limit";
 
 /** The largest honest request (500 characters and two earlier turns) is well under this. */
@@ -67,7 +68,8 @@ export async function POST(request: Request) {
     // Groq unless AI_PROVIDER says anthropic (Step 93).
     callAi: answerCall(process.env.AI_PROVIDER),
     articles: own?.articles ?? articles,
-    ...(own ? { chosen: own } : {}),
+    // A visitor's articles have their own instructions, which name no company (Step 127).
+    ...(own ? { chosen: own, instructions: OWN_PROMPT } : {}),
     aiEnabled: process.env.AI_ENABLED,
     fromTitle,
     history,

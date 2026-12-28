@@ -5,7 +5,7 @@ import { cookieValue } from "../lib/access";
 import { AiHttpError, AiInvalidOutputError } from "../lib/ai-errors";
 import { callGroq } from "../lib/groq";
 import { ownArticlesOn } from "../lib/own-setting";
-import { PROMPT } from "../lib/prompt";
+import { OWN_PROMPT } from "../lib/prompt";
 import { aiReplyJson } from "./ai-reply";
 
 // Step 124: the answer route with a visitor's own articles. A fake AI, no network.
@@ -93,13 +93,13 @@ describe("the setting", () => {
 });
 
 describe("with the setting on", () => {
-  it("answers from the visitor's article, with the same instructions as the demo", async () => {
+  it("answers from the visitor's article, with the instructions for a visitor's articles (Step 127)", async () => {
     fakeGroq.mockResolvedValue(reply());
     const { status, json } = await post({ question: QUESTION, own });
     expect(status).toBe(200);
     expect(json).toEqual({ outcome: "answered", answer: "Delivery takes 3 days.", cited_ids: ["A01"], quotes: [{ article_id: "A01", quote: "We deliver in 3 days." }] });
     const request = fakeGroq.mock.calls[0][0];
-    expect(request.system).toBe(PROMPT);
+    expect(request.system).toBe(OWN_PROMPT);
     expect(request.user).toContain(`We deliver in 3 days. ${MARKER}`);
     expect(request.user).not.toContain("Tallyfox");
   });
