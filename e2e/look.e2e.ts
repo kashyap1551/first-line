@@ -74,7 +74,7 @@ test.describe("after entering the code", () => {
     const card = page.getByRole("region", { name: "Example conversation" });
     await expect(card).toContainText("How do I bill a client every month automatically?");
     await expect(card.getByText("Yes", { exact: true })).toHaveAttribute("aria-current", "true");
-    await expect(card).toContainText("Billed: 1 confirmed answer · Not billed: 0 unverified");
+    await expect(card).toContainText("Billed: 1 confirmed answer · Not billed: 0 waiting for a Yes or No");
     await expect(page.getByText("A real reply from a test run, 15 Dec 2026")).toBeVisible();
     await context.close();
   });
@@ -160,17 +160,17 @@ test.describe("after entering the code", () => {
   }
 });
 
-test("a reply shows its status: unverified, then confirmed; a handover says so", async ({ page }) => {
+test("a reply shows its status: waiting for Yes or No, then confirmed; a handover says so", async ({ page }) => {
   await enterCode(page, "/demo");
   await settled(page);
   const fake = await interceptAnswer(page, A04_REPLY);
   await askAndWait(page, "Can I pay with PayPal?", 19);
   await fake.stop();
-  await expect(chatLog(page).getByText("Unverified", { exact: true })).toBeVisible();
+  await expect(chatLog(page).getByText("Waiting for your Yes or No", { exact: true })).toBeVisible();
   await expect(chatLog(page).getByText("Confirmed", { exact: true })).toHaveCount(0);
   await chatLog(page).getByRole("button", { name: "Yes, this solved it" }).click();
   await expect(chatLog(page).getByText("Confirmed", { exact: true })).toBeVisible();
-  await expect(chatLog(page).getByText("Unverified", { exact: true })).toHaveCount(0);
+  await expect(chatLog(page).getByText("Waiting for your Yes or No", { exact: true })).toHaveCount(0);
   // A hard rule, answered by the real server with no AI.
   await ask(page, "I want a refund");
   await expect(chatLog(page).getByText("Handed to the team", { exact: true })).toBeVisible();

@@ -1,4 +1,5 @@
 import { newestFirst, type ChatEvent, type Reason } from "./chat-store";
+import { WAITING } from "./status-label";
 
 // The billing page's numbers, for the current local month. Money is whole
 // cents (integers only); euros appear only when formatting.
@@ -9,12 +10,13 @@ export const DEFAULT_PRICE_CENTS = 50;
 // 27 Dec 2026 (Step 120): Fin's pages now say 48 hours of Fin's first answer, not 24 hours of silence. DRAFT.
 export const BILLING = {
   title: "Billing: this month",
+  waitingTitle: "Chats waiting for a Yes or No",
   subtitle: "Tallyfox (fictional) · from this browser's demo data",
   tiles: {
     resolved: "Resolved (billed)",
     // Step 98 (walk issue B1): was "Unconfirmed (silent)". Now the words Insights uses for the same count
     // (lib/insights-copy.ts), and the labels on the chats: one name for "the customer did not click Yes".
-    unconfirmed: "Unverified (no click)",
+    unconfirmed: WAITING,
     handedOver: "Handed over",
     offTopic: "Off-topic",
     notCounted: "Not counted",
@@ -150,8 +152,8 @@ export function parseEuroToCents(text: string): number | null {
 export const confirmedFormula = (s: BillingSummary, priceCents: number) =>
   `${s.resolved} resolved × ${formatEuro(priceCents)}`;
 export const marketFormula = (s: BillingSummary, priceCents: number) =>
-  `(${s.resolved} resolved + ${s.unconfirmed} unverified) × ${formatEuro(priceCents)}`;
+  `(${s.resolved} resolved + ${s.unconfirmed} waiting) × ${formatEuro(priceCents)}`;
 
-/** The line under the market bill. */
+/** The line under the market bill. An empty bill has no share to name. */
 export const unverifiedLine = (s: BillingSummary) =>
-  `${formatEuro(s.unverifiedCents)} of this bill (${formatPercent(s.unverifiedShare)}) is for chats nobody confirmed.`;
+  `${formatEuro(s.unverifiedCents)} of this bill${s.unverifiedShare === null ? "" : ` (${formatPercent(s.unverifiedShare)})`} is for chats nobody confirmed.`;

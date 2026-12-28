@@ -48,11 +48,6 @@ const newId = () =>
   globalThis.crypto?.randomUUID?.() ??
   `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
-/** On /own an answer nobody has judged says what it is waiting for (Step 126). */
-function ownStatus(status: ReturnType<typeof statusOf>, own: boolean) {
-  return own && status?.kind === "unverified" ? { ...status, label: OWN.waiting } : status;
-}
-
 export function ChatWidget({
   titles,
   priceNotes,
@@ -85,8 +80,9 @@ export function ChatWidget({
   const loaded = events !== null;
   const list: ChatEvent[] = events ?? [];
   const now = loaded ? new Date() : null;
-  const left = now ? questionsLeft(list, now) : null;
-  const atCap = now ? capReached(list, now) : false;
+  const carried = now ? store.carried(now) : 0;
+  const left = now ? questionsLeft(list, now, carried) : null;
+  const atCap = now ? capReached(list, now, carried) : false;
   const waiting = pending !== null;
   const sendable = loaded && !blocked && canSend(text, { capReached: atCap, waiting });
 
@@ -285,7 +281,7 @@ export function ChatWidget({
                 <Bubble from="customer">{event.question}</Bubble>
                 <BotMessage
                   reply={own ? ownReply(replyFor(event, titles, priceNotes)) : replyFor(event, titles, priceNotes)}
-                  status={ownStatus(statusOf(event), own !== null)}
+                  status={statusOf(event)}
                   lead={
                     handedOver
                       ? (handoverLead(event) ?? (followsUrgent(list.slice(0, index + 1), event.id) ? CHAT.withUrgent : null))
@@ -473,6 +469,11 @@ export function ChatWidget({
               </button>
             )}
             {/* Below the box, not inside the conversation, so Shift+Tab from the box still reaches the conversation. */}
+            {own && list.some((e) => e.outcome === "answered") && (
+              <a href="#bill" className="inline-block py-1 text-accent underline underline-offset-2 hover:text-ink">
+                {OWN.billLink}
+              </a>
+            )}
             {list.some((e) => e.outcome === "handover") && (
               <Link href={own ? "#team" : hasOwn ? "/team?of=demo" : "/team"} className="inline-block py-1 text-accent underline underline-offset-2 hover:text-ink">
                 {CHAT.teamLink}

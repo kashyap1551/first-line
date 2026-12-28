@@ -3,6 +3,7 @@
 import { UI, type BotReply } from "@/lib/chat-messages";
 import { CHAT } from "@/lib/chat-states";
 import { statusOf } from "@/lib/status-label";
+import { showCited } from "../components/cited";
 import { Status } from "../components/status";
 
 // One reply in the chat, drawn the same way in the real chat and in the guided try (Step 121).
@@ -143,7 +144,12 @@ export function BotMessage({
                       {articleLinks ? (
                         <a
                           href={`#${anchor}${s.id}`}
-                          onClick={() => openArticle(`${anchor}${s.id}`)}
+                          onClick={(click) => {
+                            openArticle(`${anchor}${s.id}`);
+                            // The visitor's own list says which sentence, and leads back (Step 129).
+                            const quotes = [item.quote, ...(item.also ? [item.also] : [])];
+                            if (anchor) showCited({ article: `${anchor}${s.id}`, quotes, from: click.currentTarget });
+                          }}
                           className="inline-block py-1 text-accent underline underline-offset-2 hover:text-ink"
                         >
                           {s.title}

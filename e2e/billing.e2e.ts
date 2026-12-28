@@ -16,14 +16,14 @@ import {
 // The billing page with known data (Step 42). One browser, tests in order.
 // What the customer does in /demo first (all answers intercepted in the browser):
 //   Q1 "Can I pay with PayPal?"            A04, clicks Yes → resolved
-//   Q2 "How do I cancel my subscription?"  A06, no click   → unverified (no click)
+//   Q2 "How do I cancel my subscription?"  A06, no click   → waiting (no click)
 //   Q3 "I want to stop my subscription"    A06, clicks No  → handed over, "Customer clicked No"
 // Worked out by hand (Chinmay, Step 42):
-//   Tiles: Resolved 1 · Unverified (no click) 1 · Handed over 1 · Off-topic 0 · Not counted 0
+//   Tiles: Resolved 1 · Waiting for a Yes or No 1 · Handed over 1 · Off-topic 0 · Not counted 0
 //   Resolution rate = 1 resolved of (1 + 1 + 1 + 0 − 0) = 1 of 3 = 33%
 //   At €0.50: Confirmed only = 1 × €0.50 = €0.50; Silence counts too = (1 + 1) × €0.50 = €1.00;
-//     unverified €0.50 = 50% of €1.00.
-//   At €0.99: €0.99 and (1 + 1) × €0.99 = €1.98; unverified €0.99 = 50% of €1.98.
+//     waiting €0.50 = 50% of €1.00.
+//   At €0.99: €0.99 and (1 + 1) × €0.99 = €1.98; waiting €0.99 = 50% of €1.98.
 
 const Q1 = "Can I pay with PayPal?";
 const Q2 = "How do I cancel my subscription?";
@@ -79,12 +79,12 @@ async function expectBills(amounts: [string, string], price: string) {
   await expect(bills.nth(0).locator("p").nth(1)).toHaveText(amounts[0]);
   await expect(bills.nth(0)).toContainText(`1 resolved × ${price}`);
   await expect(bills.nth(1).locator("p").nth(1)).toHaveText(amounts[1]);
-  await expect(bills.nth(1)).toContainText(`(1 resolved + 1 unverified) × ${price}`);
+  await expect(bills.nth(1)).toContainText(`(1 resolved + 1 waiting) × ${price}`);
 }
 
 test("the team sees the tiles for one resolved, one silent and one rejected answer", async () => {
   await expect(billingTile(page, "Resolved (billed)")).toHaveText("1");
-  await expect(billingTile(page, "Unverified (no click)")).toHaveText("1");
+  await expect(billingTile(page, "Waiting for a Yes or No")).toHaveText("1");
   await expect(billingTile(page, "Handed over")).toHaveText("1");
   await expect(page.getByText("1 · Customer clicked No on this answer")).toBeVisible();
   await expect(billingTile(page, "Off-topic")).toHaveText("0");
@@ -97,7 +97,7 @@ test("the team sees the tiles for one resolved, one silent and one rejected answ
   await expect(billCards(page).nth(1).getByText(MARKET_HINT, { exact: true })).toBeVisible();
   await expect(billCards(page).nth(0)).not.toContainText("Intercom");
 
-  await expect(page.getByRole("heading", { name: "Unverified chats (1)" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Chats waiting for a Yes or No (1)" })).toBeVisible();
   const unverified = page.locator('section[aria-labelledby="unverified-heading"] li');
   await expect(unverified).toHaveCount(1);
   await expect(unverified.first()).toContainText(Q2);

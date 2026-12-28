@@ -34,7 +34,10 @@ export function HeroCard({ still = false }: { still?: boolean }) {
             <span className="rounded-full border border-line px-3 py-0.5 text-xs text-ink-2">No</span>
           </div>
         </div>
-        <p className={`${still ? "" : "hero-receipt "}flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-line pt-3 text-xs text-ink-2`}>
+        {/* The front door's narrow card has one part under the other, with no dot between (Step 129). */}
+        <p
+          className={`${still ? "flex-col items-start" : "hero-receipt flex-wrap items-center"} flex gap-x-2 gap-y-1 border-t border-line pt-3 text-xs text-ink-2`}
+        >
           {/* Each dot stays with its own words when the line breaks (Step 120, finding 21). */}
           <span className="inline-flex items-center gap-2">
             <StatusDot kind="confirmed" />{" "}
@@ -42,11 +45,13 @@ export function HeroCard({ still = false }: { still?: boolean }) {
               Billed: <span className="font-mono text-ink">1</span> confirmed answer
             </span>
           </span>{" "}
-          <span aria-hidden>·</span>{" "}
+          <span aria-hidden className={still ? "hidden" : ""}>
+            ·
+          </span>{" "}
           <span className="inline-flex items-center gap-2">
             <StatusDot kind="unverified" />{" "}
             <span>
-              Not billed: <span className="font-mono text-ink">0</span> unverified
+              Not billed: <span className="font-mono text-ink">0</span> waiting for a Yes or No
             </span>
           </span>
         </p>

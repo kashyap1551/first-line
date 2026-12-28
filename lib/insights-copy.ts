@@ -1,5 +1,7 @@
 // The words on /insights (Step 93). New wording, approved by the reviewer on 15 Dec (Step 95, answers to the overnight report).
 
+import { WAITING } from "./status-label";
+
 export const INSIGHTS = {
   title: "Insights",
   subtitle: "Tallyfox (fictional) · demo data",
@@ -12,7 +14,7 @@ export const INSIGHTS = {
     answered: "Answered",
     confirmed: "Customer confirmed Yes",
     handedOver: "Handed over",
-    unverified: "Unverified (no click)",
+    unverified: WAITING,
     offTopic: (n: number) => `${n} off-topic questions were turned away.`,
   },
   topics: {

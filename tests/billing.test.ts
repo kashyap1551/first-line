@@ -195,7 +195,7 @@ describe("billing page wording, exactly as approved", () => {
     expect(BILLING.subtitle).toBe("Tallyfox (fictional) · from this browser's demo data");
     expect(BILLING.tiles).toEqual({
       resolved: "Resolved (billed)",
-      unconfirmed: "Unverified (no click)", // Step 98 (walk issue B1): was "Unconfirmed (silent)"
+      unconfirmed: "Waiting for a Yes or No", // Step 129: was "Unverified (no click)"
       handedOver: "Handed over",
       offTopic: "Off-topic",
       notCounted: "Not counted",
@@ -222,7 +222,7 @@ describe("billing page wording, exactly as approved", () => {
 
   it("the line for an empty month", () => {
     const s = billingSummary([], NOW, 50);
-    expect(unverifiedLine(s)).toBe("€0.00 of this bill (–) is for chats nobody confirmed.");
+    expect(unverifiedLine(s)).toBe("€0.00 of this bill is for chats nobody confirmed."); // Step 129: no "(–)"
   });
 });
 

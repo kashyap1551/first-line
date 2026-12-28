@@ -34,7 +34,7 @@ describe("/insights", () => {
 
   it("shows the funnel: asked, answered, confirmed Yes, handed over, unverified", () => {
     const funnel = textOf(/<section aria-labelledby="funnel-heading"[\s\S]*?<\/section>/.exec(html)![0]);
-    expect(funnel).toContain("Asked 110 Answered 53 · 48% Customer confirmed Yes 36 · 33% Handed over 50 · 45% Unverified (no click) 17 · 15%");
+    expect(funnel).toContain("Asked 110 Answered 53 · 48% Customer confirmed Yes 36 · 33% Handed over 50 · 45% Waiting for a Yes or No 17 · 15%");
     expect(funnel).toContain("7 off-topic questions were turned away.");
   });
 

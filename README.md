@@ -83,7 +83,7 @@ The PRD also assumes that confident wrong answers damage trust **[A]** and that 
 
 The full list, with dates, is in [docs/DECISIONS.md](docs/DECISIONS.md).
 
-- **Resolved = the customer clicked Yes.** Why: a silent chat is shown as "unverified" and never billed, the opposite of an "assumed resolution".
+- **Resolved = the customer clicked Yes.** Why: a silent chat is shown as "waiting for a Yes or No" and never billed, the opposite of an "assumed resolution".
 - **Hard rules before any AI.** Questions that mention a refund, a billing dispute, security, lost two-factor access, a privacy request or a legal complaint, or that ask for a person, go straight to the team, with no AI call. The check looks for words, so the same request in other words reaches the AI. Since version 2 the AI also labels the question's topic, and if it is one of these, code sends it to the team; if the AI's answer or quote uses one of those words, code sends it to the team too. Why: these always need a person.
 - **Up to two AI calls, answering only from 5 articles.** Plain code searches and picks the top 5; the AI may answer only from them, and also sees the last 2 turns of the chat. It gets one more try per question if its reply is refused or its quote fails the check. Why: the AI only reads and writes wording; plain code decides and counts.
 - **Code checks each quote word for word.** Every answer must carry a quote for each article it cites, copied from that article, or the question goes to a person (after the one more try). Why: the evidence behind every answer can be checked by code, not taken on trust.

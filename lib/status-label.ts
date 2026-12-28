@@ -1,12 +1,15 @@
 import type { ChatEvent } from "./chat-store";
 
+/** The same state, said to the company about its customer's answer (Step 129). */
+export const WAITING = "Waiting for a Yes or No";
+
 // The dot and label on a reply and in the billing list (Step 87). Wording: "Chinmay via
 // reviewer, 9 Dec". Display only: nothing is sent to the AI and nothing is counted here.
 // Which reply is which follows the billing page's own rule (lib/billing.ts billingSummary).
 
 export const STATUS_LABELS = {
   confirmed: "Confirmed",
-  unverified: "Unverified",
+  unverified: "Waiting for your Yes or No",
   handover: "Handed to the team",
 } as const;
 

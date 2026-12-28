@@ -72,7 +72,7 @@ describe("the hero card", () => {
   });
 
   it("the receipt line, and where the reply comes from", () => {
-    expect(text(card)).toContain("Billed: 1 confirmed answer · Not billed: 0 unverified");
+    expect(text(card)).toContain("Billed: 1 confirmed answer · Not billed: 0 waiting for a Yes or No");
     expect(text(html)).toContain("A real reply from a test run, 15 Dec 2026");
     // The note sits under the card, not inside it.
     expect(text(card)).not.toContain("A real reply from a test run");

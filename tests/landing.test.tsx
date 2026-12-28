@@ -161,7 +161,7 @@ describe("bar 5: one month, billed both ways", () => {
     ["confirmed only", "Confirmed only (FirstLine) €18.00 36 resolved × €0.50"],
     [
       "silence counts too",
-      "Silence counts too (the rule Intercom's Fin uses: a chat counts as resolved if no more help is asked for within 48 hours) €26.50 (36 resolved + 17 unverified) × €0.50",
+      "Silence counts too (the rule Intercom's Fin uses: a chat counts as resolved if no more help is asked for within 48 hours) €26.50 (36 resolved + 17 waiting) × €0.50",
     ],
     ["the gap", "€8.50 of this bill (32%) is for chats nobody confirmed."],
     [
@@ -172,10 +172,10 @@ describe("bar 5: one month, billed both ways", () => {
     expect(words(examples)).toContain(expected);
   });
 
-  it("is the month /insights shows: the same 36 confirmed and 17 unverified", () => {
+  it("is the month /insights shows: the same 36 confirmed and 17 waiting", () => {
     const insights = words(renderToStaticMarkup(<InsightsPage />));
     expect(insights).toContain("Customer confirmed Yes 36");
-    expect(insights).toContain("Unverified (no click) 17");
+    expect(insights).toContain("Waiting for a Yes or No 17");
   });
 });
 

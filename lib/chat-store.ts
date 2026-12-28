@@ -351,13 +351,16 @@ export function questionsToday(events: ChatEvent[], now: Date): number {
   return events.filter((e) => isQuestion(e) && sameLocalDay(new Date(e.at), now)).length;
 }
 
-export function questionsLeft(events: ChatEvent[], now: Date): number {
-  return Math.max(0, DAILY_CAP - questionsToday(events, now));
+/** `carried`: questions asked today and since cleared from the record (Step 129). */
+export function questionsLeft(events: ChatEvent[], now: Date, carried = 0): number {
+  return Math.max(0, DAILY_CAP - questionsToday(events, now) - carried);
 }
 
-export function capReached(events: ChatEvent[], now: Date): boolean {
-  return questionsLeft(events, now) === 0;
+export function capReached(events: ChatEvent[], now: Date, carried = 0): boolean {
+  return questionsLeft(events, now, carried) === 0;
 }
+
+const localDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
 export type StorageLike = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
@@ -375,7 +378,14 @@ function parseStored(raw: string | null): ChatEvent[] {
  * Keeps the record in browser storage. Every storage read and write is wrapped
  * in try/catch; when storage fails, the record lives in memory only.
  */
-export function createEventStore(getStorage: () => StorageLike | undefined) {
+/**
+ * `keepsCount`: clearing keeps how many questions were asked today, a day and a number, so that
+ * clearing is no way past the daily limit (Step 129). Not for the demo's record, whose privacy
+ * words say that clearing deletes it.
+ */
+export function createEventStore(getStorage: () => StorageLike | undefined, { keepsCount = false } = {}) {
+  const countKey = `${STORAGE_KEY}:asked`;
+  let count: { day: string; n: number } | null = null;
   let memory: ChatEvent[] | null = null;
   const listeners = new Set<() => void>();
   const notify = () => listeners.forEach((listener) => listener());
@@ -415,7 +425,30 @@ export function createEventStore(getStorage: () => StorageLike | undefined) {
       }
       notify();
     },
-    clearAll() {
+    /** Questions asked today that are no longer in the record. */
+    carried(now: Date): number {
+      if (!keepsCount) return 0;
+      if (!count) {
+        try {
+          const stored: unknown = JSON.parse(getStorage()?.getItem(countKey) ?? "null");
+          const found = stored as { day?: unknown; n?: unknown } | null;
+          count = typeof found?.day === "string" && typeof found.n === "number" ? { day: found.day, n: found.n } : null;
+        } catch {
+          // Nothing readable: nothing carried.
+        }
+      }
+      return count?.day === localDay(now) ? count.n : 0;
+    },
+    clearAll(now = new Date()) {
+      if (keepsCount) {
+        const n = this.carried(now) + questionsToday(this.load(), now);
+        count = { day: localDay(now), n };
+        try {
+          getStorage()?.setItem(countKey, JSON.stringify(count));
+        } catch {
+          // Memory only.
+        }
+      }
       memory = [];
       try {
         getStorage()?.removeItem(STORAGE_KEY);

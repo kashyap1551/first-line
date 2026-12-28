@@ -92,7 +92,7 @@ export const HOW_IT_WORKS: { title: string; sections: CopySection[]; credit: str
       blocks: [
         {
           kind: "p",
-          text: 'Only questions the customer marked as solved. A customer who goes quiet is shown as "unverified" and never billed. The billing page shows the same month under both rules side by side: confirmed only (FirstLine) and "silence counts too" (the rule Intercom\'s Fin uses).',
+          text: 'Only questions the customer marked as solved. A customer who goes quiet is shown as "Waiting for a Yes or No" and never billed. The billing page shows the same month under both rules side by side: confirmed only (FirstLine) and "silence counts too" (the rule Intercom\'s Fin uses).',
         },
       ],
     },
@@ -409,7 +409,7 @@ const OWN_COLLECTS =
 const OWN_GOES =
   "Your own articles: up to 10 picked articles go to our server with one question, and up to 5 of them at a time on to Anthropic (or Groq, as backup), on the same terms as your question. Our server uses them for that one request only and doesn't save or log them.";
 const OWN_STORED =
-  'The page "Your articles" keeps your articles, and its own chat, tickets and bill, in this browser tab only (sessionStorage); they are gone when you close the tab. "Remove everything" on that page deletes them.';
+  'The page "Your articles" keeps your articles, and its own chat, tickets and bill, in this browser tab only (sessionStorage), with the number of questions you asked there today; they are gone when you close the tab. "Remove everything" on that page deletes them, all but that number.';
 
 /** The sentences that change, as [what the approved text says, what it says with the setting on]. */
 const OWN_CHANGES: readonly (readonly [string, string])[] = [

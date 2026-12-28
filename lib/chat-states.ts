@@ -54,7 +54,7 @@ export const INBOX_REPLY = {
 
 export const BILL = {
   about:
-    "A chat is billed only when the customer chooses Yes under an answer. A handover is never billed, and an answer nobody reacted to is shown as unverified, not charged. The chats are listed below, so each figure can be checked by hand.",
+    "A chat is billed only when the customer chooses Yes under an answer. A handover is never billed, and an answer nobody reacted to is shown as waiting for a Yes or No, not charged. The chats are listed below, so each figure can be checked by hand.",
   month: "Month",
   toPay: "To pay so far",
   billed: "Billed chats",

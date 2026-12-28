@@ -19,7 +19,8 @@ const event = (changes: Partial<ChatEvent>): ChatEvent => ({
 
 describe("statusOf", () => {
   it("the three labels", () => {
-    expect(STATUS_LABELS).toEqual({ confirmed: "Confirmed", unverified: "Unverified", handover: "Handed to the team" });
+    // Step 129: "Waiting for your Yes or No" in place of "Unverified" (the reviewer's yes, an AI, 28 Dec).
+    expect(STATUS_LABELS).toEqual({ confirmed: "Confirmed", unverified: "Waiting for your Yes or No", handover: "Handed to the team" });
   });
 
   it("an answer the customer confirmed", () => {
@@ -27,7 +28,7 @@ describe("statusOf", () => {
   });
 
   it("an answer nobody confirmed", () => {
-    expect(statusOf(event({ feedback: null }))).toEqual({ kind: "unverified", label: "Unverified" });
+    expect(statusOf(event({ feedback: null }))).toEqual({ kind: "unverified", label: "Waiting for your Yes or No" });
   });
 
   it("a question handed to the team, whatever the reason", () => {

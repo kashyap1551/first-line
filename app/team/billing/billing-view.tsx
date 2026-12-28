@@ -18,6 +18,7 @@ import {
 import { quoteTexts, type ChatEvent, type Reason } from "@/lib/chat-store";
 import { BILL } from "@/lib/chat-states";
 import { reference } from "@/lib/handover-info";
+import { WAITING } from "@/lib/status-label";
 import { OWN } from "@/lib/own-copy";
 import Link from "next/link";
 import { teamReason } from "@/lib/team-inbox";
@@ -273,7 +274,7 @@ export function BillingView({ askOnOwn = false }: { askOnOwn?: boolean }) {
 
       <section aria-labelledby="unverified-heading">
         <h2 id="unverified-heading" className="text-lg font-semibold">
-          Unverified chats ({s.unconfirmed})
+          {BILLING.waitingTitle} ({s.unconfirmed})
         </h2>
         <p className="mb-3 text-sm text-ink-2">Answered, but the customer clicked neither Yes nor No.</p>
         {s.unverified.length === 0 ? (
@@ -283,7 +284,7 @@ export function BillingView({ askOnOwn = false }: { askOnOwn?: boolean }) {
             {s.unverified.map((e) => (
               <li key={e.id} className="rounded-card border border-line bg-surface p-4 text-sm shadow-sm dark:shadow-none">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <Status kind="unverified" />
+                  <Status kind="unverified" label={WAITING} />
                   <time dateTime={e.at} className="text-xs text-ink-2">
                     {formatTime(e.at)}
                   </time>

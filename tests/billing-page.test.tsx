@@ -47,24 +47,24 @@ describe("/team/billing: one name for 'the customer did not confirm' (Step 98, w
   });
   afterAll(() => vi.useRealTimers());
 
-  it("the count tile is called 'Unverified (no click)', the same words as on Insights, and shows 2", () => {
-    expect(BILLING.tiles.unconfirmed).toBe("Unverified (no click)");
+  it("the count tile is called 'Waiting for a Yes or No' (Step 129), the same words as on Insights, and shows 2", () => {
+    expect(BILLING.tiles.unconfirmed).toBe("Waiting for a Yes or No");
     expect(BILLING.tiles.unconfirmed).toBe(INSIGHTS.funnel.unverified);
-    expect(text).toContain("Resolved (billed) 1 Unverified (no click) 2 Handed over");
+    expect(text).toContain("Resolved (billed) 1 Waiting for a Yes or No 2 Handed over");
   });
 
-  it("the formula under the 'Silence counts too' bill says 'unverified' too: (1 resolved + 2 unverified) × €0.50 = €1.50", () => {
+  it("the formula under the 'Silence counts too' bill says 'waiting' too: (1 resolved + 2 waiting) × €0.50 = €1.50", () => {
     expect(text).toContain("Silence counts too");
-    expect(text).toContain("(1 resolved + 2 unverified) × €0.50");
+    expect(text).toContain("(1 resolved + 2 waiting) × €0.50");
     expect(text).toContain("€1.50");
   });
 
-  it("the heading and the line under the market bill keep their words (2 unverified chats, €1.00 or 67% of the bill)", () => {
-    expect(text).toContain("Unverified chats (2)");
+  it("the heading and the line under the market bill keep their words (2 waiting chats, €1.00 or 67% of the bill)", () => {
+    expect(text).toContain("Chats waiting for a Yes or No (2)");
     expect(text).toContain("€1.00 of this bill (67%) is for chats nobody confirmed.");
   });
 
-  it("the word 'unconfirmed' is not on the page anywhere", () => {
-    expect(text.toLowerCase()).not.toContain("unconfirmed");
+  it("neither 'unconfirmed' nor 'unverified' is on the page anywhere", () => {
+    expect(text.toLowerCase()).not.toMatch(/unconfirmed|unverified/);
   });
 });

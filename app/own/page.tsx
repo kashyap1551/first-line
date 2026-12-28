@@ -30,9 +30,14 @@ export default async function OwnPage() {
           <p className="mt-1 max-w-2xl text-sm text-ink-2">{OWN.intro}</p>
           {/* Said before anything can be pasted. */}
           <p className="mt-3 max-w-2xl text-sm font-medium text-ink">{OWN.privacy}</p>
-          <p className="mt-1 max-w-2xl text-sm text-ink-2">
-            {OWN.noSecrets} {OWN.always}
-          </p>
+          <p className="mt-1 max-w-2xl text-sm text-ink-2">{OWN.noSecrets}</p>
+          <details className="mt-1 max-w-2xl text-sm text-ink-2">
+            <summary className="cursor-pointer py-1 text-accent underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-accent max-lg:py-2.5">
+              {OWN.more}
+            </summary>
+            <p className="mt-1">{OWN.privacyMore}</p>
+            <p className="mt-1">{OWN.always}</p>
+          </details>
         </div>
       </header>
       <main className="mx-auto w-full max-w-6xl px-4 py-6">

@@ -15,7 +15,7 @@ const GOES_ON =
 const RECORD_OFF = "Only your new question and the last 2 turns of the chat are sent to us; the rest of the record is never sent.";
 const RECORD_ON = "Of this record, only your new question and the last 2 turns of the chat are sent to us; the rest of it is never sent.";
 const OWN_STORAGE =
-  'The page "Your articles" keeps your articles, and its own chat, tickets and bill, in this browser tab only (sessionStorage); they are gone when you close the tab. "Remove everything" on that page deletes them.';
+  'The page "Your articles" keeps your articles, and its own chat, tickets and bill, in this browser tab only (sessionStorage), with the number of questions you asked there today; they are gone when you close the tab. "Remove everything" on that page deletes them, all but that number.';
 
 const lines = (on: boolean) => {
   const page = privacyFor(on);

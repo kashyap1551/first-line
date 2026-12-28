@@ -24,6 +24,7 @@ export const size = (list: readonly Draft[]) => list.reduce((n, a) => n + a.titl
 const NOT_TEXT = "This doesn't look like text. It may be a picture, a PDF or a Word file: copy the words on the page instead.";
 const WEB_CODE = "This looks like a web page's code. Copy the text you see on the page instead.";
 const PICTURES = "Pictures can't be used, so they were left out.";
+const NOT_WORDS = "These don't look like real words, so nothing was used.";
 
 /** Control characters other than tab and line breaks, and the mark for a letter that couldn't be read. */
 const UNREADABLE = /[^\P{Cc}\t\n\r]|\uFFFD/gu;
@@ -31,6 +32,20 @@ const UNREADABLE = /[^\P{Cc}\t\n\r]|\uFFFD/gu;
 function looksBinary(text: string): boolean {
   if (text.startsWith("%PDF") || text.startsWith("PK\u0003\u0004") || text.includes("\u0000")) return true;
   return (text.match(UNREADABLE)?.length ?? 0) > text.length / 100;
+}
+
+/**
+ * Keyboard mashing (Step 129): most of the words in Latin letters have no vowel, or five consonants
+ * in a row. Short forms in capitals don't count. Each word counts once, so one odd word, however
+ * often it stands there, is never enough. Real text in German stays far below half.
+ */
+function looksMashed(text: string): boolean {
+  const words = [...new Set((text.match(/\p{Script=Latin}{3,}/gu) ?? []).filter((word) => word !== word.toUpperCase()))];
+  const odd = words.filter((word) => {
+    const plain = word.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+    return !/[aeiouyøæœı]/.test(plain) || /[^aeiouyøæœı]{5}/.test(plain);
+  });
+  return odd.length >= 2 && odd.length > words.length / 2;
 }
 
 const looksLikeWebCode = (text: string) =>
@@ -179,6 +194,7 @@ export function articlesFromText(raw: string, name?: string, page = true): Parse
   if (looksBinary(raw)) return nothing(NOT_TEXT);
   if (looksLikeWebCode(raw)) return nothing(WEB_CODE);
   if (!/\p{L}{2}/u.test(raw)) return nothing("There are no words in this text.");
+  if (looksMashed(raw)) return nothing(NOT_WORDS);
 
   const problems: string[] = [];
   let text = raw.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n").replaceAll("\t", " ").replace(UNREADABLE, "").normalize("NFC");

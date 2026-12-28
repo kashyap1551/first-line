@@ -5,9 +5,12 @@ export const OWN = {
   nav: "Your articles",
   title: "Try it with your own articles",
   intro: "Paste your own help texts and ask them questions, to see how FirstLine does with your words instead of the invented company's.",
-  /** What happens to the text, said before anything can be pasted. Two sentences. */
+  /** What happens to the text, said before anything can be pasted: the short of it (Step 129). */
   privacy:
-    "Your text stays in this tab of your browser and is gone when you close the tab (if your browser reopens a closed tab, the text can come back: \"Remove everything\" deletes it for good). With each question, only the few articles picked for it go to our server and on to the AI service that writes the answer (Anthropic, or Groq as a backup): our server doesn't save or log them, but that service may keep them for a while.",
+    "Your text stays in this tab of your browser and is gone when you close the tab. With a question, the few articles picked for it go on to an AI service, which may keep them for a while; our server doesn't save or log them.",
+  more: "More about your text",
+  privacyMore:
+    "If your browser reopens a closed tab, the text can come back: \"Remove everything\" deletes it for good. The articles picked for a question go to our server and on to Anthropic, or Groq as a backup.",
   noSecrets: "Don't paste anything personal or secret.",
   always: "Refunds, account security, personal data and legal matters always go to a person, whatever your articles say.",
 
@@ -56,8 +59,6 @@ export const OWN = {
   stays: "It stays in this tab until you close it. No email is sent.",
   clearTakes: "This removes the chat, the tickets and the bill on this page. Your articles stay.",
   removeYourself: 'To remove your articles too, press "Remove everything".',
-  /** In place of the demo's "Unverified", which read as "this may be wrong" on the walks. */
-  waiting: "Waiting for your Yes or No",
   removed: "Removed from this browser: your articles, chat, tickets and bill.",
   switchedOff: "This try-out has been switched off, so nothing was sent.",
 
@@ -77,4 +78,11 @@ export const OWN = {
   billAbout: "The bill, worked out from the questions.",
   billEmptyBefore: 'Nothing is billed yet. Ask a question on "',
   billEmptyAfter: '" and choose Yes under the answer.',
+
+  // Step 129, DRAFT.
+  billLink: "See what you would pay",
+  quoted: "The answer quoted:",
+  back: "Back to the answer",
+  gone: (title: string) => `"${title}" removed.`,
+  undo: "Undo",
 } as const;

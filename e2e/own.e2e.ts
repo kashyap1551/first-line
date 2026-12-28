@@ -226,7 +226,8 @@ test.describe("switched on", () => {
     await list(page).locator("#own-A01").getByLabel("Text").fill("");
     await list(page).locator("#own-A01").getByRole("button", { name: "Save changes" }).click();
     await expect(list(page).locator("#own-A01").getByText("The text must be between 1 and 4,000 characters.")).toBeVisible();
-    await list(page).locator("#own-A01").getByRole("button", { name: 'Remove "Opening hours"' }).click();
+    // On the row, beside the opened article (Step 129).
+    await list(page).getByRole("button", { name: 'Remove "Opening hours"' }).click();
     await expect(list(page).locator("summary")).toHaveCount(19);
 
     await list(page).getByRole("button", { name: "Remove everything" }).click();
@@ -475,3 +476,64 @@ for (const { device, viewport } of SIZES) {
     });
   }
 }
+
+// Step 129: the small findings of the walk.
+test.describe("switched on: the small things", () => {
+  test.use({ baseURL: OWN_BASE_URL });
+  const chat = (page: Page) => chatLog(page).filter({ visible: true });
+
+  test("on a phone the paste box is on the first screen, and the rest of the privacy words one press away", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openOwn(page);
+    const box = await pasteBox(page).boundingBox();
+    expect(box!.y + box!.height / 2, "the paste box starts on the first screen").toBeLessThan(844);
+    await expect(page.getByText("our server doesn't save or log them")).toBeVisible();
+    const more = page.getByText("If your browser reopens a closed tab");
+    await expect(more).toBeHidden();
+    await page.getByText("More about your text").click();
+    await expect(more).toBeVisible();
+  });
+
+  test("an article is removed with one press, without opening it, and can be brought back", async ({ page }) => {
+    await openOwn(page);
+    await paste(page, SHOP);
+    await list(page).getByRole("button", { name: 'Remove "Returns"' }).click();
+    expect(await titlesShown(page)).toEqual(["Delivery times", "Gift wrap"]);
+    await list(page).getByRole("button", { name: "Undo" }).click();
+    expect(await titlesShown(page)).toEqual(["Delivery times", "Returns", "Gift wrap"]);
+  });
+
+  test("an article opened from an answer shows the quoted sentence and leads back", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openOwn(page);
+    await paste(page, SHOP);
+    await saved(page, DELIVERY_REPLY);
+    await ask(page, "How long does delivery take?");
+    const source = chat(page).getByRole("link", { name: "Delivery times" });
+    await source.click();
+    const article = page.locator("#own-A01");
+    await expect(article.getByText("The answer quoted:")).toBeVisible();
+    await expect(article.locator("blockquote")).toHaveText("We deliver in 3 days.");
+    await article.getByRole("button", { name: "Back to the answer" }).click();
+    await expect(source).toBeInViewport();
+    await expect(source).toBeFocused();
+  });
+
+  test("a link from the chat to the bill, and clearing does not reset the day's count", async ({ page }) => {
+    await openOwn(page);
+    await paste(page, SHOP);
+    await saved(page, DELIVERY_REPLY);
+    await expect(page.getByRole("link", { name: "See what you would pay" })).toHaveCount(0);
+    await ask(page, "How long does delivery take?");
+    await expect(page.getByRole("link", { name: "See what you would pay" })).toHaveAttribute("href", "#bill");
+    await expect(page.getByText("19 of 20 questions left today")).toBeVisible();
+
+    await page.getByRole("button", { name: "Clear this chat" }).click();
+    await page.getByRole("button", { name: "Yes, clear this chat" }).click();
+    await expect(page.getByText("19 of 20 questions left today")).toBeVisible();
+
+    await page.getByRole("button", { name: "Remove everything" }).click();
+    await page.getByRole("button", { name: "Yes, remove everything" }).click();
+    await expect(page.getByText("19 of 20 questions left today")).toBeVisible();
+  });
+});

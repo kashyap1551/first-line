@@ -9,7 +9,7 @@ import { createArticleStore } from "@/lib/own-store";
 // "Your articles", "Team inbox" and "Billing" show the same (Step 128).
 
 export const articleStore = createArticleStore(() => window.sessionStorage);
-export const ownEvents = createEventStore(() => window.sessionStorage);
+export const ownEvents = createEventStore(() => window.sessionStorage, { keepsCount: true });
 
 const subscribe = (onChange: () => void) => {
   const stops = [articleStore.subscribe(onChange), ownEvents.subscribe(onChange)];
