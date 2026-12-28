@@ -3,7 +3,7 @@
 import { useId, useMemo, useState, useSyncExternalStore } from "react";
 import type { Article } from "@/lib/content";
 import { priceNotesById, titlesById } from "@/lib/help-page";
-import { addArticles, articlesFromFile, articlesFromText, LIMITS, size, type OwnArticle, type Parsed } from "@/lib/own-articles";
+import { addArticles, articlesFromFile, articlesFromText, LIMITS, looksGerman, size, type OwnArticle, type Parsed } from "@/lib/own-articles";
 import { OWN } from "@/lib/own-copy";
 import { EXAMPLE_TEXT } from "@/lib/own-example";
 import { OWN_CATEGORY } from "@/lib/own-request";
@@ -34,7 +34,9 @@ function addParsed(parsed: Parsed[]): Report & { allFit: boolean } {
   const drafts = parsed.flatMap((p) => p.articles);
   const result = addArticles(articleStore.load(), drafts);
   articleStore.save(result.set);
-  return { added: result.added, problems: [...parsed.flatMap((p) => p.problems), ...result.problems], allFit: result.problems.length === 0 };
+  // Said once for the lot, however many files it was (Step 131).
+  const german = result.added > 0 && looksGerman(drafts.map((d) => `${d.title} ${d.body}`).join(" ")) ? [OWN.german] : [];
+  return { added: result.added, problems: [...german, ...parsed.flatMap((p) => p.problems), ...result.problems], allFit: result.problems.length === 0 };
 }
 
 function AddPanel({ articles }: { articles: OwnArticle[] }) {
@@ -72,6 +74,7 @@ function AddPanel({ articles }: { articles: OwnArticle[] }) {
         {OWN.addTitle}
       </h2>
       <p className="mt-1 text-sm text-ink-2">{OWN.limits}</p>
+      <p className="mt-1 text-sm font-medium text-ink">{OWN.english}</p>
 
       <label htmlFor={boxId} className="mt-4 block text-sm font-medium">
         {OWN.pasteLabel}
@@ -171,13 +174,16 @@ function ArticleItem({ article, others, onRemove }: { article: OwnArticle; other
   return (
     <div className="relative">
       <details id={`own-${article.id}`} className="group scroll-mt-4">
-        <summary className="cursor-pointer list-none py-3 pr-24 pl-4 hover:bg-bg focus-visible:outline-2 focus-visible:outline-accent">
-          <span aria-hidden className="mr-2 inline-block text-ink-2 transition-transform group-open:rotate-90">
+        <summary className="flex cursor-pointer list-none items-baseline gap-2 py-3 pr-24 pl-4 hover:bg-bg focus-visible:outline-2 focus-visible:outline-accent">
+          <span aria-hidden className="inline-block shrink-0 text-ink-2 transition-transform group-open:rotate-90">
             ›
           </span>
-          <span className="mr-2 font-mono text-xs text-ink-2">{article.id}</span>
-          <span className="font-medium wrap-anywhere">{article.title}</span>
-          <span className="ml-2 text-xs whitespace-nowrap text-ink-2">{OWN.characters(article.body.length)}</span>
+          <span className="shrink-0 font-mono text-xs text-ink-2">{article.id}</span>
+          {/* The title wraps beside its number, with the length under it (Step 131). */}
+          <span className="min-w-0 flex-1">
+            <span className="font-medium wrap-anywhere">{article.title}</span>
+            <span className="ml-2 text-xs whitespace-nowrap text-ink-2">{OWN.characters(article.body.length)}</span>
+          </span>
         </summary>
         <div className="flex flex-col gap-2 px-4 pb-4">
           {here && (

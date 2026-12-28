@@ -1,25 +1,33 @@
-# Handoff, night of 27 to 28 Dec 2026
+# Handoff, 28 Dec 2026
 
 FirstLine is a demo AI support agent. The owner, Chinmay, is a business student: report in plain words. Live site: https://first-line-sand.vercel.app, deployed from `main`. Read CLAUDE.md first.
 
 ## Branches
-- **`main`** (`0bb4dea`): what is live.
+- **`main`** (`0bb4dea`): what is live. Nothing was added to it on 28 Dec.
 - **`overnight-1227`**, pushed, not merged. Made from `main`. Steps 116 to 123: walk-throughs, attempts to break it, a comparison, repairs, a guided try without a code, a second walk. `docs/rounds/`, `docs/SCORECARD.md`.
-- **Current: `week-1228`**, pushed, not merged. Made from `overnight-1227`, so merging it brings both. Steps 124 to 126.
+- **Current: `week-1228`**, pushed, not merged. Made from `overnight-1227`, so merging it brings both. Steps 124 to 131.
 - **Never check out or push `step-96-case-study`** (old, unmerged): its secret scan opens the held-out folder.
 
 ## "Try it with your own articles": built and switched off
-`/own`. On only when `OWN_ARTICLES_ENABLED` is exactly `true`; it is not set anywhere but the second test server. The owner agreed to the feature, not to switching it on. Before that, in this order:
-1. The owner decides on the AI's instructions, which name Tallyfox (`private/PROPOSALS-1228.md`, 1).
-2. The paid test, only on the owner's go: `npm run own-test -- --go OWN-125` (cap $0.50; `docs/rounds/STEP-125.md`). `npm run own-test` alone is free.
-3. The privacy page's new words (`private/PROPOSALS-1228.md`, 2).
+`/own`. On only when `OWN_ARTICLES_ENABLED` is exactly `true`; it is not set anywhere but the second test server. The owner agreed to the feature, not to switching it on.
 
-How it works: the articles live in the tab's sessionStorage; the browser picks the articles for a question with the server's own search and sends only those (`lib/own-request.ts`); the server checks them (`readOwn`) and runs the usual answer step. Walks: `docs/rounds/STEP-126.md`. New words: `docs/WORDS-1228.md`.
+Done on 28 Dec (Steps 127 to 131; the plan and the yes to the wording are the reviewer's, an AI, not the owner's): its own AI instructions (the demo's unchanged), the menu's inbox and bill and the privacy page about the visitor, the small findings, the paid test brought up to date, a second walk and its repairs.
 
-## Open after the night of 27 Dec
-- Four problems rated 3 or 4 remain (taken-over account, no customer identity): the last section of `docs/rounds/STEP-122.md`.
+Before switching it on:
+1. The paid test, only on the owner's go: `npm run own-test -- --go OWN-125` (cap $0.50, expected about $0.14; `docs/rounds/STEP-130.md`). `npm run own-test` alone is free.
+2. The owner's decision, after reading `private/NOON-1228.md`.
+
+How it works: the articles live in the tab's sessionStorage; the browser picks the articles for a question with the server's own search and sends only those, at most 10 (`lib/own-request.ts`); the server checks them (`readOwn`) and runs the usual answer step with `OWN_PROMPT`. The menu and the pages that change read the setting on each visit (`app/components/own-on.ts`). Walks: `docs/rounds/STEP-126.md` and `STEP-131.md`. New words: `docs/WORDS-1228.md`.
+
+## Also changed on this branch, seen by every visitor once merged
+"Waiting for your Yes or No" (chat) and "Waiting for a Yes or No" (company pages) in place of "Unverified", with four new README pictures. It replaces words the owner had approved.
+
+## Open
+- Proposals for the owner: `private/PROPOSALS-1228.md` (4: the live privacy page misses one case; 5: the demo's daily count).
+- Own articles answers in English only, from English articles. What the second walk rated 2 or less: `docs/rounds/STEP-131.md`.
+- Four problems rated 3 or 4 remain from 27 Dec (taken-over account, no customer identity): the last section of `docs/rounds/STEP-122.md`.
 - A saved chat ending in a long reply shows it after 2.7 s on a slow phone (bar 2.5 s).
-- New words are DRAFT: `docs/WORDS-1227.md`.
+- New words are DRAFT: `docs/WORDS-1227.md`, `docs/WORDS-1228.md`.
 - Proposed hard-rule change (not made): `private/PROPOSALS-1227.md`.
 
 ## Held-out test: done
@@ -57,6 +65,6 @@ The 10 questions were written by the reviewer (an AI), at the owner's request, a
 - No push or merge without "go". No force-push, no deleting branches. `gh` is not installed.
 
 ## Next round
-**Step 127.**
+**Step 132.**
 
 Older history: `git show 63ca4c2:docs/HANDOFF.md`. Decisions: `docs/DECISIONS.md`.

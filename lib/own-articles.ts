@@ -48,6 +48,19 @@ function looksMashed(text: string): boolean {
   return odd.length >= 2 && odd.length > words.length / 2;
 }
 
+/** Common short German words that English and French texts hardly have. */
+const GERMAN = /^(der|die|das|und|ist|nicht|ein|eine|einen|sie|mit|für|auf|den|dem|zu|zum|wir|oder|werden|können|kann|unter|nach|bei)$/;
+
+/**
+ * Whether a text is mostly German (Step 131): at least three such words, and one word in six.
+ * Only to say early that FirstLine answers in English; nothing is refused.
+ */
+export function looksGerman(text: string): boolean {
+  const words = text.toLowerCase().match(/\p{L}+/gu) ?? [];
+  const found = words.filter((word) => GERMAN.test(word)).length;
+  return found >= 3 && found * 6 >= words.length;
+}
+
 const looksLikeWebCode = (text: string) =>
   /<!doctype html|<html[\s>]/i.test(text) || (text.match(/<\/(p|div|span|li|h[1-6]|a|ul|ol|table|tr|td)>/gi)?.length ?? 0) >= 3;
 

@@ -30,7 +30,7 @@ Tallyfox and every question are invented.
 
 ## Built, and switched off
 
-**Try it with your own articles** (`/own`). Paste a help text, choose files or use an invented example, then ask it questions: same quote check, handover and bill as the demo. The text stays in the browser tab, and a question takes with it only the few articles picked for it. It is off unless the server setting `OWN_ARTICLES_ENABLED` says exactly `true`, and it is not on the live site. Before it can be: the AI's instructions still name Tallyfox, the privacy page needs new words, and a paid test is prepared but not run (`npm run own-test`, which does a free dry run; [docs/rounds/STEP-125.md](docs/rounds/STEP-125.md)). No real AI has answered from a visitor's articles.
+**Try it with your own articles** (`/own`). Paste a help text, choose files or use an invented example, then ask it questions: same quote check, handover and bill as the demo. The text stays in the browser tab, and a question takes with it only the few articles picked for it. With it on, the menu's Team inbox and Billing and the privacy page are about the visitor, the bill shows what a month could cost, and it says plainly that it answers in English only. It is off unless the server setting `OWN_ARTICLES_ENABLED` says exactly `true`, and it is not on the live site. Before it can be switched on: a paid test with a real AI, prepared and not run (`npm run own-test` does a free dry run; [docs/rounds/STEP-130.md](docs/rounds/STEP-130.md)), and the owner's decision. No real AI has answered from a visitor's articles.
 
 ![The home page: a recorded answer with its quote from a help article, confirmed with Yes](docs/pictures/showcase/desktop-hero.png)
 

@@ -51,7 +51,7 @@ export const OWN = {
 
   askTitle: "3. Ask, as your customer would",
   chatHeader: "Your support · AI assistant",
-  chatNotice: "Real AI answers from your articles only. Don't type personal information.",
+  chatNotice: "Real AI answers from your articles only, in English for now. Don't type personal information.",
   chatPlaceholder: "Ask a question about your articles",
   chatHint: "Ask something your articles should answer, then something they don't.",
   chatBlocked: "Add an article first.",
@@ -85,4 +85,17 @@ export const OWN = {
   back: "Back to the answer",
   gone: (title: string) => `"${title}" removed.`,
   undo: "Undo",
+
+  // Step 131, DRAFT.
+  english: "For now your articles and your customers' questions need to be in English.",
+  german: "This looks like German. For now FirstLine only answers in English, from articles in English.",
+  inboxAboutLong:
+    "Each handover shows why FirstLine passed it on and what was said around it. Write back here, and the customer sees your words in their chat. Mark it done when the matter is finished. No name or email is kept, so a ticket shows what was written, not who wrote it.",
+  costTitle: "What a month could cost",
+  costQuestions: "Customer questions in a month",
+  costShare: "Confirmed as solved (%)",
+  costResult: (solved: number, price: string, total: string) => `${solved.toLocaleString("en-GB")} solved × ${price} = ${total} a month`,
+  costNote:
+    "The two numbers are examples: put in yours. Only answers your customer confirms are counted, at the price above. That price is our assumption to test; nothing here is for sale.",
+  costBad: "Enter whole numbers: up to 9,999,999 questions, and a share from 0 to 100.",
 } as const;

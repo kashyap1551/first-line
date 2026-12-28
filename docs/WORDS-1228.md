@@ -17,3 +17,13 @@ All **DRAFT**: written by the builder (an AI), not read by the reviewer or appro
 
 - **Also on the demo:** "Waiting for your Yes or No" (chat), "Waiting for a Yes or No" (billing, Insights), "Chats waiting for a Yes or No", "waiting" in the bill's formula, and the same words in "How it works", the home page's card and the README. Approved by the reviewer (an AI) as a replacement for "Unverified"; the exact forms for the company's pages are the builder's.
 - **On "Your articles"** (`lib/own-copy.ts`): "More about your text" and the two privacy texts, "See what you would pay", "The answer quoted:", "Back to the answer", '"…" removed.', "Undo". The refusal of mashing: "These don't look like real words, so nothing was used." On the privacy page (setting on) the line about the tab now also says the day's number of questions is kept.
+
+## Step 131 (28 December)
+
+All only with the setting on (`lib/own-copy.ts`):
+
+- "For now your articles and your customers' questions need to be in English."
+- "This looks like German. For now FirstLine only answers in English, from articles in English."
+- The chat's header: "Real AI answers from your articles only, in English for now. Don't type personal information."
+- The visitor's team inbox: the demo's description without "and the day a reply is due".
+- The cost box: "What a month could cost", "Customer questions in a month", "Confirmed as solved (%)", "250 solved × €0.50 = €125.00 a month", "The two numbers are examples: put in yours. Only answers your customer confirms are counted, at the price above. That price is our assumption to test; nothing here is for sale.", "Enter whole numbers: up to 9,999,999 questions, and a share from 0 to 100."

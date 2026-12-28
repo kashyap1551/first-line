@@ -18,12 +18,12 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** The line under the title, what a handover shows, and the tickets. */
-function Inbox({ subtitle }: { subtitle: string }) {
+function Inbox({ subtitle, about = INBOX_REPLY.about }: { subtitle: string; about?: string }) {
   return (
     <>
       <p className="mt-1 text-sm text-ink-2">{subtitle}</p>
       {/* In the page itself, so it is there before the tickets are read from the browser. */}
-      <p className="mt-2 mb-6 max-w-2xl text-sm text-ink-2">{INBOX_REPLY.about}</p>
+      <p className="mt-2 mb-6 max-w-2xl text-sm text-ink-2">{about}</p>
       <TeamInbox />
     </>
   );
@@ -39,7 +39,7 @@ export default function TeamPage() {
         <h1 className="text-2xl font-semibold">{INBOX.title}</h1>
         {ownOn ? (
           <Suspense fallback={<p className="mt-1 text-sm text-ink-2">{OWN.loading}</p>}>
-            <WhoseRecord demo={<Inbox subtitle={INBOX.subtitle} />} own={<Inbox subtitle={OWN.inboxSubtitle} />} />
+            <WhoseRecord demo={<Inbox subtitle={INBOX.subtitle} />} own={<Inbox subtitle={OWN.inboxSubtitle} about={OWN.inboxAboutLong} />} />
           </Suspense>
         ) : (
           <Inbox subtitle={INBOX.subtitle} />

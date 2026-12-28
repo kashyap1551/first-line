@@ -20,6 +20,7 @@ import { BILL } from "@/lib/chat-states";
 import { reference } from "@/lib/handover-info";
 import { WAITING } from "@/lib/status-label";
 import { OWN } from "@/lib/own-copy";
+import { monthlyCost } from "@/lib/own-cost";
 import Link from "next/link";
 import { teamReason } from "@/lib/team-inbox";
 import { Status } from "../../components/status";
@@ -59,6 +60,43 @@ function Chat({ chat, children }: { chat: ChatEvent; children: React.ReactNode }
         </blockquote>
       ))}
     </li>
+  );
+}
+
+/** On a visitor's own bill: their two numbers, the price above, and what that comes to (Step 131). */
+function MonthCost({ priceCents }: { priceCents: number }) {
+  const [questions, setQuestions] = useState("500");
+  const [share, setShare] = useState("50");
+  const questionsId = useId();
+  const shareId = useId();
+  const cost = monthlyCost(questions, share, priceCents);
+  const field = (id: string, label: string, value: string, set: (value: string) => void) => (
+    <div>
+      <label htmlFor={id} className="block text-sm">
+        {label}
+      </label>
+      <input
+        id={id}
+        type="text"
+        inputMode="numeric"
+        value={value}
+        onChange={(e) => set(e.target.value)}
+        className="mt-1 w-32 max-lg:min-h-11 rounded-lg border border-line bg-surface px-3 py-1.5 font-mono text-ink focus:border-accent focus:outline-2 focus:outline-accent"
+      />
+    </div>
+  );
+  return (
+    <fieldset className="rounded-card border border-line bg-surface p-4">
+      <legend className="px-1 text-sm font-medium">{OWN.costTitle}</legend>
+      <div className="flex flex-wrap gap-4">
+        {field(questionsId, OWN.costQuestions, questions, setQuestions)}
+        {field(shareId, OWN.costShare, share, setShare)}
+      </div>
+      <p role="status" className={`mt-3 font-mono ${cost ? "text-xl font-semibold text-ink" : "text-sm text-danger"}`}>
+        {cost ? OWN.costResult(cost.solved, formatEuro(priceCents), formatEuro(cost.cents)) : OWN.costBad}
+      </p>
+      <p className="mt-1 text-xs text-ink-2">{OWN.costNote}</p>
+    </fieldset>
   );
 }
 
@@ -238,6 +276,8 @@ export function BillingView({ askOnOwn = false }: { askOnOwn?: boolean }) {
             </div>
           ))}
         </div>
+
+        {own && <MonthCost priceCents={priceCents} />}
       </section>
 
       {billed.length > 0 && (

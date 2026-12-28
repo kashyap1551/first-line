@@ -537,3 +537,45 @@ test.describe("switched on: the small things", () => {
     await expect(page.getByText("19 of 20 questions left today")).toBeVisible();
   });
 });
+
+// Step 131: what the second walk rated 3 or 4, and the broken row on a phone.
+test.describe("switched on: what the second walk found", () => {
+  test.use({ baseURL: OWN_BASE_URL });
+
+  test("English only is said before anything is pasted, and German articles are told so", async ({ page }) => {
+    await openOwn(page);
+    await expect(page.getByText("For now your articles and your customers' questions need to be in English.")).toBeVisible();
+    await expect(page.getByText("in English for now").first()).toBeVisible();
+    await paste(page, "# Kollegen einladen\nUnter Team klicken Sie auf Einladen und geben die E-Mail-Adresse ein.\n\n# Tarif\nSie können den Tarif zum Ende des Monats kündigen.");
+    await expect(page.getByText("This looks like German.")).toBeVisible();
+  });
+
+  test("what a month could cost, on the bill here and on the menu's, not on the demo's", async ({ page }) => {
+    await openOwn(page);
+    await paste(page, SHOP);
+    const cost = page.getByRole("group", { name: "What a month could cost" }).filter({ visible: true });
+    await expect(cost).toContainText("250 solved × €0.50 = €125.00 a month");
+    await cost.getByLabel("Customer questions in a month").fill("1000");
+    await cost.getByLabel("Confirmed as solved (%)").fill("30");
+    await expect(cost).toContainText("300 solved × €0.50 = €150.00 a month");
+    await page.getByRole("link", { name: "Billing", exact: true }).click();
+    await expect(cost).toContainText("250 solved × €0.50 = €125.00 a month");
+    await page.getByRole("button", { name: "The demo company" }).filter({ visible: true }).click();
+    await expect(page.getByText("Tallyfox (fictional) · from this browser's demo data")).toBeVisible();
+    await expect(cost).toHaveCount(0);
+  });
+
+  test("the visitor's inbox promises no reply day, and a long title stays beside its number on a phone", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openOwn(page);
+    await paste(page, "# Colleagues and everyone else you would like to invite to your team\nPress Invite.");
+    const row = list(page).locator("summary");
+    const id = await row.getByText("A01", { exact: true }).boundingBox();
+    const title = await row.locator(".font-medium").boundingBox();
+    expect(title!.x, "the title does not wrap back under the number").toBeGreaterThanOrEqual(id!.x + id!.width);
+    await page.getByRole("link", { name: "Team inbox", exact: true }).click();
+    const main = page.locator("main").filter({ visible: true });
+    await expect(main.getByText("Each handover shows why FirstLine passed it on")).toBeVisible();
+    expect(await main.innerText()).not.toContain("a reply is due");
+  });
+});
